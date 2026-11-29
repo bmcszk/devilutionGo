@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-10-29T00:28:56Z
-updated_at: 2026-11-13T00:33:47Z
+updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-i56j
 ---
 
@@ -93,3 +93,8 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+
+
+## Progress log - 2026-11-28 (goal3 triage)
+The goal3 wave lands the first entity-wired combat slice (kill -> XP -> level-up) as the new child bean devilGo-y1mv (Combat kill path + XP level-up as kernel handlers, blocked-by devilGo-h2zj). Item-effect flags, loot and death presentation stay deferred with homes in this epic.

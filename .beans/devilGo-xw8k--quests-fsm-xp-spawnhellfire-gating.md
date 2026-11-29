@@ -9,7 +9,7 @@ tags:
     - phase-2
     - quests
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -113,3 +113,8 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+
+
+## Progress log - 2026-11-28 (goal3 triage)
+XP award flow is wired onto the production kill path by the goal3 wave (devilGo-y1mv; AddExperience had no kill-path caller). AC 'XP thresholds + stat/point award flow' is now backed by a kernel handler, not only a pure function. Tick nothing without the parent's re-run.

@@ -8,7 +8,7 @@ tags:
     - plan:epic
     - phase-2
 created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-i56j
 ---
 
@@ -130,3 +130,14 @@ REQUEST-CHANGES, not a debate.
 2. Data access (repo law): every DB read/write goes through sqlc-generated
    queries; raw SQL is a contract breach. New schema file => added to
    sqlc.yaml in the same commit; `just sqlc-check` in the gate list.
+
+
+
+## Progress log - 2026-11-28 (goal3 triage)
+AC-3 clarification: the 5-state test pins the 43-byte header (already green); the full-stream golden has one; the REAL-STATE producer (SaveGameDataRequest builder from a live session) is the missing piece and rides the goal3 wave (slice D). Deviations recorded there: seeds beyond the current level are 0 in the export; hotkeys/heroitems/perm entries absent (skipped when absent on both sides). Slice-D ACs appended to this bean:
+- [ ] A pure SaveGameDataRequest builder maps a live session (hero, world grids, monster registry) to the composer's input; two builds of the same session are byte-equal.
+- [ ] WriteHeroDemoArchive = pfile_write_hero(writer, true) (pfile.cpp:527-540): composed game stream + encoded hero entry through the existing LegacySVStore.WriteSave.
+- [ ] The exported archive round-trips through the project's own reader: DecodePlayerPack reads back Level 2, Exp 2024; DecodeGameHeader reads back CurrLevel 1 and the live ActiveMonsters count.
+- [ ] CompareHeroDemo with this writeActual returns ReferenceNotFound (no reference present - pfile.cpp:669) and leaves the actual archive on disk; CompareSaves(actual, actual) and CompareSaves(actualA, actualB) from two same-seed sessions are both Same.
+- [ ] Negative control: 43-kill vs 44-kill exports compare Difference naming hero.
+Stays 6xu2's, NOT the goal3 wave: the full 5-state full-STREAM byte-equal vs C++ (needs a C++ producer); upstream readability of exports (write-side codec bean); the production KindSaveSlot XP-loss bug (filed as a draft bug).

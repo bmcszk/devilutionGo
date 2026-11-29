@@ -9,7 +9,7 @@ tags:
     - parity
     - ci
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-11-28T15:36:14Z
+updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-w9or
@@ -147,3 +147,8 @@ Parent-pinned fixture facts (2026-11-27, at e1ad0c2b6, upstream tree clean at te
 - PARITY GAP FIXED (READ only): readCompareEntry codec-decodes every entry (upstream ReadArchive shape); write path unchanged.
 - Review (task-g2-review-brainer): **APPROVE** - all 8 claims; the three mutation probes re-proven LIVE by the parent: header 32->31 reds TestLoadDemoTapeFirstRecords with the exact predicted step mismatch; stats-append removal reds TestDemoReplayRealTapeAccounting; THE parity probe (vanilla yp += deltaX 'fixed' to deltaY) reds TestPlaceGroupScatterKeepsTheVanillaDeltaXBug with 'second monster at (15,18), want (15,16)'.
 - Box 5 stays BLOCKED on the kernel epic (xc37).
+
+
+
+## Progress log - 2026-11-28 (goal3 triage)
+The goal3 wave builds box 5's machinery: monster placement sim wiring (devilGo-h2zj), the production kill path + XP level-up (devilGo-y1mv), and the live-session .sv export + end-to-end chain test (slice D in 6xu2's scope). The machinery is Go-driven; the FULL box-5 close additionally needs upstream tape compatibility (tile-true mouse->monster-id resolution + monster AI) - that remains this box's remaining gate after goal3, with the kernel epic as the dependency anchor.
