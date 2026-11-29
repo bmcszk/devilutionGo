@@ -40,7 +40,7 @@ func killMonster(
 	reg *Registry, id int, monster *entities.Monster, stream string, damage int64,
 ) []kernel.Event {
 	monsterDeathState(monster)
-	reg.countKill(int(monster.LevelType))
+	reg.countKill(id, int(monster.LevelType))
 
 	tile := world.Tile{X: monster.Position.Tile.X, Y: monster.Position.Tile.Y}
 

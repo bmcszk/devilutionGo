@@ -124,6 +124,13 @@ const (
 	// assigned, B the type index the command carried, C the tile packed as
 	// Y*MAXDUNX+X (the packing KindDescended already uses).
 	KindMonsterPlaced Kind = "MonsterPlaced"
+	// KindExperienceGained announces one experience award: A is the amount the
+	// award added, B the hero's new total (AddPlrMonstExper -> _addExperience,
+	// player.cpp:2446-2460, :2407-2445).
+	KindExperienceGained Kind = "ExperienceGained"
+	// KindLevelUp announces one character level gained: A is the new level
+	// (NextPlrLevel, player.cpp:2363-2404).
+	KindLevelUp Kind = "LevelUp"
 	// KindCreatePack raises the session's hero from its class's starting pack
 	// (CreatePlayer, player.cpp:2283-2330); A is the class ordinal, B and C the
 	// spawn tile the hero is raised on.

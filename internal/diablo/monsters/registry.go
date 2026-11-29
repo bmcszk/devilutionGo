@@ -38,6 +38,10 @@ type Registry struct {
 	// each level type the session has killed, which the save game writes
 	// (loadsave.cpp:2811-2816).
 	killCounts [entities.MaxMonsters]int32
+	// died holds the ids the current command's chain killed, in kill order: the
+	// attack handler appends and the experience handler next in the chain drains
+	// (ADR-018 law 3). One command kills at most one monster.
+	died []int
 }
 
 // NewRegistry builds an empty registry over the type table and the grid the
@@ -106,6 +110,16 @@ func (r *Registry) KillCount(typeIndex int) int32 {
 	return r.killCounts[typeIndex]
 }
 
+// DrainDied returns and clears the ids the current command's chain killed. The
+// experience handler is the only consumer: it runs after the attack handler in the
+// same command's chain, so a kill is awarded on the tick it happened.
+func (r *Registry) DrainDied() []int {
+	died := r.died
+	r.died = nil
+
+	return died
+}
+
 // At returns the monster with this id, ok=false for an id no placement assigned.
 func (r *Registry) At(id int) (*entities.Monster, bool) {
 	if id < 0 || id >= len(r.active) {
@@ -163,8 +177,10 @@ func (r *Registry) target(id int) (*entities.Monster, TypeStats, bool) {
 }
 
 // countKill records one kill of the type (MonsterKillCounts[type]++,
-// monster.cpp:4008).
-func (r *Registry) countKill(typeIndex int) {
+// monster.cpp:4008) and queues the id for the experience handler.
+func (r *Registry) countKill(id, typeIndex int) {
+	r.died = append(r.died, id)
+
 	if typeIndex < 0 || typeIndex >= len(r.killCounts) {
 		return
 	}
