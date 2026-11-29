@@ -6,6 +6,11 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+// warriorBaseMeleeToHit is the warrior's baseMeleeToHit from the committed class
+// row (internal/testdata/assets/txtdata/upstream/classes/warrior/attributes.tsv,
+// read by playerdat.cpp:203).
+const warriorBaseMeleeToHit = 70
+
 var (
 	// singlePlayerInit is the single-player InitMonster variant.
 	singlePlayerInit initFunc = monsters.InitMonster
@@ -34,5 +39,18 @@ func fallenOne() monsters.TypeStats {
 		Intelligence: 0,
 		Frames:       11,
 		AI:           monsters.AIFallen,
+	}
+}
+
+// warriorHero is a level-1 warrior raised from the committed class row: base dex
+// 30 (attributes.tsv baseDex) and the scripted starting pack's vitals.
+func warriorHero() *entities.Player {
+	return &entities.Player{
+		Class: 0, PlrLevel: 1,
+		BaseStr: 30, BaseMag: 10, BaseDex: 30, BaseVit: 25,
+		Strength: 30, Magic: 10, Dexterity: 30, Vitality: 25,
+		IMinDam: 1, IMaxDam: 3,
+		HPBase: 96, MaxHPBase: 128, HitPoints: 96, MaxHP: 128,
+		ManaBase: 8, MaxManaBase: 8, Mana: 8, MaxMana: 8,
 	}
 }

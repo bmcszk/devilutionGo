@@ -34,6 +34,10 @@ type Registry struct {
 	tiles  MonsterTiles
 	slots  [entities.MaxMonsters]entities.Monster
 	active []int
+	// killCounts is MonsterKillCounts[type] (monster.h:496): how many monsters of
+	// each level type the session has killed, which the save game writes
+	// (loadsave.cpp:2811-2816).
+	killCounts [entities.MaxMonsters]int32
 }
 
 // NewRegistry builds an empty registry over the type table and the grid the
@@ -82,6 +86,26 @@ func (r *Registry) Add(typeIndex int, tile world.Tile, dir uint8, rnd Rnd) (int,
 	return id, true
 }
 
+// Stats resolves the type row the monster was placed from: Monster.LevelType
+// carries the type index (monster.cpp:200).
+func (r *Registry) Stats(id int) (TypeStats, bool) {
+	monster, ok := r.At(id)
+	if !ok {
+		return TypeStats{}, false
+	}
+
+	return r.types.At(int(monster.LevelType))
+}
+
+// KillCount is MonsterKillCounts[typeIndex].
+func (r *Registry) KillCount(typeIndex int) int32 {
+	if typeIndex < 0 || typeIndex >= len(r.killCounts) {
+		return 0
+	}
+
+	return r.killCounts[typeIndex]
+}
+
 // At returns the monster with this id, ok=false for an id no placement assigned.
 func (r *Registry) At(id int) (*entities.Monster, bool) {
 	if id < 0 || id >= len(r.active) {
@@ -120,4 +144,30 @@ func (r *Registry) nextSlot() int { return len(r.active) }
 // hasNoLife is Monster::hasNoLife (monster.h:488-491).
 func hasNoLife(monster *entities.Monster) bool {
 	return monster.HitPoints>>fixedPointShift <= 0
+}
+
+// target resolves one attack target: the monster, its type row and ok=false when
+// the id is unassigned or the row is missing.
+func (r *Registry) target(id int) (*entities.Monster, TypeStats, bool) {
+	monster, ok := r.At(id)
+	if !ok {
+		return nil, TypeStats{}, false
+	}
+
+	stats, ok := r.Stats(id)
+	if !ok {
+		return nil, TypeStats{}, false
+	}
+
+	return monster, stats, true
+}
+
+// countKill records one kill of the type (MonsterKillCounts[type]++,
+// monster.cpp:4008).
+func (r *Registry) countKill(typeIndex int) {
+	if typeIndex < 0 || typeIndex >= len(r.killCounts) {
+		return
+	}
+
+	r.killCounts[typeIndex]++
 }

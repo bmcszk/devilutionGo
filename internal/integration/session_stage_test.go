@@ -15,7 +15,9 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
+	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
+	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	dtest "github.com/bmcszk/devilutionGo/internal/diablo/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
@@ -52,8 +54,9 @@ const (
 	// monsterCount is how many monsters the dungeon holds and how many the walk
 	// must kill through the kernel.
 	monsterCount = 10
-	// monsterHitPoints is every scripted monster's health in 1/64 fixed point.
-	monsterHitPoints int64 = 1 << 6
+	// ringSlack is how many extra candidate tiles the monster ring carries, so a
+	// tile the level cannot host does not shorten the walk's kill list.
+	ringSlack = 8
 	// attackAttemptLimit bounds one monster's kill loop; a run that cannot kill
 	// in this many swings fails instead of hanging.
 	attackAttemptLimit = 1000
@@ -93,19 +96,6 @@ var stepOrder = []string{
 	stepKillFirst, stepKillLast, stepLoot, stepSave, stepLoad,
 }
 
-// warriorCombat is the scripted warrior's melee input words for the landed combat
-// pipeline: the pipeline takes explicit inputs (combat.Ref) by design, so the walk
-// supplies a sword-arm the roll order can act on. ToHitBonus lifts the clamped hit
-// percent off its floor and the damage range is wide enough to be lethal in 1/64
-// fixed point against monsterHitPoints.
-var warriorCombat = combat.Ref{
-	Class:      combat.Warrior,
-	Level:      1,
-	ToHitBonus: 90,
-	MinDam:     8,
-	MaxDam:     16,
-}
-
 // warriorStartingPack is the pack the create verb raises the walk's hero from.
 var warriorStartingPack = world.StartingPack{
 	Class: warriorClass, BaseStr: 30, BaseMag: 10, BaseDex: 20, BaseVit: 25,
@@ -143,15 +133,19 @@ type eventBus struct {
 // input-bridge session that submits at the tick boundary, and a tick-log writer
 // over a fresh SQLite store file.
 type sessionSim struct {
-	walk    *walkState
-	grid    *world.State
-	levels  *levelImages
-	packs   scriptedPacks
-	kernel  *kernel.Kernel
-	streams *kernel.Streams
-	session *inputbridge.Session
-	store   *persist.SQLiteStore
-	writer  *persist.TickLogWriter
+	walk *walkState
+	// monsters is the live registry the production attack handler resolves ids
+	// against; hero is the player entity it reads its melee words from.
+	monsters *monsters.Registry
+	hero     *entities.Player
+	grid     *world.State
+	levels   *levelImages
+	packs    scriptedPacks
+	kernel   *kernel.Kernel
+	streams  *kernel.Streams
+	session  *inputbridge.Session
+	store    *persist.SQLiteStore
+	writer   *persist.TickLogWriter
 	// passed counts the finished passes, so the tick tape stays strictly
 	// increasing across the walk.
 	passed uint32
@@ -255,17 +249,13 @@ func (s *walkState) created(event kernel.Event, grid *world.State) {
 	s.grid = grid
 }
 
-// entered records the level the descend event announced and seeds the monster
-// ring on the level's own walkable tiles. Only the KindDescended handler calls
-// it, so the walk's dungeon state cannot move without a kernel event.
-func (s *walkState) entered(level, levelType int, hero world.Tile, ring []world.Tile) {
+// entered records the level the descend event announced. Only the KindDescended
+// handler calls it, so the walk's dungeon state cannot move without a kernel
+// event; the level's monsters arrive afterwards, one KindMonsterPlaced each.
+func (s *walkState) entered(level, levelType int, hero world.Tile) {
 	s.dungeon = true
 	s.level, s.levelType = level, levelType
 	s.tile = hero
-
-	for _, tile := range ring {
-		s.monsters[tile] = true
-	}
 }
 
 // restored records the session the load event announced: the level the event's
@@ -368,9 +358,9 @@ func encodeHP(hp int32) []byte {
 func flagByte(set bool) byte { return map[bool]byte{false: 0, true: 1}[set] }
 
 // encodeMonsterTiles folds the live monster tiles in tile order.
-func encodeMonsterTiles(monsters map[world.Tile]bool) []byte {
-	keys := make([]int, 0, len(monsters))
-	for tile := range monsters {
+func encodeMonsterTiles(live map[world.Tile]bool) []byte {
+	keys := make([]int, 0, len(live))
+	for tile := range live {
 		keys = append(keys, tileKey(tile))
 	}
 
@@ -394,12 +384,18 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 
 	sim := &sessionSim{walk: newWalkState(), seed: seed, t: t, levels: newLevelImages(t, seed)}
 	sim.grid = world.NewState()
-	sim.streams = kernel.NewStreams(seed, streamCombat)
-	sim.kernel = kernel.New(world.NewSessionGate(sim.grid, sim.grid, 0), sim.streams)
+	sim.monsters = monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{scriptedMonsterType}), sim.grid)
+	sim.hero = scriptedWarrior()
+	sim.grid.SetMonsterView(sim.monsters)
+	sim.streams = kernel.NewStreams(seed, streamCombat, monsters.StreamPlacement)
+	gate := world.NewSessionGate(sim.grid, sim.grid, 0)
+	gate.SetPlacementView(sim.monsters)
+	sim.kernel = kernel.New(gate, sim.streams)
 	world.RegisterMovement(sim.kernel, sim.grid)
 	world.RegisterSessionVerbs(sim.kernel, sim.grid, sim.levels)
 	world.RegisterCreatePack(sim.kernel, sim.grid, sim.packs)
-	sim.kernel.Register(kernel.KindMouseAttack, sim.attackHandler())
+	monsters.RegisterPlacement(sim.kernel, sim.monsters, monsters.StreamPlacement)
+	sim.registerProductionAttack(sim.kernel)
 	sim.kernel.SetPublisher(&eventBus{sim: sim})
 
 	sim.session = inputbridge.NewSession(sim.kernel)
@@ -416,12 +412,18 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 // same checksums (ADR-015).
 func (m *sessionSim) freshKernel() *kernel.Kernel {
 	fresh := &sessionSim{walk: newWalkState(), grid: world.NewState(), levels: m.levels}
-	fresh.streams = kernel.NewStreams(m.seed, streamCombat)
-	fresh.kernel = kernel.New(world.NewSessionGate(fresh.grid, fresh.grid, 0), fresh.streams)
+	fresh.monsters = monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{scriptedMonsterType}), fresh.grid)
+	fresh.hero = scriptedWarrior()
+	fresh.grid.SetMonsterView(fresh.monsters)
+	fresh.streams = kernel.NewStreams(m.seed, streamCombat, monsters.StreamPlacement)
+	gate := world.NewSessionGate(fresh.grid, fresh.grid, 0)
+	gate.SetPlacementView(fresh.monsters)
+	fresh.kernel = kernel.New(gate, fresh.streams)
 	world.RegisterMovement(fresh.kernel, fresh.grid)
 	world.RegisterSessionVerbs(fresh.kernel, fresh.grid, fresh.levels)
 	world.RegisterCreatePack(fresh.kernel, fresh.grid, fresh.packs)
-	fresh.kernel.Register(kernel.KindMouseAttack, fresh.attackHandler())
+	monsters.RegisterPlacement(fresh.kernel, fresh.monsters, monsters.StreamPlacement)
+	fresh.registerProductionAttack(fresh.kernel)
 	fresh.kernel.SetPublisher(&eventBus{sim: fresh})
 
 	// The replayed kernel writes through the same archive the recording kernel
@@ -432,55 +434,41 @@ func (m *sessionSim) freshKernel() *kernel.Kernel {
 	return fresh.kernel
 }
 
-// attackHandler is the test-owned combat handler: a MouseAttack command carries
-// the monster id in its C word (kind_of_kind: A the ranged flag, B the verb, C
-// the id target), the handler resolves it to a tile, rolls the landed combat
-// pipeline over the combat stream and, on a lethal blow, kills the monster and
-// announces MonsterDied (ADR-018 law 2).
-func (m *sessionSim) attackHandler() kernel.Handler {
-	return func(c kernel.Command, streams *kernel.Streams) []kernel.Event {
-		tile, ok := m.monsterTile(int(c.C))
-		if !ok {
-			return nil
-		}
-
-		hit, damage := combat.PlrHitMonstCore(warriorCombat, combatRnd(streams))
-		if !hit || damage < monsterHitPoints {
-			return nil
-		}
-
-		m.walk.kill(tile)
-
-		return []kernel.Event{{Kind: kernel.KindMonsterDied, A: c.C, B: int32(tile.X), C: int32(tile.Y)}}
-	}
+// registerProductionAttack wires the PRODUCTION kill path on the walk's kernel:
+// the diablo layer's KindMouseAttack handler over the registry and the live hero.
+// The walk owns no attack implementation of its own (goal3 slice B).
+func (m *sessionSim) registerProductionAttack(k *kernel.Kernel) {
+	monsters.RegisterAttack(k, m.monsters, m.hero, monsters.AttackConfig{
+		Stream:         monsters.StreamCombat,
+		BaseMeleeToHit: warriorBaseMeleeToHit,
+		Weapon:         combat.WeaponNone,
+	})
 }
 
-// monsterTile resolves a scripted monster id back to its live tile.
-func (m *sessionSim) monsterTile(id int) (world.Tile, bool) {
-	for tile := range m.walk.monsters {
-		if monsterIDFor(tile) == id {
-			return tile, true
-		}
-	}
+// placeRing places the level's monster ring through the placement verb: every
+// ring tile the level can host becomes one KindPlaceMonster command, in tile
+// order, and the pass settles them all. The walk's live monsters therefore only
+// exist because a kind.MonsterPlaced event announced them.
+func (m *sessionSim) placeRing(tick uint32) {
+	placed := 0
 
-	return world.Tile{}, false
-}
-
-// combatRnd adapts the kernel stream to combat's GenerateRnd signature.
-func combatRnd(streams *kernel.Streams) func(int) int {
-	return func(n int) int {
-		drawn, ok := streams.Draw(streamCombat)
-		if !ok {
-			return 0
+	for _, tile := range m.levels.Ring() {
+		if placed == monsterCount {
+			break
 		}
 
-		return int(drawn) % n
-	}
-}
+		if !m.grid.CanPlaceMonster(tile) {
+			continue
+		}
 
-// monsterIDFor is the scripted monster id: the tile's folded key, the word the
-// attack command carries and the handler resolves back.
-func monsterIDFor(tile world.Tile) int { return tileKey(tile) }
+		m.session.SubmitDecision(kernel.Command{
+			Kind: kernel.KindPlaceMonster, A: scriptedMonsterTypeIndex, B: int32(tile.X), C: int32(tile.Y),
+		})
+		placed++
+	}
+
+	m.runTick(tick)
+}
 
 // mustOpenStore opens a SQLite store or fails the test.
 func mustOpenStore(t *testing.T, path string) *persist.SQLiteStore {
@@ -516,8 +504,13 @@ func (m *sessionSim) clickWalk(tick uint32, tile world.Tile) {
 // runs the tick. The mouse path resolves the monster id itself, so the id the
 // combat handler receives is the bridge's, not the test's.
 func (m *sessionSim) clickAttack(tick uint32, tile world.Tile) {
+	id, ok := m.grid.Grid().MonsterIDAt(tile)
+	if !ok {
+		m.t.Fatalf("no monster stands on tile %v, so the click resolves no id", tile)
+	}
+
 	decision := controls.MousePathInput{
-		Cursor: controls.CursorHand, Town: false, Item: -1, Monster: monsterIDFor(tile), Player: -1, Object: -1,
+		Cursor: controls.CursorHand, Town: false, Item: -1, Monster: id, Player: -1, Object: -1,
 	}
 
 	m.submitDecision(tick, decision, tile)
@@ -805,8 +798,11 @@ func killRing(image *world.LevelLayout, entry world.Tile) []world.Tile {
 		}
 	}
 
-	ring := make([]world.Tile, 0, monsterCount)
-	for i := range monsterCount {
+	// The ring carries slack past the walk's ten kills: a tile the level cannot
+	// host (the hero's own entry tile, a set piece) is skipped at placement time,
+	// so the walk still has ten monsters to kill.
+	ring := make([]world.Tile, 0, monsterCount+ringSlack)
+	for i := range monsterCount + ringSlack {
 		ring = append(ring, candidates[(start+i)%len(candidates)])
 	}
 
@@ -896,7 +892,14 @@ func (b *eventBus) apply(event kernel.Event) {
 	case kernel.KindCreatedPack:
 		b.sim.walk.created(event, b.sim.grid)
 	case kernel.KindDescended:
-		b.sim.walk.entered(int(event.A), int(event.B), b.sim.grid.Hero(), b.sim.levels.Ring())
+		b.sim.walk.entered(int(event.A), int(event.B), b.sim.grid.Hero())
+	case kernel.KindMonsterPlaced:
+		// The placement event packs its tile as Y*MAXDUNX+X in C.
+		b.sim.walk.monsters[world.Tile{
+			X: int(event.C) % world.MAXDUNX, Y: int(event.C) / world.MAXDUNX,
+		}] = true
+	case kernel.KindMonsterDied:
+		b.sim.walk.kill(world.Tile{X: int(event.B), Y: int(event.C)})
 	case kernel.KindLooted:
 		b.sim.walk.takeItem(int(event.A))
 	case kernel.KindSavedSlot:
