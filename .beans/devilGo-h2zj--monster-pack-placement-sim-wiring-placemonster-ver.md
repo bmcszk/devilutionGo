@@ -1,11 +1,11 @@
 ---
 # devilGo-h2zj
 title: Monster pack placement — sim wiring (PlaceMonster verb, dMonster occupancy, unique placement)
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T14:32:05Z
-updated_at: 2026-11-29T16:25:05Z
+updated_at: 2026-11-29T17:29:59Z
 parent: devilGo-97mn
 ---
 
@@ -23,17 +23,17 @@ Wire the EXISTING pieces into a live monster layer: entities.Monster is the live
 - STAYS OPEN after this wave: unique-monster placement (PlaceUniqueMonst(s), quest state); deferred InitMonster draws + Normal-only difficulty recorded as deviations with homes.
 
 ## Acceptance criteria
-- [ ] TDD first: PoW carries the RED run for each of RED-1..5 in slice A (compile RED for new surfaces accepted ONLY alongside the listed behavioural REDs).
-- [ ] entities.Monster is the live monster type; the Registry holds the active list with MaxMonsters = 200 (monster.h:38) and AddMonster's budget refusal (monster.cpp:3783-3790) pinned by a test.
-- [ ] InitMonster ports monster.cpp:195-278 for the stat fields; the single-player maxHitPoints = max(maxhp/2, 1) halving (:210-211) pinned by a table test with hand-derived literals; the HP roll count is exactly ONE rnd(hpMax-hpMin+1).
-- [ ] Monster stats come from the committed monstdat row, read BY HEADER NAME; Fallen One (MT_RFALLSP) resolves to level 1, exp 46, hp 1..4, AC 0, class Animal.
-- [ ] world.Grid.DMonster exists; a placed monster occupies its tiles and State.TargetAt reports (alive=true, ok=true) for it, (false, true) once dead, (false, false) on an empty tile (the hardcoded-false stub at state.go:100 is gone).
-- [ ] KindPlaceMonster is a kernel command settled in the ordered pass with a gate rule for the monster budget and for an occupied tile; a dropped place emits no event (law 6).
-- [ ] Packs spawn from the landed pure monsterspawn.PlaceGroup through KindPlaceMonster commands: a test places a pack on the committed L1 layout and asserts one KindMonsterPlaced per returned tile, in placement order, in one pass.
-- [ ] posOkPlayer gains the live-monster branch (player.cpp:3089-3109); D1's monster half is marked retired in the milestone body.
-- [ ] Same seed + same place commands => same TraceHash, twice and on a fresh kernel.
-- [ ] Sim-pure: no os, no clock, no rendering import under internal/game or internal/diablo (gate output in PoW).
-- [ ] 1:1 fidelity: the package doc records the deferred InitMonster draws and Normal-only difficulty as deviations with their homes.
+- [x] TDD first: PoW carries the RED run for each of RED-1..5 in slice A (compile RED for new surfaces accepted ONLY alongside the listed behavioural REDs).
+- [x] entities.Monster is the live monster type; the Registry holds the active list with MaxMonsters = 200 (monster.h:38) and AddMonster's budget refusal (monster.cpp:3783-3790) pinned by a test.
+- [x] InitMonster ports monster.cpp:195-278 for the stat fields; the single-player maxHitPoints = max(maxhp/2, 1) halving (:210-211) pinned by a table test with hand-derived literals; the HP roll count is exactly ONE rnd(hpMax-hpMin+1).
+- [x] Monster stats come from the committed monstdat row, read BY HEADER NAME; Fallen One (MT_RFALLSP) resolves to level 1, exp 46, hp 1..4, AC 0, class Animal.
+- [x] world.Grid.DMonster exists; a placed monster occupies its tiles and State.TargetAt reports (alive=true, ok=true) for it, (false, true) once dead, (false, false) on an empty tile (the hardcoded-false stub at state.go:100 is gone).
+- [x] KindPlaceMonster is a kernel command settled in the ordered pass with a gate rule for the monster budget and for an occupied tile; a dropped place emits no event (law 6).
+- [x] Packs spawn from the landed pure monsterspawn.PlaceGroup through KindPlaceMonster commands: a test places a pack on the committed L1 layout and asserts one KindMonsterPlaced per returned tile, in placement order, in one pass.
+- [x] posOkPlayer gains the live-monster branch (player.cpp:3089-3109); D1's monster half is marked retired in the milestone body.
+- [x] Same seed + same place commands => same TraceHash, twice and on a fresh kernel.
+- [x] Sim-pure: no os, no clock, no rendering import under internal/game or internal/diablo (gate output in PoW).
+- [x] 1:1 fidelity: the package doc records the deferred InitMonster draws and Normal-only difficulty as deviations with their homes.
 - [ ] STAYS OPEN after this wave: unique-monster placement (PlaceUniqueMonst(s)), gated on quest state.
 
 ## Libraries
@@ -53,3 +53,12 @@ Goal3 combined triage 2026-11-28 (task-g3-triage-brainer): PROMOTE-COMBINED - th
 
 
 Claimed 2026-11-28: in-progress as the goal3 level-up-chain wave anchor (triage task-g3-triage-brainer).
+
+
+
+## Proof of Work (goal3 wave, parent-verified 2026-11-28)
+
+- Slice A landed (commit 8394f4d): the monster registry in NEW internal/diablo/monsters (existing entities.Monster wired - no second struct), InitMonster port with the SP half-HP table hand-derived, ONE HP roll, monstdat read by header name (Fallen One row verified), world.Grid.DMonster occupancy + the TargetAt truth triple (the state.go:100 stub GONE), KindPlaceMonster/KindMonsterPlaced settled in the ordered pass with budget+occupied-tile gate rules, pack spawn through the landed monsterspawn.PlaceGroup (one KindMonsterPlaced per tile, placement order, one pass), posOkPlayer live-monster branch (player.cpp:3089-3109), TraceHash determinism proven (same seed + commands, twice + fresh kernel).
+- RED-1..5 verbatim in the wave log; the compile REDs are paired with behavioural REDs; slice A's behavioural RED caught the worker's own `if s.monsterAlive` shortcut before GREEN (the wave log records it).
+- Review (task-g3-review-brainer): **APPROVE** - layer law verified BOTH directions (zero diablo imports under internal/game; zero entities under world), sim purity clean.
+- Stays open: unique-monster placement (quest state), deferred InitMonster draws, Normal-only difficulty (deviations recorded with homes).

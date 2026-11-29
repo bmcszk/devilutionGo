@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-11-12T23:56:03Z
-updated_at: 2026-11-28T15:36:15Z
+updated_at: 2026-11-29T17:29:59Z
 ---
 
 ---
@@ -254,3 +254,9 @@ THE GOAL epic (1n0a) driven to near-closure: combined triage ruled PROMOTE-PARTI
 ## Progress log — goal2 wave (2026-11-27)
 
 Goal lane 2: uc44's four infrastructure boxes + v791's data half, ONE wave (triage PROMOTE-PARTIAL). Real finds: (a) the Go store codec-decoded only 'hero' where upstream ReadArchive decodes every entry - fixed READ-only, the real reference save now loads (574799 bytes committed as text, hero entry 1288 -> 1266 = PlayerPackSize); (b) the tape-parser off-by-one was REAL but invisible to the old .hex test (different framing) - fixed with a hand-decoded behavioural RED; (c) the 32-byte upstream demo header needed the settings-block skip. v791: PlaceGroup pure port keeps the vanilla yp += deltaX bug verbatim (monster.cpp:341) with a scripted-RNG-tape oracle; parent re-proved THE parity mutation live (fixing the bug reds the pin: (15,18) vs want (15,16)). Sim wiring drafted as devilGo-h2zj. uc44 box 5 (byte-equal replay) remains the Goal's last gate - BLOCKED on the kernel epic (xc37): the sim must produce a real level-up state for WarriorLevel1to2. Fixture provenance pinned: SV 574799/78c0708a, DMO 79012/1c414e1b @ e1ad0c2b6, upstream tree clean.
+
+
+
+## Progress log — goal3 level-up-chain wave (2026-11-28)
+
+The Goal's machinery is BUILT: monsters spawn through the kernel verb on the dMonster grid (h2zj closed), the production attack handler feeds the landed 1:1 combat pipeline and a lethal blow emits KindMonsterDied in the same pass (y1mv slices B), the kill tick awards XP in upstream order and applies the level-up - the worked oracle is a literal test (44 Fallen-One kills = 2024 XP = level 2) - and a live session exports as a comparable .sv archive (slice D; the S0 probe measured Same through the real MPQ writer). The triage corrected two premises (entity structs + the 1:1 combat pipeline already landed: WIRE not re-port) and found a HIGH production bug (devilGo-w2me: KindSaveSlot loses XP via class-source pack re-derivation). The wave log carries an honest self-catch: a mutation probe passed on first run (regression-blind pin), caught and fixed before GREEN. Review APPROVE; parent re-ran gates (56 pkgs, lint 0, beans-lint 244, parity + audit green) and the reviewer's grep battery (ADR-008 both directions 0; math/rand in sim = 0 non-test). Goal remainder: uc44 box 5 byte-parity vs the upstream tape (needs tile-true input resolution + monster AI - kernel epic scope).
