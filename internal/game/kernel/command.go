@@ -115,6 +115,15 @@ const (
 	// KindLooted announces the pickup: A the Items index taken off the floor,
 	// B and C the tile it was lying on (CleanupItems, inv.cpp:1053-1057).
 	KindLooted Kind = "Looted"
+	// KindPlaceMonster places one monster of the session's level: A is the
+	// monster type index the diablo layer's type table resolves, B and C the
+	// tile it stands on. The placement writes the grid occupancy and runs
+	// InitMonster (PlaceMonster, monster.cpp:292-306).
+	KindPlaceMonster Kind = "PlaceMonster"
+	// KindMonsterPlaced announces the placed monster: A is the id the registry
+	// assigned, B the type index the command carried, C the tile packed as
+	// Y*MAXDUNX+X (the packing KindDescended already uses).
+	KindMonsterPlaced Kind = "MonsterPlaced"
 	// KindCreatePack raises the session's hero from its class's starting pack
 	// (CreatePlayer, player.cpp:2283-2330); A is the class ordinal, B and C the
 	// spawn tile the hero is raised on.

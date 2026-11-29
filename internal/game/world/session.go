@@ -183,12 +183,30 @@ func (g *Grid) tileProperties(x, y int) TileProperties {
 	return g.SOLData[piece]
 }
 
-// posOkPlayer is this slice's share of PosOkPlayer (player.cpp:3086-3109): the
-// tile must be inside the dungeon and walkable. The other-player and monster
-// branches of that predicate read registries this slice does not carry yet, so
-// it stops at the tile rules instead of inventing occupancy.
+// posOkPlayer is this slice's share of PosOkPlayer (player.cpp:3086-3112): the
+// tile must be inside the dungeon, walkable, and free of a living monster. The
+// other-player branch needs the multiplayer player registry, which this slice
+// does not carry yet, so it stops there instead of inventing occupancy.
+//
+// The monster branch is upstream's, in its order: a town session blocks every
+// occupied tile (dMonster ids only exist on a loaded dungeon level), and on a
+// dungeon level only a corpse leaves the tile free (player.cpp:3099-3109).
 func (s *State) posOkPlayer(tile Tile) bool {
-	return InDungeonBounds(tile.X, tile.Y) && s.grid.IsTileWalkable(tile.X, tile.Y)
+	if !InDungeonBounds(tile.X, tile.Y) || !s.grid.IsTileWalkable(tile.X, tile.Y) {
+		return false
+	}
+
+	if _, occupied := s.grid.MonsterIDAt(tile); occupied {
+		if s.kind == 0 { // DTYPE_TOWN
+			return false
+		}
+
+		if s.monsterAlive(tile) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // TakeFloorItem removes the item lying on the player's own tile and reports the

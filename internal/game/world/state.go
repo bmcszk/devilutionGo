@@ -17,12 +17,20 @@ type State struct {
 	// pack is the hero the session raised, zero until CreateFromPack runs.
 	pack       StartingPack
 	packRaised bool
+	// monsters is the liveness view the diablo layer injects: the grid stores
+	// monster ids, the registry knows which are alive (ADR-008).
+	monsters MonsterView
 }
 
 // NewState builds the slice on a fresh grid with the player at origin.
 func NewState() *State {
 	return &State{grid: NewGrid()}
 }
+
+// SetMonsterView wires the liveness view the target predicate and the placement
+// rules read. A session with no view reports every occupied tile as blocked,
+// which is the honest answer for a registry it cannot see.
+func (s *State) SetMonsterView(view MonsterView) { s.monsters = view }
 
 // Grid returns the grid the slice owns (read access for the tile predicates
 // and for the SOL data loader).
@@ -96,10 +104,24 @@ func (s *State) Range(tile Tile) int {
 	return max(dx, dy)
 }
 
-// TargetAt reports whether the tile holds a live target. The grid slice holds
-// no monsters yet (they land with the entity wave), so no tile has one; the
-// movement slice answers honestly instead of inventing an occupant.
-func (*State) TargetAt(Tile) (alive, ok bool) { return false, false }
+// TargetAt reports whether the tile holds a live target: the grid's dMonster
+// names the monster and the injected view says whether it still has life, so an
+// empty tile is (false, false) and a corpse is (false, true) — the pair the
+// click gate's dead-target rule reads.
+func (s *State) TargetAt(tile Tile) (alive, ok bool) {
+	id, occupied := s.grid.MonsterIDAt(tile)
+	if !occupied {
+		return false, false
+	}
+
+	if s.monsters == nil {
+		return false, true
+	}
+
+	alive, _ = s.monsters.MonsterAt(id)
+
+	return alive, true
+}
 
 // sessionRecord freezes the session into the value a save slot carries: the
 // hero's tile, the loaded level's identity and the pack the hero was raised

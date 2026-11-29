@@ -87,6 +87,10 @@ type Grid struct {
 	DObject [MAXDUNY][MAXDUNX]int
 	// DItem is dItem (items.cpp:100): 0 = no item, else 1-based item index.
 	DItem [MAXDUNY][MAXDUNX]int
+	// DMonster is dMonster (dun_tile_data.hpp:118): 0 = no monster, else
+	// monster id + 1 (monster.cpp:5045-5050). Upstream indexes it [x][y]; this
+	// Go array transposes it to [y][x] like DPiece — do not transpose again.
+	DMonster [MAXDUNY][MAXDUNX]int32
 	// SOLData: per-piece tile properties (LoadLevelSOLData fills it).
 	SOLData []TileProperties
 	// Objects: 0-based object storage; dObject stores index+1.
@@ -251,9 +255,9 @@ func (g *Grid) CanStep(sx, sy, dx, dy int) bool {
 }
 
 // loadImage copies one level image onto the grid. InitGlobals clears dFlags,
-// dObject and dItem on every load (gendung.cpp:290-300), so nothing of the town
-// or of the previous level survives the swap. An image that does not cover the
-// dungeon leaves the grid untouched and reports false.
+// dObject, dItem and dMonster on every load (gendung.cpp:290-300), so nothing of
+// the town or of the previous level survives the swap. An image that does not
+// cover the dungeon leaves the grid untouched and reports false.
 func (g *Grid) loadImage(layout *LevelLayout) bool {
 	if len(layout.Piece) != MAXDUNY*MAXDUNX {
 		return false
@@ -262,6 +266,7 @@ func (g *Grid) loadImage(layout *LevelLayout) bool {
 	g.DFlags = [MAXDUNY][MAXDUNX]DungeonFlag{}
 	g.DObject = [MAXDUNY][MAXDUNX]int{}
 	g.DItem = [MAXDUNY][MAXDUNX]int{}
+	g.DMonster = [MAXDUNY][MAXDUNX]int32{}
 	g.Objects = nil
 	g.SOLData = layout.properties()
 
