@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T14:32:05Z
-updated_at: 2026-11-29T16:25:05Z
+updated_at: 2026-11-29T17:54:12Z
 parent: devilGo-97mn
 ---
 
@@ -53,3 +53,8 @@ Goal3 combined triage 2026-11-28 (task-g3-triage-brainer): PROMOTE-COMBINED - th
 
 
 Claimed 2026-11-28: in-progress as the goal3 level-up-chain wave anchor (triage task-g3-triage-brainer).
+
+
+
+## Findings 2026-11-29 (goal4 audit)
+The dMonster field name in this bean's title and AC 5 is ruled a Diablo-vocabulary leak in the GENERIC layer (goal4 audit L1): W1 (ARPG seam W1 bean) renames it Occupancy.Monster - the AC's BEHAVIOUR stands, only the identifier changes. The registry home is ruled GENERIC (internal/game/monsters, W2); unique placement (the open half) is blocked-by W2/W3 so it lands in the generic home, not diablo/monsters. ADR-022 rules the seam: mechanism generic in game, content + overrides in diablo.
