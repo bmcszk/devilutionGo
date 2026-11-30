@@ -90,6 +90,13 @@ type Grid struct {
 	Occupancy Occupancy
 	// SOLData: per-piece tile properties (LoadLevelSOLData fills it).
 	SOLData []TileProperties
+	// Trans is dTransVal: the transparency region id of every tile
+	// (gendung.h, filled by the level generator's InitTrans passes). Two tiles
+	// share a room exactly when their ids agree, which is the rule the enemy
+	// search and the pack scatter read (monster.cpp:700, :343). A grid with no
+	// level loaded leaves every cell zero, so everything is one room — the
+	// honest answer for a level that has no transparency data yet.
+	Trans [SizeY][SizeX]int8
 	// Objects: 0-based object storage; Occupancy.Object stores index+1.
 	Objects []WorldObject
 }
@@ -292,8 +299,22 @@ func (g *Grid) loadImage(layout *LevelLayout) bool {
 	}
 
 	g.placeFloorItems(layout.Items)
+	g.loadTrans(layout.Trans)
 
 	return true
+}
+
+// loadTrans copies the level's transparency regions onto the grid
+// (dTransVal, filled by the generator's InitTrans passes). A source with no
+// transparency data leaves the grid's single region.
+func (g *Grid) loadTrans(trans []int8) {
+	if len(trans) != SizeY*SizeX {
+		return
+	}
+
+	for i, region := range trans {
+		g.Trans[i%SizeY][i/SizeY] = region
+	}
 }
 
 // placeFloorItems writes the items the load leaves on the floor (the dItem

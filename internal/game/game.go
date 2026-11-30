@@ -201,8 +201,21 @@ func (g *Game) TickDelay() time.Duration {
 // ProcessPlayers (diablo.cpp:1530).
 func (*Game) ProcessPlayers() {}
 
-// ProcessMonsters (diablo.cpp:1537).
-func (*Game) ProcessMonsters() {}
+// ProcessMonsters (diablo.cpp:1537) runs the monster AI's one ordered per-tick
+// pass: it SUBMITS the KindProcessMonsters command, which the kernel dispatches in
+// the tick's ordered pass (ADR-018 laws 1 and 3). The AI driver itself is the
+// registered handler — internal/game/monsters/ai.Register — so the monsters'
+// decisions and rolls are part of the trace like every other handler's.
+//
+// A kernel with no AI registered dispatches nothing, which is what makes every
+// landed oracle's trace hash unchanged by this phase.
+func (g *Game) ProcessMonsters() {
+	if g.Kernel == nil {
+		return
+	}
+
+	g.Kernel.Submit(kernel.Command{Tick: g.TickCount, Kind: kernel.KindProcessMonsters})
+}
 
 // ProcessObjects (diablo.cpp:1539).
 func (*Game) ProcessObjects() {}

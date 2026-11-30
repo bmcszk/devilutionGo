@@ -1,12 +1,34 @@
-// Package monsters is the generic ARPG monster mechanism: a registry of placed
-// monsters with stable ids, their tile occupancy, the placement verb, the kill
-// path and the death flow — all over an injected world, an injected random
-// source and an injected content seam (ADR-022).
+// Package monsters is the generic ARPG monster mechanism (ADR-022): the monster
+// registry with stable ids, their tile occupancy, the placement verb, the pack
+// placement wiring, the kill path and the death flow — and the SHAPES a content
+// pack parameterises, all over an injected world, an injected random source and an
+// injected content seam.
 //
-// What is NOT here: any game's monster data. A content pack supplies its type
-// rows, its hit-point rule, its damage formula and the two content state hooks
-// through Options; internal/diablo/monsters is the first such pack (Diablo's
-// monstdat rows, the 1/64 hit-point scale, PlrHitMonst and the PLR_MODE ordinals).
+// The generic MEAT:
+//
+//   - registry.go: the slot array, the budget guard, the occupancy writes, the kill
+//     counts and the died queue;
+//   - attack.go, death.go: the kill path (resolve the target, ask the content's
+//     Resolve, apply the word, tag, announce) and the death flow;
+//   - place.go: the placement verb and the pack placement wiring (StatePlacement
+//     adapts a session grid to the pure spawn algorithm);
+//   - spawn.go: what every ARPG writes when it puts a monster on a tile;
+//   - hitpoints.go, stagger.go, modes.go, melee.go, placement.go: the SHAPES — the
+//     hit-point roll, the melee-stagger threshold, the death state, the hero-side
+//     melee inputs, and the stat words a placed monster copies;
+//   - types.go, type.go: the nil-safe type table, its row readers, and the Type row
+//     every pack emits;
+//   - ai/: the behaviour kernel the content pack's strategies plug into.
+//
+// What is NOT here: any game's monster DATA. A content pack supplies its type rows,
+// the numbers the shapes are configured with, its damage formula and its state hooks
+// through Options; internal/diablo/monsters is the first such pack.
+//
+// PLACEMENT LAW (binding, from the owner's 2026-11-29 directive): a function that
+// would be true of every ARPG lives in internal/game. internal/diablo keeps only what
+// is true of Diablo — its corpus schema, the constants fed into these shapes, and the
+// monster families that exist only there. cmd assembles and supplies data; it
+// implements no mechanism.
 //
 // The kernel vocabulary (KindPlaceMonster, KindMonsterPlaced, KindMonsterDied)
 // lives in game/kernel and does not change here, so no trace hash moves.
@@ -28,7 +50,15 @@ package monsters
 import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
+
+// AnimationStand is the index of a type's standing sequence inside Type.Animation.
+// Every content pack orders its six sequences with the standing one first
+// (Diablo: MonsterGraphic::Stand, monster.h:113), which is the sequence a
+// freshly placed monster plays (ChangeAnimationData(MonsterGraphic::Stand),
+// monster.cpp:203).
+const AnimationStand = 0
 
 // Type is one monster type's stat block: every field here is true of any ARPG's
 // monster types. Whatever only one game's monsters have (Diablo's AI ordinal and
@@ -58,11 +88,57 @@ type Type struct {
 	Armour int
 	// Intelligence is the aggression driver copied onto the monster.
 	Intelligence int
+	// ToHit is the monster's own chance to hit at Normal difficulty (Diablo: the
+	// monstdat toHit column, Monster::toHit monster.cpp:5010-5027).
+	ToHit int
 	// Frames is the stand animation's frame count.
 	Frames int
+	// Animation is the row's six animation sequences' frame counts, their tick
+	// rates and the attack sequence's action frame (Diablo: the monstdat
+	// frames[6]/rate[6]/animFrameNum columns, indexed by MonsterGraphic —
+	// monster.h:113-120). A sequence with zero frames does not exist for the
+	// type, which is how a monster declares it cannot walk or attack.
+	Animation Animation
+	// SelectionRegion is the set of cursor regions a click may select the
+	// type through (Diablo: the monstdat selectionRegion column, a bit set of
+	// SelectionRegion, cursor_defs.hpp:14-19). Zero means the type is not
+	// click-selectable at all.
+	SelectionRegion uint8
+	// LevelBand is the dungeon-level range the type spawns on, inclusive
+	// (Diablo: the monstdat minDunLvl/maxDunLvl columns).
+	LevelBand LevelBand
+	// Availability is the type's spawn class (Diablo: the monstdat
+	// availability column; the ordinals are content's, and the content pack
+	// converts through its own spawn gate).
+	Availability uint8
 	// Payload is the content pack's own per-type data. This package passes it
 	// through by pointer identity and never inspects it.
 	Payload any
+}
+
+// Animation is one monster type's animation table: the frame counts and tick
+// rates of its six animation sequences, indexed by the content's MonsterGraphic
+// ordinal, plus the attack sequence's action frame.
+//
+// A sequence's frame count of zero means the type has no such animation, which is
+// how upstream's hasAnim answers (monster.h:176-179): the mode machine refuses a
+// mode whose sequence does not exist instead of playing an empty one.
+type Animation struct {
+	// Frames is frames[6] (monster.h:113-120 order: Stand, Walk, Attack,
+	// GotHit, Death, Special).
+	Frames [6]int8
+	// Rate is rate[6], the game ticks one frame of the matching sequence takes.
+	Rate [6]int8
+	// AttackFrame is animFrameNum, the frame of the Attack sequence on which the
+	// blow lands (monster.cpp:1293: currentFrame == animFrameNum - 1).
+	AttackFrame int8
+}
+
+// LevelBand is the inclusive dungeon-level range a type spawns on.
+type LevelBand struct {
+	// Min and Max bound the band: IsMonsterAvailable admits Min <= level <= Max
+	// (monster.cpp:3166).
+	Min, Max int
 }
 
 // TypeSource resolves a type index to its stat block. Row order is the content
@@ -77,8 +153,6 @@ type TypeSource interface {
 type TypeSet struct {
 	types []Type
 }
-
-// NewTypeSet builds a type set over types, in the caller's order.
 
 // AttackInput is everything a damage formula receives: the attacker, the target
 // and the target's type. Content reads whichever fields its formula needs; this
@@ -110,6 +184,17 @@ type Content struct {
 	// OnDeath writes the content's death state (Diablo: MonsterMode::Death and
 	// MonsterGoal::None unless the monster is petrified).
 	OnDeath func(m *entities.Monster)
+	// OnHit is the non-lethal-hit hook: it runs after the damage word lands on a
+	// monster that is still alive, so the content can start the hit-recovery
+	// stance (Diablo: M_StartHit -> StartMonsterGotHit on a hard hit,
+	// monster.cpp:3968-3986). The generic flow cannot do it itself because
+	// "hard" is a content rule. A nil hook changes nothing.
+	OnHit func(reg *Registry, id, damage int)
+	// OnDeathArea is the death-flow AREA hook: it runs AFTER the kill count, with
+	// the tile the monster died on, so a behaviour can react to a pack mate's death
+	// (Diablo: M_FallenFear scatters the Fallen around the death tile,
+	// monster.cpp:4459-4476). A nil hook reacts to nothing.
+	OnDeathArea func(reg *Registry, tile world.Tile)
 }
 
 // Options carries the content pack's inputs to the mechanism. Nothing in it is a

@@ -1,6 +1,7 @@
 package monsterspawn
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -23,16 +24,24 @@ const (
 	AvailabilityRetail
 )
 
-// monstdat.tsv column indexes this package reads (header order of the committed
-// table; monstdat.ParseMonstdat reads the same columns by index).
+// Monstdat column names this package reads. They are resolved BY HEADER NAME
+// through MonsterData.Field, never by index: the committed TSV's column order is
+// the corpus's layout and a reorder must not silently move the spawn gate.
 const (
-	columnAvailability = 5
-	columnMinDunLvl    = 12
-	columnMaxDunLvl    = 13
+	columnAvailability = "availability"
+	columnMinDunLvl    = "minDunLvl"
+	columnMaxDunLvl    = "maxDunLvl"
 )
 
+// ErrColumnMissing is the sentinel a narrow table reports: the caller's corpus
+// does not carry the column the gate reads. It is exported because the error is
+// the caller's to fold into its own report.
+var ErrColumnMissing = errors.New("monsterspawn: corpus lacks a gate column")
+
 // availabilityNames maps the monstdat availability column spelling to its
-// MonsterAvailability ordinal (tables/monstdat.h:92-96).
+// MonsterAvailability ordinal (tables/monstdat.h:92-96). It is the canonical
+// spelling table: the monstdat reader and this gate both resolve through it, so
+// the two cannot drift.
 var availabilityNames = map[string]Availability{
 	"Never":  AvailabilityNever,
 	"Always": AvailabilityAlways,
@@ -56,6 +65,13 @@ type SpawnRule struct {
 	MinDunLvl, MaxDunLvl int
 }
 
+// AvailabilityByName resolves one availability column spelling.
+func AvailabilityByName(name string) (Availability, bool) {
+	availability, ok := availabilityNames[name]
+
+	return availability, ok
+}
+
 // IsMonsterAvailable is IsMonsterAvailable (monster.cpp:3158-3167): never-class
 // monsters are out, shareware excludes retail-class monsters, and everything
 // else is gated by the level band.
@@ -72,26 +88,25 @@ func IsMonsterAvailable(rule SpawnRule, mode GameMode, currLevel int) bool {
 }
 
 // ParseSpawnRule extracts the gate from one monstdat row: its availability class
-// and its dungeon-level band.
+// and its dungeon-level band, both read BY HEADER NAME so a column reorder cannot
+// move the gate.
 func ParseSpawnRule(monster monstdat.MonsterData) (SpawnRule, error) {
-	columns := monster.Raw()
-	if len(columns) <= columnMaxDunLvl {
-		return SpawnRule{}, fmt.Errorf("monsterspawn: %s has %d columns, want > %d",
-			monster.ID, len(columns), columnMaxDunLvl)
-	}
-
-	availability, ok := availabilityNames[columns[columnAvailability]]
+	raw, ok := monster.Field(columnAvailability)
 	if !ok {
-		return SpawnRule{}, fmt.Errorf("monsterspawn: %s: unknown availability %q",
-			monster.ID, columns[columnAvailability])
+		return SpawnRule{}, fmt.Errorf("monsterspawn: %s: %w", monster.ID, ErrColumnMissing)
 	}
 
-	minDunLvl, err := parseColumnInt(monster.ID, "minDunLvl", columns[columnMinDunLvl])
+	availability, ok := availabilityNames[raw]
+	if !ok {
+		return SpawnRule{}, fmt.Errorf("monsterspawn: %s: unknown availability %q", monster.ID, raw)
+	}
+
+	minDunLvl, err := columnInt(monster, columnMinDunLvl)
 	if err != nil {
 		return SpawnRule{}, err
 	}
 
-	maxDunLvl, err := parseColumnInt(monster.ID, "maxDunLvl", columns[columnMaxDunLvl])
+	maxDunLvl, err := columnInt(monster, columnMaxDunLvl)
 	if err != nil {
 		return SpawnRule{}, err
 	}
@@ -99,11 +114,16 @@ func ParseSpawnRule(monster monstdat.MonsterData) (SpawnRule, error) {
 	return SpawnRule{Availability: availability, MinDunLvl: minDunLvl, MaxDunLvl: maxDunLvl}, nil
 }
 
-// parseColumnInt parses one integer monstdat column.
-func parseColumnInt(id, column, raw string) (int, error) {
+// columnInt reads one integer monstdat column by header name.
+func columnInt(monster monstdat.MonsterData, column string) (int, error) {
+	raw, ok := monster.Field(column)
+	if !ok {
+		return 0, fmt.Errorf("monsterspawn: %s: %w", monster.ID, ErrColumnMissing)
+	}
+
 	value, err := strconv.Atoi(raw)
 	if err != nil {
-		return 0, fmt.Errorf("monsterspawn: %s: %s %q: %w", id, column, raw, err)
+		return 0, fmt.Errorf("monsterspawn: %s: %s %q: %w", monster.ID, column, raw, err)
 	}
 
 	return value, nil

@@ -18,6 +18,11 @@ type LevelLayout struct {
 	// Items are the floor items the level starts with, already at their
 	// resolved Items indices.
 	Items []FloorItem
+	// Trans is dTransVal in its own [x][y] indexing, flattened x-major
+	// (index x*SizeY+y) exactly like Piece. An empty slice leaves every region
+	// zero, which is one room — the honest answer for a source with no
+	// transparency data.
+	Trans []int8
 }
 
 // FloorItem ties one item index to the tile it lies on.

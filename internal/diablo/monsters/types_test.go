@@ -8,6 +8,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
 
 // committedMonstdatPath is the committed monstdat.tsv corpus copy. A missing
@@ -88,7 +89,7 @@ func TestLoadTypeTableCoversEveryCommittedRow(t *testing.T) {
 }
 
 // loadCommittedTypeTable parses the committed monstdat and builds the type table.
-func loadCommittedTypeTable(t *testing.T) (*monsters.TypeTable, *enginetxtdata.Table) {
+func loadCommittedTypeTable(t *testing.T) (*gamemonsters.TypeTable, *enginetxtdata.Table) {
 	t.Helper()
 
 	data, err := os.ReadFile(committedMonstdatPath)

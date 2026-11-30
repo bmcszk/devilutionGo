@@ -3,7 +3,6 @@ package monsters_test
 import (
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
@@ -171,7 +170,7 @@ func newCombatSim(t *testing.T, rolls ...int) *combatSim {
 	t.Helper()
 
 	state := openState(t)
-	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
+	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	state.SetMonsterView(reg)
 
 	rnd := &countingRnd{values: rolls}

@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-11-12T23:56:03Z
-updated_at: 2026-11-29T17:29:59Z
+updated_at: 2026-11-30T19:54:00Z
 ---
 
 ---
@@ -260,3 +260,9 @@ Goal lane 2: uc44's four infrastructure boxes + v791's data half, ONE wave (tria
 ## Progress log — goal3 level-up-chain wave (2026-11-28)
 
 The Goal's machinery is BUILT: monsters spawn through the kernel verb on the dMonster grid (h2zj closed), the production attack handler feeds the landed 1:1 combat pipeline and a lethal blow emits KindMonsterDied in the same pass (y1mv slices B), the kill tick awards XP in upstream order and applies the level-up - the worked oracle is a literal test (44 Fallen-One kills = 2024 XP = level 2) - and a live session exports as a comparable .sv archive (slice D; the S0 probe measured Same through the real MPQ writer). The triage corrected two premises (entity structs + the 1:1 combat pipeline already landed: WIRE not re-port) and found a HIGH production bug (devilGo-w2me: KindSaveSlot loses XP via class-source pack re-derivation). The wave log carries an honest self-catch: a mutation probe passed on first run (regression-blind pin), caught and fixed before GREEN. Review APPROVE; parent re-ran gates (56 pkgs, lint 0, beans-lint 244, parity + audit green) and the reviewer's grep battery (ADR-008 both directions 0; math/rand in sim = 0 non-test). Goal remainder: uc44 box 5 byte-parity vs the upstream tape (needs tile-true input resolution + monster AI - kernel epic scope).
+
+
+
+## Progress log — goal5 AI + cursor wave (2026-11-29)
+
+Monsters ACT now: the ordered per-tick AI driver inside the kernel pass (id order, decide->stance->group re-entry, one processAnimation per monster per tick), the full 16-arm stance machine, walk/group/enemy laws (GroupUnity + FollowTheLeader + the DirOK leash — the audit's no-GroupMass correction), the L1 roster's four behaviours with exact upstream roll orders, M_FallenFear wired into the death flow, monster melee damage with the upstream roll, and the seven-offset cursor probe resolving tape clicks to monster ids on the demo path. The review earned its keep: round 1 REQUEST-CHANGES caught the production Rnd binding NIL + unwired hit/death-area hooks + a duplicate verb decision core + false doc claims; the fix round repaired all eight defect groups with red-when-reverted proofs and the re-review APPROVE. Census measured from the reference save (six eligible ids; the tape kills a level-2 zombie row). 62 pkgs, parity + audit green, beans-lint 252. Goal remainder (uc44 box 5): item drops (onlm), quests (xw8k), inventory (rfrj) IF the tape touches them, then the byte-equal attempt.

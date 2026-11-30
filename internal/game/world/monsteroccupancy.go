@@ -10,10 +10,42 @@ type MonsterView interface {
 	MonsterAt(id int) (alive, ok bool)
 }
 
+// OccupyMonsterCell writes one tile's monster cell the way Monster::occupyTile
+// does for a STANDING monster (monster.cpp:5045-5050, isMoving = false): the
+// monster's id + 1, positive.
+func (g *Grid) OccupyMonsterCell(id int, tile Tile) {
+	g.writeMonsterCell(id, tile, 1)
+}
+
+// OccupyMonsterCellMoving writes one tile's monster cell the way Monster::occupyTile
+// does for a monster IN FLIGHT (monster.cpp:5045-5050, isMoving = true): the
+// monster's id + 1, NEGATED — upstream's "crossing this tile right now" marker.
+func (g *Grid) OccupyMonsterCellMoving(id int, tile Tile) {
+	g.writeMonsterCell(id, tile, -1)
+}
+
+// writeMonsterCell is the shared cell write; sign is +1 standing, -1 in flight.
+func (g *Grid) writeMonsterCell(id int, tile Tile, sign int32) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return
+	}
+
+	g.Occupancy.Monster[tile.Y][tile.X] = sign * int32(id+1)
+}
+
+// OccupyMonsterCell writes one tile's monster cell through the session grid.
+func (s *State) OccupyMonsterCell(id int, tile Tile) { s.grid.OccupyMonsterCell(id, tile) }
+
+// OccupyMonsterCellMoving writes one tile's in-flight monster cell through the
+// session grid.
+func (s *State) OccupyMonsterCellMoving(id int, tile Tile) {
+	s.grid.OccupyMonsterCellMoving(id, tile)
+}
+
 // OccupyMonster writes one monster's occupancy onto the tile it stands on —
 // Monster::occupyTile (monster.cpp:5045-5050). Upstream stores the id + 1 in
 // dMonster so 0 means "no monster"; a negative value marks a monster in flight
-// (isMoving), which this slice does not carry yet. It reports false when the
+// (isMoving), written by OccupyMonsterCellMoving. It reports false when the
 // tile is outside the dungeon or already holds a monster, so a placement can
 // never overwrite another monster the way `dMonster[tile] = id` would.
 func (g *Grid) OccupyMonster(id int, tile Tile) bool {
@@ -47,6 +79,9 @@ func (s *State) OccupyMonster(id int, tile Tile) bool { return s.grid.OccupyMons
 // (M_ClearSquares, monster.cpp:3948-3955).
 func (s *State) ReleaseMonster(id int, tile Tile) bool { return s.grid.ReleaseMonster(id, tile) }
 
+// MonsterIDAt implements the registry's tile query through the session grid.
+func (s *State) MonsterIDAt(tile Tile) (id int, ok bool) { return s.grid.MonsterIDAt(tile) }
+
 // MonsterIDAt resolves dMonster at a tile to the 0-based monster id, ok=false
 // when the tile holds no monster (dMonster == 0) or lies outside the dungeon.
 func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
@@ -56,22 +91,46 @@ func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
 
 	cell := g.Occupancy.Monster[tile.Y][tile.X]
 	if cell <= 0 {
-		// 0 is empty; a negative cell is a monster in flight, which reports no
-		// standing occupant here (the moving flag lands with monster movement).
+		// 0 is empty; a negative cell is a monster IN FLIGHT into this tile (the
+		// marker WalkInDirection writes, monster.cpp:5045-5050), which has no
+		// standing occupant here — the walk's arrival promotes it to positive.
 		return 0, false
 	}
 
 	return int(cell) - 1, true
 }
 
+// RegionAt is dTransVal[x][y], the tile's transparency region id
+// (monster.cpp:700, :343: two tiles share a room when their ids agree).
+func (g *Grid) RegionAt(tile Tile) int8 {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return 0
+	}
+
+	return g.Trans[tile.Y][tile.X]
+}
+
+// SetRegion writes one tile's transparency region, the way the level
+// generator's InitTrans passes fill dTransVal.
+func (g *Grid) SetRegion(tile Tile, region int8) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return
+	}
+
+	g.Trans[tile.Y][tile.X] = region
+}
+
+// RegionAt is dTransVal[x][y] through the session grid, so the Diablo layer's
+// composition root needs no grid handle of its own.
+func (s *State) RegionAt(tile Tile) int8 { return s.grid.RegionAt(tile) }
+
 // CanPlaceMonster ports CanPlaceMonster (monster.cpp:282-290): the tile is
 // inside the dungeon, holds no monster, holds no player, is not visible, is not
 // a set piece and is not otherwise occupied (solid or object-bearing).
 //
-// Recorded deviation: upstream reads dTransVal for the region check that
-// PlaceGroup applies separately, and TileContainsSetPiece reads the Populated
-// flag, which this slice carries — dTransVal has no grid field yet, so the
-// region check is the pure function's own tile comparison only.
+// The dTransVal region check upstream applies on top of this belongs to
+// PlaceGroup's scatter (monster.cpp:343), which reads the grid's region through
+// RegionAt — the place verb itself has no region clause, exactly as upstream.
 func (s *State) CanPlaceMonster(tile Tile) bool {
 	if !InDungeonBounds(tile.X, tile.Y) {
 		return false

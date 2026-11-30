@@ -19,6 +19,12 @@ import (
 
 // l1CorpusDir, l1PieceDir and l1SOLDir are the committed pieces of the
 // parity-true L1 layout, relative to the repo root.
+// transWindowOffset is the first world-tile coordinate the fixture's
+// transparency window covers: the 80x80 dTransVal layer sits at rows 16..95 and
+// columns 16..95 of the 112x112 array (levels/dun_tile_data.cpp:37, the
+// 16-tile fringe the level generator's doubling leaves).
+const transWindowOffset = 16
+
 const (
 	l1CorpusDir = "internal/testdata/drlg"
 	l1PieceDir  = l1CorpusDir + "/dpiece"
@@ -91,6 +97,7 @@ func LoadL1Layout(t *testing.T, level, seed uint32) *L1Layout {
 	image := &world.LevelLayout{
 		Piece: parsePieces(t, name, records),
 		SOL:   applyCathedralSOLPatches(readCathedralSOL(t)),
+		Trans: parseTransparency(t, name, records),
 	}
 
 	entry := readEntryTile(t, level, seed)
@@ -189,6 +196,33 @@ func readEntryTile(t *testing.T, level, seed uint32) world.Tile {
 	return world.Tile{X: x, Y: y}
 }
 
+// parseTransparency reads the committed dTransVal window (the fixture's second
+// record, 80x80 row-major) into the world grid's x-major 112x112 layout. Tiles
+// outside the window keep region 0, which is the generator's own value for the
+// fringe no InitTrans pass reached.
+func parseTransparency(t *testing.T, name string, records [][]string) []int8 {
+	t.Helper()
+
+	if len(records) < 3 {
+		t.Fatalf("%s: %d records, want the dTransVal window as record 2", name, len(records))
+	}
+
+	// The dPiece corpus rewrites the four-record tile-layer file, so its
+	// transparency record carries the dPiece window's geometry
+	// (world.SizeX*world.SizeY cells) rather than the doubled 80x80 window.
+	// Both are read the same way: row-major over the record's own width.
+	window := records[2]
+
+	side := windowSide(t, name, len(window))
+	trans := make([]int8, world.SizeY*world.SizeX)
+
+	for i, field := range window {
+		writeTransCell(t, trans, name, i, side, field)
+	}
+
+	return trans
+}
+
 // solidAt reports whether the image classifies a tile as solid.
 func solidAt(image *world.LevelLayout, tile world.Tile) bool {
 	index := tile.X*world.SizeY + tile.Y
@@ -263,4 +297,38 @@ func repoRoot(t *testing.T) string {
 
 		dir = parent
 	}
+}
+
+// windowSide is the side length of the fixture's square transparency window.
+func windowSide(t *testing.T, name string, cells int) int {
+	t.Helper()
+
+	for side := 1; side*side <= cells; side++ {
+		if side*side == cells {
+			return side
+		}
+	}
+
+	t.Fatalf("%s: dTransVal record holds %d cells, want a square window", name, cells)
+
+	return 0
+}
+
+// writeTransCell writes one window cell into the world grid's x-major layout.
+// Cells outside the world are skipped: a window wider than the fringe leaves
+// them at the generator's own zero.
+func writeTransCell(t *testing.T, trans []int8, name string, i, side int, field string) {
+	t.Helper()
+
+	region, err := strconv.ParseInt(field, 10, 8)
+	if err != nil {
+		t.Fatalf("%s: dTransVal cell %d %q: %v", name, i, field, err)
+	}
+
+	x, y := i%side+transWindowOffset, i/side+transWindowOffset
+	if x >= world.SizeX || y >= world.SizeY {
+		return
+	}
+
+	trans[x*world.SizeY+y] = int8(region)
 }

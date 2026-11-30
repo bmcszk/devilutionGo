@@ -1,0 +1,38 @@
+# Reference census of the committed demo 0 reference save
+# (internal/persist/testdata/demo_0_reference_spawn_0.sv.hex, pin e1ad0c2b6).
+#
+# Produced ONCE offline through the project's own readers (LegacySVStore.ReadEntry,
+# DecodeHeroEntry with PASSWORD_SPAWN_SINGLE, DecodeGameHeader, DecodePlayerPack) by the
+# slice-0 census probe of the goal5 wave; the probe is throwaway, this file is the record.
+#
+# MonsterKillCounts[] sits after the header, the 17 seed/type pairs, the player block,
+# the 16 quest records and the 4 portals (loadsave.cpp:2822-2827). The game stream's player
+# block is SavePlayer's own serialization (:1257-1360), NOT the 1266-byte hero PlayerPack, so
+# the block's offset is located by its signature — the pinned corpus's per-type counts, the
+# vanilla zero pad to MaxMonsters, then the ActiveMonsters id list of the header's own
+# count — and verified, never computed. A kill row
+# is one monstdat type index the C++ run killed (type_index, monster_id, ai, level,
+# kill_count); a header row is one measured scalar.
+#
+# start_level is the fixture's name (WarriorLevel1to2, timedemo_test.cpp:40-70: the tape
+# starts from demo_0_demo_0.sv at dlvl 1); every other scalar is decoded from the archive.
+#
+# kind	key	value
+header	start_level	1
+header	end_level	2
+header	end_plr_level	1
+header	end_exp	2299
+header	currlevel	1
+header	level_type	1
+header	active_monsters	88
+header	dropped_items	17
+header	heroitems_bytes	20241
+header	heroitems_sha256	ac5a87c8873083e7476ab73b96222191129adb036943dbc1def0ece5005829dd
+kill	0	MT_NZOMBIE	Zombie	1	5
+kill	2	MT_GZOMBIE	Zombie	4	1
+kill	4	MT_RFALLSP	Fallen	1	3
+kill	8	MT_WSKELAX	SkeletonMelee	1	5
+kill	12	MT_RFALLSD	Fallen	1	4
+kill	16	MT_NSCAV	Scavenger	2	7
+kill	24	MT_WSKELSD	SkeletonMelee	2	6
+header	total_kills	31

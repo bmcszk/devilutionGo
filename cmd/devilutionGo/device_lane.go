@@ -4,10 +4,12 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
+	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -25,22 +27,6 @@ const (
 	heroSpawnY = 68
 )
 
-var lanePackSource world.PackSource = bootPackSource{}
-
-// bootPackSource is the PackSource the lane's create verb serves: the warrior
-// class's starting pack, the only class the first demo raises.
-type bootPackSource struct{}
-
-// outcomeFlow is one in-flight decision outcome: a command kind, the event
-// kind its handler announces, the pending flag the submitting screen sets,
-// and the hook the lane invokes with the settled event exactly once.
-type outcomeFlow struct {
-	kind      kernel.Kind
-	eventKind kernel.Kind
-	pending   bool
-	hook      func(kernel.Event)
-}
-
 // deviceLane is the device lane's boot: the kernel-wired game, the world slice
 // its movement verbs write, the one bridge session the window layer submits
 // through, and the frame clock that drives the game's settled ticks.
@@ -55,10 +41,9 @@ type outcomeFlow struct {
 // decisions and then runs the settled ticks, whose pass drains the queue. That
 // is ADR-018 laws 1 and 3, and it is the fix for review s6e F2.
 //
-// lanePackSource is the PackSource the create verb serves: the untagged
-// default is the warrior-only boot source; the windowed boot installs the
-// data-built classdat source (classdat_pack_source.go, review R1 F9). The
-// variable indirection keeps this untagged file out of the scene dependency.
+// lanePackSource (boot_pack.go) is the PackSource the create verb serves: the
+// untagged default is the warrior-only boot source; the windowed boot installs the
+// data-built classdat source (classdat_pack_source.go, review R1 F9).
 type deviceLane struct {
 	game  *game.Game
 	state *world.State
@@ -68,20 +53,12 @@ type deviceLane struct {
 	input    *inputbridge.Session
 	clock    *frameClock
 
-	// tracedNext is the next tick whose events the hooks have not yet read:
-	// the kernel's pass records events under the tick it ran as, which is
-	// TickCount BEFORE the pass increments it.
-	tracedNext uint32
-
-	// outcomes are the decision-outcome flows the screens arm, in delivery
-	// order: create (KindCreatePack -> KindCreatedPack), load (KindLoadSlot
-	// -> KindLoadedSlot) and save (KindSaveSlot -> KindSavedSlot, the
-	// game-menu row). Each carries one in-flight decision: the screen sets
-	// pending when it submits and the hook fires exactly once with the
-	// settled event — or a zero event on a refusal (the command dispatched,
-	// the handler stayed silent). The third flow was the extraction point
-	// (coding-rules 3rd occurrence).
-	outcomes []outcomeFlow
+	// outcomes are the decision-outcome flows the screens arm: create
+	// (KindCreatePack -> KindCreatedPack), load (KindLoadSlot ->
+	// KindLoadedSlot) and save (KindSaveSlot -> KindSavedSlot, the game-menu
+	// row). The delivery mechanics are generic (game.Outcomes); the flows are
+	// the screens'.
+	outcomes game.Outcomes
 }
 
 // bootDeviceLane wires the kernel exactly as the windowed run boots it: a world
@@ -114,48 +91,39 @@ type deviceLane struct {
 //     record).
 //
 
-// StartingPack implements world.PackSource: the warrior class and no other.
-// The diablo loaders own the numbers (player.cpp:2287-2330
-// calculateBaseLife/calculateBaseMana); the values below are the scripted
-// walk's frozen warrior pack
-// (internal/integration/session_stage_test.go:warriorStartingPack).
-func (bootPackSource) StartingPack(class int) (world.StartingPack, bool) {
-	if class != 0 {
-		return world.StartingPack{}, false
-	}
-
-	return world.StartingPack{
-		Class: 0, BaseStr: 30, BaseMag: 10, BaseDex: 20, BaseVit: 25,
-		HPBase: 96, MaxHPBase: 128, ManaBase: 8, MaxManaBase: 8,
-	}, true
-}
-
+// bootDeviceLane is the lane's ASSEMBLY: the world slice, the monster registry the
+// placement verb fills, the kernel over the session gate, and the verbs. Every
+// content decision it used to make is now one call into the pack that owns it.
 func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
 	state.CreateFromPack(world.StartingPack{Class: 0}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
-	// The lane's monster layer: the registry the placement verb fills, over the
-	// empty type table the boot has no asset source for yet (the dungeon's
-	// monster types load with the level-generation wiring). The registry is still
-	// the object the gate and the handlers resolve through, so the verb is live.
-	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, monsters.Options(monsters.AttackConfig{}))
+	// The monster layer over the empty type table the boot has no asset source for
+	// yet (the dungeon's monster types load with the level-generation wiring). The
+	// registry stays the object the gate and the handlers resolve through, so the
+	// verb is live.
+	registry := bootMonsterRegistry(state)
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
 
-	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement))
+	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
+		coreai.StreamName))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
-	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
+	monsters.RegisterPlacement(k, registry)
+	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The boot's
+	// type table is empty until the level-generation wiring lands, so no monster is
+	// placed yet and the step is a no-op on the trace; it is registered so a placed
+	// monster acts from the tick it exists.
+	monsterai.Register(k, coreai.StateWorld{State: state}, registry)
 	g.Kernel = k
 
-	lane := &deviceLane{
+	return &deviceLane{
 		game: g, state: state, monsters: registry,
 		input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
 	}
-
-	return lane
 }
 
 // PushStick hands one classified left-stick decision to the submit site and
@@ -179,27 +147,10 @@ func (l *deviceLane) PushStick(push controls.StickPush, dir controls.AxisDirecti
 	return l.input.SubmitDecision(cmd)
 }
 
-// outcomeFor reports the lane's outcome flow for kind, or nil.
-func (l *deviceLane) outcomeFor(kind kernel.Kind) *outcomeFlow {
-	for i := range l.outcomes {
-		if l.outcomes[i].kind == kind {
-			return &l.outcomes[i]
-		}
-	}
-
-	return nil
-}
-
-// armOutcome arms or replaces the outcome flow for kind: the screen sets the
-// hook that fires on the settled pass's event.
+// armOutcome arms or replaces the outcome flow for kind: the screen sets the hook
+// that fires on the settled pass's event (game.Outcomes.Arm).
 func (l *deviceLane) armOutcome(kind, eventKind kernel.Kind, hook func(kernel.Event)) {
-	if flow := l.outcomeFor(kind); flow != nil {
-		flow.eventKind, flow.pending, flow.hook = eventKind, true, hook
-
-		return
-	}
-
-	l.outcomes = append(l.outcomes, outcomeFlow{kind: kind, eventKind: eventKind, pending: true, hook: hook})
+	l.outcomes.Arm(kind, eventKind, hook)
 }
 
 // attachSaveLoad registers the session's save and load verbs on the lane's
@@ -213,22 +164,19 @@ func (l *deviceLane) attachSaveLoad(archive world.SessionArchive, levels world.L
 
 // frame runs one window frame in the order the single pass driver requires:
 // readInput queues the frame's decisions first (StickDecision buffers, nothing
-// dispatches), then the clock steps and the game's settled ticks — and only
-// their passes — drain the queue. The window loop hands its raw key read in as
-// readInput (windowGame.Update), so the ordering itself is part of this tested
-// seam rather than the untested ebiten file (review s6e F2).
+// dispatches), then the clock steps and the game's settled ticks — and only their
+// passes — drain the queue, and the outcome flows read the ticks they settled.
+//
+// The read cursor advances once, after every pending flow has iterated: a hook
+// registered later never reads a stale tick's events as its own (review F5), and no
+// flow consumes the others' ticks first. game.Outcomes owns that cursor.
 //
 // The fixed 50ms step (frameDuration, window_shared.go) is why one settled tick
 // per frame is the norm — the cadence the town slice will change.
 func (l *deviceLane) frame(readInput func()) {
 	readInput()
 	l.clock.step(frameDuration)
-	l.deliverOutcomes()
-
-	// The read cursor advances once, after every pending flow has iterated:
-	// a hook registered later never reads a stale tick's events as its own
-	// (review F5), and no flow consumes the others' ticks first.
-	l.tracedNext = l.game.TickCount
+	l.outcomes.Deliver(l.game.Kernel, l.game.TickCount)
 }
 
 // framePaused is the Esc-menu frame: the world tick is paused (GameLogic's
@@ -239,53 +187,20 @@ func (l *deviceLane) frame(readInput func()) {
 func (l *deviceLane) framePaused(readInput func()) {
 	readInput()
 	l.clock.stepWhilePaused(frameDuration)
-	l.deliverOutcomes()
-
-	l.tracedNext = l.game.TickCount
+	l.outcomes.Deliver(l.game.Kernel, l.game.TickCount)
 }
 
-// deliverOutcomes feeds every armed outcome hook the first event of the ticks
-// the settled pass produced: the submitting screen reads the announced event
-// (the decision landed) or a zero event (the kernel refused — the screen
-// surfaces the refusal). At most one decision per kind is in flight; each
-// pending flow is judged against each tick independently (the two
-// pre-extraction passes did — review F5: no break, both flows on one tick
-// deliver).
-func (l *deviceLane) deliverOutcomes() {
-	for tick := l.tracedNext; tick < l.game.TickCount; tick++ {
-		cmds := l.game.Kernel.TraceCommandsAt(tick)
+// bootMonsterRegistry builds the lane's registry over the session grid, with Diablo's
+// content pack: the 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI
+// hooks the pack cannot wire itself (it imports the mechanism's Type rows, not the
+// other way round).
+func bootMonsterRegistry(state *world.State) *gamemonsters.Registry {
+	aiWorld := coreai.StateWorld{State: state}
 
-		for i := range l.outcomes {
-			flow := &l.outcomes[i]
-			if !flow.pending || !dispatchedKind(cmds, flow.kind) {
-				continue
-			}
+	opts := monsters.Options(monsters.AttackConfig{
+		OnHit:       monsterai.HitHook(aiWorld),
+		OnDeathArea: monsterai.DeathHook(aiWorld),
+	})
 
-			flow.pending = false
-			flow.hook(eventOfKind(l.game.Kernel.TraceEventsAt(tick), flow.eventKind))
-		}
-	}
-}
-
-// dispatchedKind reports whether a passed tick carried a decision of kind.
-func dispatchedKind(cmds []kernel.Command, kind kernel.Kind) bool {
-	for _, cmd := range cmds {
-		if cmd.Kind == kind {
-			return true
-		}
-	}
-
-	return false
-}
-
-// eventOfKind reports the tick's event of kind, or a zero event while the
-// handler stayed silent (the refusal the submitting screen reports).
-func eventOfKind(events []kernel.Event, kind kernel.Kind) kernel.Event {
-	for _, ev := range events {
-		if ev.Kind == kind {
-			return ev
-		}
-	}
-
-	return kernel.Event{}
+	return gamemonsters.NewRegistry(gamemonsters.NewTypeTable(nil), state, opts)
 }

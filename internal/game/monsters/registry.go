@@ -1,6 +1,8 @@
 package monsters
 
 import (
+	"slices"
+
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
@@ -17,6 +19,20 @@ type MonsterTiles interface {
 	ReleaseMonster(id int, tile world.Tile) bool
 	// CanPlaceMonster reports whether a tile can host a monster.
 	CanPlaceMonster(tile world.Tile) bool
+	// MonsterIDAt resolves a tile's monster cell to a 0-based id, ok=false for
+	// an empty tile and for one whose cell is negative (a monster in flight).
+	MonsterIDAt(tile world.Tile) (id int, ok bool)
+}
+
+// TileOccupancySetter is the grid surface the movement primitives need beyond the
+// placement verbs: the ability to write a tile's monster cell NEGATIVE, which is
+// how upstream marks a monster in flight (monster.cpp:5045-5050).
+type TileOccupancySetter interface {
+	// OccupyMonsterCell writes the cell as a standing monster's: the id + 1.
+	OccupyMonsterCell(id int, tile world.Tile)
+	// OccupyMonsterCellMoving writes the cell as an in-flight monster's: the
+	// id + 1, negated.
+	OccupyMonsterCellMoving(id int, tile world.Tile)
 }
 
 // Registry is the live monster set: the game's monster array plus its active
@@ -55,6 +71,49 @@ func NewRegistry(types TypeSource, tiles MonsterTiles, opts Options) *Registry {
 
 // Count is how many monsters the level holds.
 func (r *Registry) Count() int { return len(r.active) }
+
+// ActiveIDs returns the live monster ids in placement (id) order: upstream's
+// ActiveMonsters list, which ProcessMonsters iterates (monster.cpp:4270-4271).
+// The slice is a copy, so a caller cannot reorder the registry.
+func (r *Registry) ActiveIDs() []int { return slices.Clone(r.active) }
+
+// OccupantAt resolves the monster id standing on a tile through the grid's
+// occupancy, ok=false for an empty tile or one whose cell is negative (a monster
+// in flight reports no standing occupant).
+func (r *Registry) OccupantAt(tile world.Tile) (int, bool) { return r.tiles.MonsterIDAt(tile) }
+
+// MoveOccupancy applies one step's occupancy change: the origin cell clears and
+// the destination holds the monster positively (MonsterWalk's
+// `dMonster[tile] = 0` then `occupyTile(tile, false)`, monster.cpp:1097-1102).
+// It reports false when the destination cannot host the monster.
+func (r *Registry) MoveOccupancy(id int, from, to world.Tile) bool {
+	if !r.tiles.ReleaseMonster(id, from) {
+		return false
+	}
+
+	return r.tiles.OccupyMonster(id, to)
+}
+
+// ReleaseMonster clears one monster's occupancy through the registry's grid.
+func (r *Registry) ReleaseMonster(id int, tile world.Tile) bool {
+	return r.tiles.ReleaseMonster(id, tile)
+}
+
+// OccupyAt marks a tile as hosting a STANDING monster — Monster::occupyTile with
+// isMoving = false (monster.cpp:5045-5050).
+func (r *Registry) OccupyAt(id int, tile world.Tile) {
+	if setter, ok := r.tiles.(TileOccupancySetter); ok {
+		setter.OccupyMonsterCell(id, tile)
+	}
+}
+
+// OccupyAtMoving marks a tile as hosting a monster IN FLIGHT — Monster::occupyTile
+// with isMoving = true, the negative cell.
+func (r *Registry) OccupyAtMoving(id int, tile world.Tile) {
+	if setter, ok := r.tiles.(TileOccupancySetter); ok {
+		setter.OccupyMonsterCellMoving(id, tile)
+	}
+}
 
 // Capacity reports the monster budget the game injected.
 func (r *Registry) Capacity() int { return r.opts.Capacity }

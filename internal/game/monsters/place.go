@@ -2,6 +2,7 @@ package monsters
 
 import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -12,6 +13,67 @@ const DirectionCount = 8
 // StreamPlacement is the RNG stream the placement verb draws from: the direction
 // roll a placement makes and the hit-point roll the content's RollHP declares.
 const StreamPlacement = "placement"
+
+// StatePlacement adapts a world.State to the pack algorithm's tile queries
+// (spawn.PlacementWorld).
+type StatePlacement struct {
+	// State is the session grid the queries read.
+	State *world.State
+}
+
+// PackPlacement is one pack placement's content inputs: the spawn profile the
+// algorithm runs with and the type index the placement commands carry.
+type PackPlacement struct {
+	// Profile is the game's placement tuning (band, budgets, leash, the vanilla
+	// cross-step quirk).
+	Profile spawn.Profile
+	// TypeIndex is the monster type every placed command names.
+	TypeIndex int
+}
+
+// CanPlaceMonster implements spawn.PlacementWorld through the grid's own admission
+// rule (world.State.CanPlaceMonster: bounds, occupancy, visibility, set pieces and
+// tile solidity).
+func (p StatePlacement) CanPlaceMonster(x, y int) bool {
+	return p.State.CanPlaceMonster(world.Tile{X: x, Y: y})
+}
+
+// TransAt implements spawn.PlacementWorld: dTransVal, the transparency region the
+// scatter stays inside (monster.cpp:343), read off the session grid's own region
+// array (world.Grid.RegionAt). A level loaded without transparency data leaves every
+// cell zero, so the whole level is one room and the check never refuses — which is
+// also upstream's answer for a level whose InitTrans has not run.
+func (p StatePlacement) TransAt(x, y int) int8 {
+	return p.State.RegionAt(world.Tile{X: x, Y: y})
+}
+
+// PlacePack scatters a pack through the pure spawn.PlaceGroup and submits ONE
+// KindPlaceMonster per placed tile, in placement order, so the pass settles the whole
+// pack at once (ADR-018 law 3).
+//
+// The scatter's own draws come from rnd (the caller's stream adapter), and each
+// placement re-rolls the direction and the hit points at dispatch: upstream draws
+// them inside PlaceMonster, i.e. at the same point in its call (monster.cpp:292-306).
+// The two draw sequences are not interchangeable with the C++ global stream — the
+// kernel keeps one generator per named stream (ADR-018, ADR-015) — so this is a
+// recorded deviation, not a silent one.
+func PlacePack(
+	state *world.State, rnd kernel.Rnd, pack PackPlacement, req spawn.GroupRequest,
+	submit func(kernel.Command) bool,
+) []world.Tile {
+	placement := spawn.PlaceGroup(StatePlacement{State: state}, spawnRnd(rnd), pack.Profile, req)
+
+	tiles := make([]world.Tile, 0, len(placement.Tiles))
+	for _, placed := range placement.Tiles {
+		tile := world.Tile{X: placed.X, Y: placed.Y}
+		submit(kernel.Command{
+			Kind: kernel.KindPlaceMonster, A: int32(pack.TypeIndex), B: int32(tile.X), C: int32(tile.Y),
+		})
+		tiles = append(tiles, tile)
+	}
+
+	return tiles
+}
 
 // RegisterPlacement wires the monster placement verb on k: a KindPlaceMonster
 // command occupies the tile, spawns the monster and announces the placement
@@ -43,4 +105,9 @@ func placeMonsterHandler(reg *Registry, stream string) kernel.Handler {
 			Stream: stream, Roll: uint32(dir),
 		}}
 	}
+}
+
+// spawnRnd adapts a bound random source to the pack algorithm's int32 source.
+func spawnRnd(rnd kernel.Rnd) spawn.Rnd {
+	return spawn.Rnd{GenerateRnd: func(bound int32) int32 { return int32(rnd(int(bound))) }}
 }

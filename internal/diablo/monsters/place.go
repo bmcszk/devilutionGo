@@ -8,54 +8,34 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
-// placeWorld adapts the world slice to PlaceGroup's tile queries
-// (monsterspawn.PlacementWorld).
-type placeWorld struct {
-	tiles *world.State
-}
-
-// PlacePack scatters a pack through the landed pure monsterspawn.PlaceGroup and
-// submits ONE KindPlaceMonster per placed tile, in placement order, so the pass
-// settles the whole pack at once (ADR-018 law 3).
+// PlacePack scatters a pack and submits ONE KindPlaceMonster per placed tile, in
+// placement order, so the pass settles the whole pack at once (ADR-018 law 3).
 //
-// The scatter's own draws come from rnd (the caller's stream adapter), and each
-// placement re-rolls the direction and the hit points at dispatch: upstream draws
-// them inside PlaceMonster, i.e. at the same point in its call (monster.cpp:292-306).
-// The two draw sequences are not interchangeable with the C++ global stream — the
-// kernel keeps one generator per named stream (ADR-018, ADR-015) — so this is a
-// recorded deviation, not a silent one.
+// The scatter, the tile queries and the command submission are generic
+// (monsters.PlacePack over monsters.StatePlacement); what this function supplies is
+// Diablo's spawn profile (game/monsters/spawn's algorithm, run with
+// monsterspawn.Profile: the 16..95 band, the 10 retries, the 100 scatter steps, the
+// 4-tile leash and the vanilla cross-step quirk) and the type index the commands
+// name.
 //
-// This stays in the Diablo pack for now: PlaceGroup itself is still
-// monsterspawn.PlaceGroup (the pure diablo/gamedata function) and moves to the
-// generic layer in its own wave (goal4 W3).
+// The scatter's draws come from rnd and each placement re-rolls the direction and the
+// hit points at dispatch — upstream draws them inside PlaceMonster (monster.cpp:292-306).
+// The generic wiring records that deviation; nothing about it is Diablo's.
 func PlacePack(
 	state *world.State, rnd kernel.Rnd, typeIndex int, req spawn.GroupRequest,
 	submit func(kernel.Command) bool,
 ) []world.Tile {
-	placement := monsterspawn.PlaceGroup(placeWorld{tiles: state}, spawnRnd(rnd), req)
-
-	tiles := make([]world.Tile, 0, len(placement.Tiles))
-	for _, placed := range placement.Tiles {
-		tile := world.Tile{X: placed.X, Y: placed.Y}
-		submit(kernel.Command{
-			Kind: kernel.KindPlaceMonster, A: int32(typeIndex), B: int32(tile.X), C: int32(tile.Y),
-		})
-		tiles = append(tiles, tile)
-	}
-
-	return tiles
+	return monsters.PlacePack(state, rnd, monsters.PackPlacement{
+		Profile: monsterspawn.Profile(), TypeIndex: typeIndex,
+	}, req, submit)
 }
 
-// CanPlaceMonster implements monsterspawn.PlacementWorld.
-func (p placeWorld) CanPlaceMonster(x, y int) bool {
-	return p.tiles.CanPlaceMonster(world.Tile{X: x, Y: y})
+// RegisterPlacement wires the monster placement verb on k over a session grid: the
+// mechanism is generic (monsters.RegisterPlacement), so this is the verb's stream and
+// nothing else.
+func RegisterPlacement(k *kernel.Kernel, reg *monsters.Registry) {
+	monsters.RegisterPlacement(k, reg, monsters.StreamPlacement)
 }
-
-// TransAt is dTransVal, the transparency region the scatter stays inside
-// (monster.cpp:343). The world grid carries no dTransVal yet, so every tile
-// reports the same region and the check never refuses — a recorded deviation with
-// the level-generation wave.
-func (placeWorld) TransAt(int, int) int8 { return 0 }
 
 // PlacementStats is the stat block PlaceGroup reads for this type. The hit-point
 // block is the SMALLEST value InitMonster can leave (the minimum roll,

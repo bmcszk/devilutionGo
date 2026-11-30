@@ -192,6 +192,12 @@ func (a *Info) ChangeAnimationData(numberOfFrames, ticksPerFrame int) {
 	}
 }
 
+// IsLastFrame is isLastFrame (animationinfo.h:66-69): the animation has reached
+// its final frame. Every monster mode transition upstream gates on it
+// (MonsterWalk monster.cpp:1095, MonsterAttack :1293, MonsterGotHit :1474,
+// MonsterDelay :1554, MonsterSpecialStand :1533).
+func (a *Info) IsLastFrame() bool { return a.CurrentFrame >= a.NumberOfFrames-1 }
+
 // ProcessAnimation ports processAnimation (animationinfo.cpp:208-228),
 // forward playback.
 func (a *Info) ProcessAnimation() {
