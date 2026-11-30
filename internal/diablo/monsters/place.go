@@ -30,6 +30,13 @@ func PlacePack(
 	}, req, submit)
 }
 
+// RegisterPlacement wires the monster placement verb on k over a session grid: the
+// mechanism is generic (monsters.RegisterPlacement), so this is the verb's stream and
+// nothing else.
+func RegisterPlacement(k *kernel.Kernel, reg *monsters.Registry) {
+	monsters.RegisterPlacement(k, reg, monsters.StreamPlacement)
+}
+
 // PlacementStats is the stat block PlaceGroup reads for this type. The hit-point
 // block is the SMALLEST value InitMonster can leave (the minimum roll,
 // single-player halved), because each placed monster's own hit points are rolled

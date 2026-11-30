@@ -27,12 +27,6 @@ const (
 	heroSpawnY = 68
 )
 
-var lanePackSource world.PackSource = bootPackSource{}
-
-// bootPackSource is the PackSource the lane's create verb serves: the warrior
-// class's starting pack, the only class the first demo raises.
-type bootPackSource struct{}
-
 // deviceLane is the device lane's boot: the kernel-wired game, the world slice
 // its movement verbs write, the one bridge session the window layer submits
 // through, and the frame clock that drives the game's settled ticks.
@@ -47,10 +41,9 @@ type bootPackSource struct{}
 // decisions and then runs the settled ticks, whose pass drains the queue. That
 // is ADR-018 laws 1 and 3, and it is the fix for review s6e F2.
 //
-// lanePackSource is the PackSource the create verb serves: the untagged
-// default is the warrior-only boot source; the windowed boot installs the
-// data-built classdat source (classdat_pack_source.go, review R1 F9). The
-// variable indirection keeps this untagged file out of the scene dependency.
+// lanePackSource (boot_pack.go) is the PackSource the create verb serves: the
+// untagged default is the warrior-only boot source; the windowed boot installs the
+// data-built classdat source (classdat_pack_source.go, review R1 F9).
 type deviceLane struct {
 	game  *game.Game
 	state *world.State
@@ -98,37 +91,18 @@ type deviceLane struct {
 //     record).
 //
 
-// StartingPack implements world.PackSource: the warrior class and no other.
-// The diablo loaders own the numbers (player.cpp:2287-2330
-// calculateBaseLife/calculateBaseMana); the values below are the scripted
-// walk's frozen warrior pack
-// (internal/integration/session_stage_test.go:warriorStartingPack).
-func (bootPackSource) StartingPack(class int) (world.StartingPack, bool) {
-	if class != 0 {
-		return world.StartingPack{}, false
-	}
-
-	return world.StartingPack{
-		Class: 0, BaseStr: 30, BaseMag: 10, BaseDex: 20, BaseVit: 25,
-		HPBase: 96, MaxHPBase: 128, ManaBase: 8, MaxManaBase: 8,
-	}, true
-}
-
+// bootDeviceLane is the lane's ASSEMBLY: the world slice, the monster registry the
+// placement verb fills, the kernel over the session gate, and the verbs. Every
+// content decision it used to make is now one call into the pack that owns it.
 func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
 	state.CreateFromPack(world.StartingPack{Class: 0}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
-	// The lane's monster layer: the registry the placement verb fills, over the
-	// empty type table the boot has no asset source for yet (the dungeon's
-	// monster types load with the level-generation wiring). The registry is still
-	// the object the gate and the handlers resolve through, so the verb is live.
-	//
-	// The content hooks are the AI pack's: a hard hit interrupts a monster
-	// (OnHit -> M_StartHit's Scavenger reset + StartMonsterGotHitIfHard) and a
-	// Fallen's death scatters its pack (OnDeathArea -> M_FallenFear). Both are
-	// passed IN because the pack imports this package's Type rows, not the other
-	// way round.
-	registry := gamemonsters.NewRegistry(gamemonsters.NewTypeTable(nil), state, laneMonsterOptions(state))
+	// The monster layer over the empty type table the boot has no asset source for
+	// yet (the dungeon's monster types load with the level-generation wiring). The
+	// registry stays the object the gate and the handlers resolve through, so the
+	// verb is live.
+	registry := bootMonsterRegistry(state)
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)
@@ -138,20 +112,18 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 		coreai.StreamName))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
-	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
-	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The
-	// boot's type table is empty until the level-generation wiring lands, so no
-	// monster is placed yet and the step is a no-op on the trace; it is registered
-	// so a placed monster acts from the tick it exists.
-	coreai.Register(k, laneAIState(state, registry), monsterai.Strategies())
+	monsters.RegisterPlacement(k, registry)
+	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The boot's
+	// type table is empty until the level-generation wiring lands, so no monster is
+	// placed yet and the step is a no-op on the trace; it is registered so a placed
+	// monster acts from the tick it exists.
+	monsterai.Register(k, coreai.StateWorld{State: state}, registry)
 	g.Kernel = k
 
-	lane := &deviceLane{
+	return &deviceLane{
 		game: g, state: state, monsters: registry,
 		input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
 	}
-
-	return lane
 }
 
 // PushStick hands one classified left-stick decision to the submit site and
@@ -218,28 +190,17 @@ func (l *deviceLane) framePaused(readInput func()) {
 	l.outcomes.Deliver(l.game.Kernel, l.game.TickCount)
 }
 
-// laneMonsterOptions is the Diablo content pack's options over the lane's grid: the
-// 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI hooks the pack
-// cannot wire itself (it imports this package's Type rows, not the other way round).
-func laneMonsterOptions(state *world.State) gamemonsters.Options {
+// bootMonsterRegistry builds the lane's registry over the session grid, with Diablo's
+// content pack: the 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI
+// hooks the pack cannot wire itself (it imports the mechanism's Type rows, not the
+// other way round).
+func bootMonsterRegistry(state *world.State) *gamemonsters.Registry {
 	aiWorld := coreai.StateWorld{State: state}
 
-	return monsters.Options(monsters.AttackConfig{
+	opts := monsters.Options(monsters.AttackConfig{
 		OnHit:       monsterai.HitHook(aiWorld),
 		OnDeathArea: monsterai.DeathHook(aiWorld),
 	})
-}
 
-// laneAIState builds the AI kernel state over the lane's registry and grid: the
-// world surface the behaviours read, Diablo's profile (the leash radius, the
-// hard-hit policy and the per-tick regeneration) and the registry. The roll source
-// comes from the kernel's "monsters" stream, which ai.Register binds.
-func laneAIState(state *world.State, registry *gamemonsters.Registry) *coreai.State {
-	aiWorld := coreai.StateWorld{State: state}
-
-	return &coreai.State{
-		World:    aiWorld,
-		Registry: registry,
-		Profile:  monsterai.Profile(registry),
-	}
+	return gamemonsters.NewRegistry(gamemonsters.NewTypeTable(nil), state, opts)
 }
