@@ -16,11 +16,9 @@ import (
 )
 
 // clearOutcomes disarms every flow: the Exit-to-Main-Menu row resets the
-// lane's pending hooks before the flow walks back.
+// lane's pending hooks before the flow walks back (game.Outcomes.Clear).
 func (l *deviceLane) clearOutcomes() {
-	for i := range l.outcomes {
-		l.outcomes[i].pending, l.outcomes[i].hook = false, nil
-	}
+	l.outcomes.Clear()
 }
 
 // gamemenu row indices inside the root table, upstream order

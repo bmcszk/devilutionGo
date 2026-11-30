@@ -33,16 +33,6 @@ var lanePackSource world.PackSource = bootPackSource{}
 // class's starting pack, the only class the first demo raises.
 type bootPackSource struct{}
 
-// outcomeFlow is one in-flight decision outcome: a command kind, the event
-// kind its handler announces, the pending flag the submitting screen sets,
-// and the hook the lane invokes with the settled event exactly once.
-type outcomeFlow struct {
-	kind      kernel.Kind
-	eventKind kernel.Kind
-	pending   bool
-	hook      func(kernel.Event)
-}
-
 // deviceLane is the device lane's boot: the kernel-wired game, the world slice
 // its movement verbs write, the one bridge session the window layer submits
 // through, and the frame clock that drives the game's settled ticks.
@@ -70,20 +60,12 @@ type deviceLane struct {
 	input    *inputbridge.Session
 	clock    *frameClock
 
-	// tracedNext is the next tick whose events the hooks have not yet read:
-	// the kernel's pass records events under the tick it ran as, which is
-	// TickCount BEFORE the pass increments it.
-	tracedNext uint32
-
-	// outcomes are the decision-outcome flows the screens arm, in delivery
-	// order: create (KindCreatePack -> KindCreatedPack), load (KindLoadSlot
-	// -> KindLoadedSlot) and save (KindSaveSlot -> KindSavedSlot, the
-	// game-menu row). Each carries one in-flight decision: the screen sets
-	// pending when it submits and the hook fires exactly once with the
-	// settled event — or a zero event on a refusal (the command dispatched,
-	// the handler stayed silent). The third flow was the extraction point
-	// (coding-rules 3rd occurrence).
-	outcomes []outcomeFlow
+	// outcomes are the decision-outcome flows the screens arm: create
+	// (KindCreatePack -> KindCreatedPack), load (KindLoadSlot ->
+	// KindLoadedSlot) and save (KindSaveSlot -> KindSavedSlot, the game-menu
+	// row). The delivery mechanics are generic (game.Outcomes); the flows are
+	// the screens'.
+	outcomes game.Outcomes
 }
 
 // bootDeviceLane wires the kernel exactly as the windowed run boots it: a world
@@ -193,27 +175,10 @@ func (l *deviceLane) PushStick(push controls.StickPush, dir controls.AxisDirecti
 	return l.input.SubmitDecision(cmd)
 }
 
-// outcomeFor reports the lane's outcome flow for kind, or nil.
-func (l *deviceLane) outcomeFor(kind kernel.Kind) *outcomeFlow {
-	for i := range l.outcomes {
-		if l.outcomes[i].kind == kind {
-			return &l.outcomes[i]
-		}
-	}
-
-	return nil
-}
-
-// armOutcome arms or replaces the outcome flow for kind: the screen sets the
-// hook that fires on the settled pass's event.
+// armOutcome arms or replaces the outcome flow for kind: the screen sets the hook
+// that fires on the settled pass's event (game.Outcomes.Arm).
 func (l *deviceLane) armOutcome(kind, eventKind kernel.Kind, hook func(kernel.Event)) {
-	if flow := l.outcomeFor(kind); flow != nil {
-		flow.eventKind, flow.pending, flow.hook = eventKind, true, hook
-
-		return
-	}
-
-	l.outcomes = append(l.outcomes, outcomeFlow{kind: kind, eventKind: eventKind, pending: true, hook: hook})
+	l.outcomes.Arm(kind, eventKind, hook)
 }
 
 // attachSaveLoad registers the session's save and load verbs on the lane's
@@ -227,22 +192,19 @@ func (l *deviceLane) attachSaveLoad(archive world.SessionArchive, levels world.L
 
 // frame runs one window frame in the order the single pass driver requires:
 // readInput queues the frame's decisions first (StickDecision buffers, nothing
-// dispatches), then the clock steps and the game's settled ticks — and only
-// their passes — drain the queue. The window loop hands its raw key read in as
-// readInput (windowGame.Update), so the ordering itself is part of this tested
-// seam rather than the untested ebiten file (review s6e F2).
+// dispatches), then the clock steps and the game's settled ticks — and only their
+// passes — drain the queue, and the outcome flows read the ticks they settled.
+//
+// The read cursor advances once, after every pending flow has iterated: a hook
+// registered later never reads a stale tick's events as its own (review F5), and no
+// flow consumes the others' ticks first. game.Outcomes owns that cursor.
 //
 // The fixed 50ms step (frameDuration, window_shared.go) is why one settled tick
 // per frame is the norm — the cadence the town slice will change.
 func (l *deviceLane) frame(readInput func()) {
 	readInput()
 	l.clock.step(frameDuration)
-	l.deliverOutcomes()
-
-	// The read cursor advances once, after every pending flow has iterated:
-	// a hook registered later never reads a stale tick's events as its own
-	// (review F5), and no flow consumes the others' ticks first.
-	l.tracedNext = l.game.TickCount
+	l.outcomes.Deliver(l.game.Kernel, l.game.TickCount)
 }
 
 // framePaused is the Esc-menu frame: the world tick is paused (GameLogic's
@@ -253,62 +215,14 @@ func (l *deviceLane) frame(readInput func()) {
 func (l *deviceLane) framePaused(readInput func()) {
 	readInput()
 	l.clock.stepWhilePaused(frameDuration)
-	l.deliverOutcomes()
-
-	l.tracedNext = l.game.TickCount
-}
-
-// deliverOutcomes feeds every armed outcome hook the first event of the ticks
-// the settled pass produced: the submitting screen reads the announced event
-// (the decision landed) or a zero event (the kernel refused — the screen
-// surfaces the refusal). At most one decision per kind is in flight; each
-// pending flow is judged against each tick independently (the two
-// pre-extraction passes did — review F5: no break, both flows on one tick
-// deliver).
-func (l *deviceLane) deliverOutcomes() {
-	for tick := l.tracedNext; tick < l.game.TickCount; tick++ {
-		cmds := l.game.Kernel.TraceCommandsAt(tick)
-
-		for i := range l.outcomes {
-			flow := &l.outcomes[i]
-			if !flow.pending || !dispatchedKind(cmds, flow.kind) {
-				continue
-			}
-
-			flow.pending = false
-			flow.hook(eventOfKind(l.game.Kernel.TraceEventsAt(tick), flow.eventKind))
-		}
-	}
-}
-
-// dispatchedKind reports whether a passed tick carried a decision of kind.
-func dispatchedKind(cmds []kernel.Command, kind kernel.Kind) bool {
-	for _, cmd := range cmds {
-		if cmd.Kind == kind {
-			return true
-		}
-	}
-
-	return false
-}
-
-// eventOfKind reports the tick's event of kind, or a zero event while the
-// handler stayed silent (the refusal the submitting screen reports).
-func eventOfKind(events []kernel.Event, kind kernel.Kind) kernel.Event {
-	for _, ev := range events {
-		if ev.Kind == kind {
-			return ev
-		}
-	}
-
-	return kernel.Event{}
+	l.outcomes.Deliver(l.game.Kernel, l.game.TickCount)
 }
 
 // laneMonsterOptions is the Diablo content pack's options over the lane's grid: the
 // 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI hooks the pack
 // cannot wire itself (it imports this package's Type rows, not the other way round).
 func laneMonsterOptions(state *world.State) gamemonsters.Options {
-	aiWorld := laneAIWorld{state: state}
+	aiWorld := coreai.StateWorld{State: state}
 
 	return monsters.Options(monsters.AttackConfig{
 		OnHit:       monsterai.HitHook(aiWorld),
@@ -321,7 +235,7 @@ func laneMonsterOptions(state *world.State) gamemonsters.Options {
 // hard-hit policy and the per-tick regeneration) and the registry. The roll source
 // comes from the kernel's "monsters" stream, which ai.Register binds.
 func laneAIState(state *world.State, registry *gamemonsters.Registry) *coreai.State {
-	aiWorld := laneAIWorld{state: state}
+	aiWorld := coreai.StateWorld{State: state}
 
 	return &coreai.State{
 		World:    aiWorld,

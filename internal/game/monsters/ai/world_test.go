@@ -1,29 +1,30 @@
-package main
+package ai_test
 
 import (
 	"testing"
 
-	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
-// laneMonsterStepCases is how many cell states the walk contract names.
-const laneMonsterStepCases = 4
+// stateWorldMonsterStepCases is how many cell states the walk contract names.
+const stateWorldMonsterStepCases = 4
 
-// The lane's world must satisfy the kernel's seam; the compile assertion keeps the
+// The generic world must satisfy the kernel's seam; the compile assertion keeps the
 // test file honest when the interface grows.
-var _ coreai.World = laneAIWorld{}
+var _ ai.World = ai.StateWorld{}
 
-// TestLaneMonsterStepRefusesTheInFlightAndPlayerCells pins the walk contract the
+// TestStateWorldMonsterStepRefusesTheInFlightAndPlayerCells pins the walk contract the
 // whole kernel rests on: ai.World.MonsterStep promises "no player, no monster", and
 // upstream's IsTileAvailable refuses on ANY dMonster cell — including the NEGATIVE
 // one WalkInDirection writes on the tile a monster is walking INTO — and on dPlayer
 // (monster.cpp:1794-1801, :5045-5050).
 //
-// The kernel's own tests could not see this: their hand-built world keeps a
-// `blocked` set the test writes itself. This test backs the predicate with the REAL
-// session grid, which is where the in-flight marker lives.
-func TestLaneMonsterStepRefusesTheInFlightAndPlayerCells(t *testing.T) {
+// The kernel's own tests cannot see this: their hand-built world keeps a `blocked`
+// set the test writes itself. This test backs the predicate with the REAL session
+// grid, which is where the in-flight marker lives. It followed the adapter out of cmd
+// (the adapter is ai.StateWorld now) so the contract stays pinned at its subject.
+func TestStateWorldMonsterStepRefusesTheInFlightAndPlayerCells(t *testing.T) {
 	tile := world.Tile{X: 20, Y: 20}
 
 	tests := []struct {
@@ -44,8 +45,8 @@ func TestLaneMonsterStepRefusesTheInFlightAndPlayerCells(t *testing.T) {
 			state := world.NewState()
 			test.arrange(t, state)
 
-			// when the lane's monster step predicate answers for the tile
-			got := (laneAIWorld{state: state}).MonsterStep(tile)
+			// when the world's monster step predicate answers for the tile
+			got := (ai.StateWorld{State: state}).MonsterStep(tile)
 
 			// then it refuses exactly the cells IsTileAvailable refuses
 			if got != test.want {
@@ -55,12 +56,12 @@ func TestLaneMonsterStepRefusesTheInFlightAndPlayerCells(t *testing.T) {
 	}
 
 	// then the table covers every cell state IsTileAvailable reads
-	assertCaseCount(t, len(tests), laneMonsterStepCases)
+	assertStateWorldCaseCount(t, len(tests), stateWorldMonsterStepCases)
 }
 
-// assertCaseCount fails when a table lost (or grew) a case without the contract
-// being revisited.
-func assertCaseCount(t *testing.T, got, want int) {
+// assertStateWorldCaseCount fails when a table lost (or grew) a case without the
+// contract being revisited.
+func assertStateWorldCaseCount(t *testing.T, got, want int) {
 	t.Helper()
 
 	if got != want {

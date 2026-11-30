@@ -114,9 +114,9 @@ func TestSelHeroFrameRendersHeroRows(t *testing.T) {
 	// the opening walk must leave no armed create hook or queued pack: with
 	// heroes stored, Enter on hero row 0 runs startNewGame, so any leftover
 	// armed create outcome here is latent state, not flow output
-	if flow := boot.lane.outcomeFor(kernel.KindCreatePack); flow != nil && (flow.hook != nil || flow.pending) {
+	if flow := boot.lane.outcomes.Flow(kernel.KindCreatePack); flow != nil && (flow.Hook != nil || flow.Pending) {
 		t.Fatalf("opening keys left latent create state (hook=%v pending=%v)",
-			flow.hook != nil, flow.pending)
+			flow.Hook != nil, flow.Pending)
 	}
 
 	// the preview panel needs loaded class baselines: open create and confirm
