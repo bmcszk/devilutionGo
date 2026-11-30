@@ -183,6 +183,17 @@ type World interface {
 	DamageHero(damage int)
 }
 
+// CorpseView is the corpse surface a scavenging behaviour reads: whether a tile
+// holds a corpse, and where the nearest one is. A world that hosts no corpses
+// answers "none", which is what a barebones ARPG needs.
+type CorpseView interface {
+	// CorpseAt reports whether a corpse lies on the tile.
+	CorpseAt(tile world.Tile) bool
+	// NearestCorpse finds the closest corpse a monster may eat, ok=false when
+	// there is none in reach.
+	NearestCorpse(from Point) (Point, bool)
+}
+
 // HeroTarget is the hero-side input the attack reads: the words a monster's damage
 // formula needs. The Diablo layer fills them from the live hero; this package never
 // reaches into the entity set.

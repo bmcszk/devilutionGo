@@ -42,12 +42,23 @@
 //     Doppelganger, Jesters, Peril, life/mana steal, knockback) is not ported:
 //     every branch reads _pIFlags / pDamAcFlags, which are zero for an unequipped
 //     hero, so the word is identical. Home: the item-effect bean.
-//   - M_StartHit's animation tagging and the knockback are animation/AI state.
+//   - M_StartHit's knockback, and the animation frames its StartMonsterGotHit
+//     reaches, are AI state: the hit's STANCE transition IS wired (Content.OnHit
+//     calls the AI kernel's StartMonsterGotHitIfHard with this package's HardHit
+//     policy), while the knockback needs the hero-side item flags. Home: the
+//     item-effect bean.
 //   - IsPlayerMinion reads the AI id instead of the MFLAG_GOLEM bit, because the
 //     monstdat ability-flag packing is deferred.
-//   - SpawnLoot, the death sound, NewMonsterAnim, CheckQuestKill, M_FallenFear and
-//     the acid puddle are deferrals; none of them changes the hit points, the
-//     death or the experience award.
+//   - SpawnLoot, the death sound, NewMonsterAnim, CheckQuestKill and the acid
+//     puddle are deferrals; none of them changes the hit points, the death or the
+//     experience award.
+//   - M_FallenFear IS wired (Content.OnDeathArea) but the hook it calls lives in
+//     internal/diablo/monsters/ai, which imports this package's Type rows rather
+//     than the other way round — so the composition root (cmd) passes it in. A
+//     registry built without it simply has no death-flow area effect.
+//   - IsHardHit's `(dam>>6) >= level + 3` and the Sneak family's always-true rows
+//     ride the generic Profile.HardHit policy, which the composition root injects;
+//     it is not a constant of this package because it reads the monster's level.
 package monsters
 
 import (
@@ -56,6 +67,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
 const (
@@ -77,6 +89,14 @@ const (
 	maxMonsters = 200
 )
 
+// The FEAR_AURA rows' type indices (monster.h's _monster_id order, monstdat.cpp).
+const (
+	mtSneak   = 29
+	mtStalker = 30
+	mtUnseen  = 31
+	mtIllweav = 32
+)
+
 // AttackConfig carries the hero-side inputs Diablo's damage formula needs: the
 // class's base melee to-hit and the equipped weapon type.
 type AttackConfig struct {
@@ -86,6 +106,8 @@ type AttackConfig struct {
 	// Weapon is the equipped weapon type PlrHitMonst's class modifiers branch on;
 	// an unequipped hero has WeaponNone.
 	Weapon combat.WeaponType
+	// OnDeathArea is the death-flow area hook; nil leaves it unwired.
+	OnDeathArea func(reg *monsters.Registry, tile world.Tile)
 }
 
 // Payload is the per-type data Diablo's mechanism needs beyond the generic row: the
@@ -97,6 +119,20 @@ type Payload struct {
 	Class combat.MonsterClass
 }
 
+// HardHit is IsHardHit (monster.cpp:986-998): the Sneak family always takes a hard
+// hit, and every other monster does when `(damage >> 6) >= level + 3`.
+//
+// The monster's own level is the content's to resolve, so the policy takes it as a
+// parameter: the kernel's Profile.HardHit signature is `(m, damage)`, and the
+// composition root closes over the type table's level for the monster.
+func HardHit(level int, monster *entities.Monster, damage int) bool {
+	if sneakFamily(monster) {
+		return true
+	}
+
+	return damage>>fixedPointShift >= level+3
+}
+
 // Options builds the generic mechanism's options for the Diablo game: the monster
 // budget, the 1/64 hit-point scale, InitMonster's hit-point rule and the content
 // hooks.
@@ -106,10 +142,11 @@ func Options(cfg AttackConfig) monsters.Options {
 		HitPointsShift: fixedPointShift,
 		RollHP:         RollHitPoints,
 		Content: monsters.Content{
-			Place:    placeMonster,
-			Hittable: PossibleToHit,
-			Resolve:  Resolver(cfg),
-			OnDeath:  monsterDeathState,
+			Place:       placeMonster,
+			Hittable:    PossibleToHit,
+			Resolve:     Resolver(cfg),
+			OnDeath:     monsterDeathState,
+			OnDeathArea: cfg.OnDeathArea,
 		},
 	}
 }
@@ -158,6 +195,17 @@ func Resolver(cfg AttackConfig) func(monsters.AttackInput, kernel.Rnd) (hit bool
 // recognised by its AI id — a golem monster is created from the Golem row alone.
 func IsPlayerMinion(monster *entities.Monster) bool {
 	return monster.AI == AIGolem
+}
+
+// sneakFamily reports the four FEAR_AURA rows IsHardHit short-circuits
+// (monster.cpp:990-993: MT_SNEAK, MT_STALKER, MT_UNSEEN, MT_ILLWEAV).
+func sneakFamily(monster *entities.Monster) bool {
+	switch monster.LevelType {
+	case mtSneak, mtStalker, mtUnseen, mtIllweav:
+		return true
+	default:
+		return false
+	}
 }
 
 // placeMonster writes the stat block monster.cpp:195-278 leaves on the monster:

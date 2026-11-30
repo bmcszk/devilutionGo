@@ -28,6 +28,7 @@ package monsters
 import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
 // AnimationStand is the index of a type's standing sequence inside Type.Animation.
@@ -163,6 +164,17 @@ type Content struct {
 	// OnDeath writes the content's death state (Diablo: MonsterMode::Death and
 	// MonsterGoal::None unless the monster is petrified).
 	OnDeath func(m *entities.Monster)
+	// OnHit is the non-lethal-hit hook: it runs after the damage word lands on a
+	// monster that is still alive, so the content can start the hit-recovery
+	// stance (Diablo: M_StartHit -> StartMonsterGotHit on a hard hit,
+	// monster.cpp:3968-3986). The generic flow cannot do it itself because
+	// "hard" is a content rule. A nil hook changes nothing.
+	OnHit func(reg *Registry, id, damage int)
+	// OnDeathArea is the death-flow AREA hook: it runs AFTER the kill count, with
+	// the tile the monster died on, so a behaviour can react to a pack mate's death
+	// (Diablo: M_FallenFear scatters the Fallen around the death tile,
+	// monster.cpp:4459-4476). A nil hook reacts to nothing.
+	OnDeathArea func(reg *Registry, tile world.Tile)
 }
 
 // Options carries the content pack's inputs to the mechanism. Nothing in it is a

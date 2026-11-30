@@ -99,6 +99,10 @@ func settleAttack(
 	tagMonster(in.Target)
 
 	if !reg.hasNoLife(in.Target) {
+		if onHit := reg.opts.Content.OnHit; onHit != nil {
+			onHit(reg, int(c.C), int(damage))
+		}
+
 		return nil
 	}
 

@@ -4,10 +4,13 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
+	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -144,10 +147,16 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
 
-	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement))
+	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
+		coreai.StreamName))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
 	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
+	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The
+	// boot's type table is empty until the level-generation wiring lands, so no
+	// monster is placed yet and the step is a no-op on the trace; it is registered
+	// so a placed monster acts from the tick it exists.
+	coreai.Register(k, laneAIState(state, registry), monsterai.Strategies())
 	g.Kernel = k
 
 	lane := &deviceLane{
@@ -288,4 +297,36 @@ func eventOfKind(events []kernel.Event, kind kernel.Kind) kernel.Event {
 	}
 
 	return kernel.Event{}
+}
+
+// laneAIState builds the AI kernel state over the lane's registry and grid: the
+// world surface the behaviours read, the Diablo profile (the leash radius and the
+// hard-hit policy) and the registry. The roll source comes from the kernel's
+// "monsters" stream, which ai.Register binds.
+func laneAIState(state *world.State, registry *gamemonsters.Registry) *coreai.State {
+	return &coreai.State{
+		World:    laneAIWorld{state: state},
+		Registry: registry,
+		Profile: coreai.Profile{
+			// The leash radius is DirOK's `< 4` (monster.cpp:4372-4376).
+			LeashRadius: 4,
+			HardHit:     laneHardHit(registry),
+		},
+	}
+}
+
+// laneHardHit closes IsHardHit over the registry so the policy can resolve the
+// monster's own level from its type row (monsters.HardHit).
+func laneHardHit(registry *gamemonsters.Registry) func(*entities.Monster, int) bool {
+	return func(m *entities.Monster, damage int) bool {
+		level := 0
+
+		if id, ok := registry.OccupantAt(world.Tile{X: m.Position.Tile.X, Y: m.Position.Tile.Y}); ok {
+			if spec, found := registry.Type(id); found {
+				level = spec.Level
+			}
+		}
+
+		return monsters.HardHit(level, m, damage)
+	}
 }
