@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
-	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
 
@@ -211,7 +210,7 @@ func readCensus(t *testing.T) census {
 // eligibleIDs returns the type ids IsMonsterAvailable admits at level, in corpus
 // order. A caller may override the game mode; the default is shareware, which is
 // what the tape runs (timedemo_test.cpp:66: gbIsSpawn = true).
-func eligibleIDs(t *testing.T, types *monsters.TypeTable, level int, mode ...monsterspawn.GameMode,
+func eligibleIDs(t *testing.T, types *gamemonsters.TypeTable, level int, mode ...monsterspawn.GameMode,
 ) []string {
 	t.Helper()
 
@@ -358,7 +357,7 @@ func killRow(t *testing.T, line string, fields []string) censusKill {
 }
 
 // rosterUnion is the spawn roster of every level the tape reached, by id.
-func rosterUnion(t *testing.T, types *monsters.TypeTable, lastLevel int) map[string]bool {
+func rosterUnion(t *testing.T, types *gamemonsters.TypeTable, lastLevel int) map[string]bool {
 	t.Helper()
 
 	eligible := make(map[string]bool)
@@ -373,7 +372,7 @@ func rosterUnion(t *testing.T, types *monsters.TypeTable, lastLevel int) map[str
 }
 
 // assertRowAnimation resolves one row and compares its animation and band.
-func assertRowAnimation(t *testing.T, types *monsters.TypeTable, test animationRow) {
+func assertRowAnimation(t *testing.T, types *gamemonsters.TypeTable, test animationRow) {
 	t.Helper()
 
 	index, ok := types.IndexOf(test.id)

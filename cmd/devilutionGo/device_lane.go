@@ -146,7 +146,7 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// Fallen's death scatters its pack (OnDeathArea -> M_FallenFear). Both are
 	// passed IN because the pack imports this package's Type rows, not the other
 	// way round.
-	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, laneMonsterOptions(state))
+	registry := gamemonsters.NewRegistry(gamemonsters.NewTypeTable(nil), state, laneMonsterOptions(state))
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)

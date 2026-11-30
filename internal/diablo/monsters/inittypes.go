@@ -2,7 +2,6 @@ package monsters
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
@@ -68,14 +67,6 @@ var monsterClasses = map[string]combat.MonsterClass{
 	"Animal": combat.Animal,
 }
 
-// TypeTable is Diablo's monstdat type table: the generic monster types the
-// mechanism resolves through, built from the committed corpus by header name.
-// Row order is the committed file's order, so an index is stable for a given
-// corpus.
-type TypeTable struct {
-	types *monsters.TypeSet
-}
-
 // monstdatColumnIndexes is the set of header names LoadTypeTable reads, resolved
 // once per table.
 type monstdatColumnIndexes struct {
@@ -103,42 +94,14 @@ type monstdatBand struct {
 	region       uint8
 }
 
-// NewTypeTable builds a table over already-emitted types, in the caller's order.
-func NewTypeTable(types []monsters.Type) *TypeTable {
-	return &TypeTable{types: monsters.NewTypeSet(types)}
-}
-
-// At returns the type's stat block, ok=false for an index outside the table.
-func (t *TypeTable) At(index int) (monsters.Type, bool) {
-	if t == nil {
-		return monsters.Type{}, false
-	}
-
-	return t.types.At(index)
-}
-
-// IndexOf resolves a monster id ("MT_RFALLSP") to its type index.
-func (t *TypeTable) IndexOf(id string) (int, bool) {
-	if t == nil {
-		return 0, false
-	}
-
-	return t.types.IndexOf(id)
-}
-
-// Len reports how many types the table holds.
-func (t *TypeTable) Len() int {
-	if t == nil {
-		return 0
-	}
-
-	return t.types.Len()
-}
-
-// LoadTypeTable parses one monstdat table into the type table. Every column is
-// resolved BY HEADER NAME (the row layout is the corpus's, not this package's),
+// LoadTypeTable parses one monstdat table into the generic type table. Every column
+// is resolved BY HEADER NAME (the row layout is the corpus's, not this package's),
 // so a column reorder cannot silently move a stat.
-func LoadTypeTable(t *enginetxtdata.Table) (*TypeTable, error) {
+//
+// The TABLE mechanics are generic (monsters.NewTypeTable, At, IndexOf, Len); what
+// this function is, is the monstdat SCHEMA: the header-name mapping and the
+// enum-name parsing that turn a row into a generic Type plus Diablo's Payload.
+func LoadTypeTable(t *enginetxtdata.Table) (*monsters.TypeTable, error) {
 	columns, err := monstdatColumns(t)
 	if err != nil {
 		return nil, err
@@ -155,7 +118,7 @@ func LoadTypeTable(t *enginetxtdata.Table) (*TypeTable, error) {
 		types = append(types, entry)
 	}
 
-	return NewTypeTable(types), nil
+	return monsters.NewTypeTable(types), nil
 }
 
 // monstdatColumns resolves every column LoadTypeTable reads by header name.
@@ -284,12 +247,12 @@ func parseMonstdatNumbers(row []string, columns monstdatColumnIndexes, id string
 	return numbers, nil
 }
 
-// parseMonstdatInt reads one numeric column, naming the row and the column in
-// the error so a broken fixture is diagnosable.
+// parseMonstdatInt reads one numeric column through the generic row reader,
+// naming the monstdat schema in the error so a broken fixture is diagnosable.
 func parseMonstdatInt(row []string, index int, id, column string) (int, error) {
-	value, err := strconv.Atoi(strings.TrimSpace(row[index]))
+	value, err := monsters.RowInt(row, index, id, column)
 	if err != nil {
-		return 0, fmt.Errorf("monsters: monstdat row %s %s %q: %w", id, column, row[index], err)
+		return 0, fmt.Errorf("monsters: monstdat %w", err)
 	}
 
 	return value, nil
@@ -303,12 +266,12 @@ func parseMonstdatAnimation(row []string, columns monstdatColumnIndexes,
 ) (monsters.Animation, error) {
 	var animation monsters.Animation
 
-	frames, err := parseIntList(row[columns.frames], animationSequenceCount)
+	frames, err := monsters.RowIntList(row[columns.frames], animationSequenceCount)
 	if err != nil {
 		return animation, fmt.Errorf("monsters: monstdat row %s frames[6] %q: %w", id, row[columns.frames], err)
 	}
 
-	rates, err := parseIntList(row[columns.rate], animationSequenceCount)
+	rates, err := monsters.RowIntList(row[columns.rate], animationSequenceCount)
 	if err != nil {
 		return animation, fmt.Errorf("monsters: monstdat row %s rate[6] %q: %w", id, row[columns.rate], err)
 	}
@@ -326,28 +289,6 @@ func parseMonstdatAnimation(row []string, columns monstdatColumnIndexes,
 	animation.AttackFrame = int8(attackFrame)
 
 	return animation, nil
-}
-
-// parseIntList parses one comma-separated integer column of exactly width
-// entries.
-func parseIntList(value string, width int) ([]int, error) {
-	parts := strings.Split(value, ",")
-	if len(parts) != width {
-		return nil, fmt.Errorf("%d entries, want %d", len(parts), width)
-	}
-
-	out := make([]int, width)
-
-	for i, part := range parts {
-		parsed, err := strconv.Atoi(strings.TrimSpace(part))
-		if err != nil {
-			return nil, fmt.Errorf("entry %d %q: %w", i, part, err)
-		}
-
-		out[i] = parsed
-	}
-
-	return out, nil
 }
 
 // parseMonstdatBand reads the spawn gate and the selection region: minDunLvl,

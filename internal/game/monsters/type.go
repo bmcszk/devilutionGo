@@ -132,8 +132,6 @@ type TypeSet struct {
 	types []Type
 }
 
-// NewTypeSet builds a type set over types, in the caller's order.
-
 // AttackInput is everything a damage formula receives: the attacker, the target
 // and the target's type. Content reads whichever fields its formula needs; this
 // package passes the entities through untouched.

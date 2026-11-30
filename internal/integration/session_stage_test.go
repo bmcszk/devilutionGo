@@ -386,7 +386,7 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 	sim := &sessionSim{walk: newWalkState(), seed: seed, t: t, levels: newLevelImages(t, seed)}
 	sim.grid = world.NewState()
 	sim.monsters = gamemonsters.NewRegistry(
-		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), sim.grid, diabloOptions())
+		gamemonsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), sim.grid, diabloOptions())
 	sim.hero = scriptedWarrior()
 	sim.grid.SetMonsterView(sim.monsters)
 	sim.streams = kernel.NewStreams(seed, streamCombat, gamemonsters.StreamPlacement)
@@ -415,7 +415,7 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 func (m *sessionSim) freshKernel() *kernel.Kernel {
 	fresh := &sessionSim{walk: newWalkState(), grid: world.NewState(), levels: m.levels}
 	fresh.monsters = gamemonsters.NewRegistry(
-		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), fresh.grid, diabloOptions())
+		gamemonsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), fresh.grid, diabloOptions())
 	fresh.hero = scriptedWarrior()
 	fresh.grid.SetMonsterView(fresh.monsters)
 	fresh.streams = kernel.NewStreams(m.seed, streamCombat, gamemonsters.StreamPlacement)

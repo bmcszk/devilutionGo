@@ -166,7 +166,7 @@ func newPlacementSim(t *testing.T, seed uint32) *placementSim {
 	t.Helper()
 
 	state := openState(t)
-	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
+	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	gate := world.NewGate(state, 0)
 	gate.SetPlacementView(reg)
 	k := kernel.New(gate, kernel.NewStreams(seed, gamemonsters.StreamPlacement))

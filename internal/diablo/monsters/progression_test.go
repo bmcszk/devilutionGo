@@ -138,7 +138,7 @@ func newProgressionSim(t *testing.T, hero *entities.Player, types []gamemonsters
 	t.Helper()
 
 	state := openState(t)
-	reg := gamemonsters.NewRegistry(monsters.NewTypeTable(types), state, diabloOptions())
+	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable(types), state, diabloOptions())
 	state.SetMonsterView(reg)
 
 	gate := world.NewGate(state, 0)

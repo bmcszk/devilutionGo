@@ -122,7 +122,7 @@ func newChainSession(t *testing.T, seed uint32) *chainSession {
 
 	chain := &chainSession{state: world.NewState(), hero: scriptedWarrior(), levels: newLevelImages(t, seed)}
 	chain.reg = gamemonsters.NewRegistry(
-		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), chain.state, diabloOptions())
+		gamemonsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), chain.state, diabloOptions())
 	chain.state.SetMonsterView(chain.reg)
 
 	gate := world.NewSessionGate(chain.state, chain.state, 0)
