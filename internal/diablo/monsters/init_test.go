@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
 // hitPointCase is one row of the hit-point table: the scripted roll, the variant
@@ -24,7 +25,7 @@ type countingRnd struct {
 }
 
 // rnd returns the scripted source as the package's Rnd type.
-func (c *countingRnd) rnd() monsters.Rnd {
+func (c *countingRnd) rnd() kernel.Rnd {
 	return func(bound int) int {
 		c.bounds = append(c.bounds, bound)
 

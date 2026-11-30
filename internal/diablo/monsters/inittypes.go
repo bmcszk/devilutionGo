@@ -6,118 +6,46 @@ import (
 	"strings"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
-	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monstdat"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
 
-// MonsterAIID ordinals in declaration order (Source/tables/monstdat.h:22-64).
-// The monstdat.tsv `ai` column spells them by name, so the loader maps the name
-// onto the ordinal; Invalid is the "no id" sentinel.
+// MonsterAIID ordinals are the ONE Diablo table: gamedata/monstdat owns the
+// ordinals and the AiProc behavior registry, and this package aliases them so a
+// caller can name a behaviour without importing two tables that must agree
+// (goal4 audit L6 collapsed the duplicate).
+
+// AIInvalid is MonsterAIID::Invalid (monstdat.h:63).
+const AIInvalid int8 = int8(monstdat.AIInvalid)
+
+// The AI ordinals this package names are aliases of the one canonical table: the
+// diablo pack reads them off a type's Payload, and the parapet is that there is
+// exactly one place the ordinals are declared.
 const (
-	AIZombie int8 = iota
-	AIFat
-	AISkeletonMelee
-	AISkeletonRanged
-	AIScavenger
-	AIRhino
-	AIGoatMelee
-	AIGoatRanged
-	AIFallen
-	AIMagma
-	AISkeletonKing
-	AIBat
-	AIGargoyle
-	AIButcher
-	AISuccubus
-	AISneak
-	AIStorm
-	AIFireMan
-	AIGharbad
-	AIAcid
-	AIAcidUnique
-	AIGolem
-	AIZhar
-	AISnotspill
-	AISnake
-	AICounselor
-	AIMega
-	AIDiablo
-	AILazarus
-	AILazarusSuccubus
-	AILachdanan
-	AIWarlord
-	AIFireBat
-	AITorchant
-	AIHorkDemon
-	AILich
-	AIArchLich
-	AIPsychorb
-	AINecromorb
-	AIBoneDemon
-	// AIInvalid is MonsterAIID::Invalid (monstdat.h:63).
-	AIInvalid int8 = -1
+	// AIGargoyle is MonsterAIID::Gargoyle (monstdat.h:34): the one AI that keeps
+	// its animation on placement (monster.cpp:357-362).
+	AIGargoyle = int8(monstdat.AIGargoyle)
+	// AIGolem is MonsterAIID::Golem (monstdat.h:43): a player-summoned minion.
+	AIGolem = int8(monstdat.AIGolem)
+	// AIFallen is MonsterAIID::Fallen (monstdat.h:31).
+	AIFallen = int8(monstdat.AIFallen)
 )
 
-var (
-	// aiNames is the same table keyed by the monstdat.tsv spelling, in
-	// declaration order so aiOrdinal needs no map (monstdat.h:22-64).
-	aiNames = []string{
-		"Zombie", "Fat", "SkeletonMelee", "SkeletonRanged", "Scavenger", "Rhino",
-		"GoatMelee", "GoatRanged", "Fallen", "Magma", "SkeletonKing", "Bat",
-		"Gargoyle", "Butcher", "Succubus", "Sneak", "Storm", "FireMan", "Gharbad",
-		"Acid", "AcidUnique", "Golem", "Zhar", "Snotspill", "Snake", "Counselor",
-		"Mega", "Diablo", "Lazarus", "LazarusSuccubus", "Lachdanan", "Warlord",
-		"FireBat", "Torchant", "HorkDemon", "Lich", "ArchLich", "Psychorb",
-		"Necromorb", "BoneDemon",
-	}
-
-	// monsterClasses maps the monstdat `monsterClass` column onto combat's triad
-	// (Source/tables/monstdat.h:66-70).
-	monsterClasses = map[string]combat.MonsterClass{
-		"Undead": combat.Undead,
-		"Demon":  combat.Demon,
-		"Animal": combat.Animal,
-	}
-)
-
-// TypeStats is one monstdat row's stat block: the fields InitMonster copies onto
-// a monster plus the two the kill path reads (level and experience).
-type TypeStats struct {
-	// ID is the `_monster_id` key ("MT_RFALLSP").
-	ID string
-	// Name is the display name (`name`).
-	Name string
-	// Level is the monster level `level`; addExperience runs with
-	// levelDelta = level - characterLevel (player.h:840-842).
-	Level int
-	// Exp is the `exp` award at Normal difficulty.
-	Exp uint32
-	// HPMin and HPMax bound the hit-point roll (hitPointsMinimum /
-	// hitPointsMaximum, monster.cpp:207).
-	HPMin, HPMax int
-	// MinDamage, MaxDamage, MinDamageSpecial and MaxDamageSpecial are copied
-	// verbatim (monster.cpp:233-236).
-	MinDamage, MaxDamage               int
-	MinDamageSpecial, MaxDamageSpecial int
-	// ArmorClass feeds CalculateArmorPierce in the hit pipeline.
-	ArmorClass int
-	// MonsterClass is the undead/demon/animal class the weapon modifiers branch
-	// on (combat.MonsterClass).
-	MonsterClass combat.MonsterClass
-	// Intelligence is copied verbatim (monster.cpp:216).
-	Intelligence int
-	// Frames is the Stand animation's frame count (`frames[6]` first entry):
-	// PlaceGroup resets a minion's animation to it (monster.cpp:358-359).
-	Frames int
-	// AI is the MonsterAIID ordinal.
-	AI int8
+// monsterClasses maps the monstdat `monsterClass` column onto combat's triad
+// (Source/tables/monstdat.h:66-70).
+var monsterClasses = map[string]combat.MonsterClass{
+	"Undead": combat.Undead,
+	"Demon":  combat.Demon,
+	"Animal": combat.Animal,
 }
 
-// TypeTable is the monster type lookup the placement command's type index and
-// the id-keyed corpus lookups resolve through. Row order is the committed file's
-// order, so an index is stable for a given corpus.
+// TypeTable is Diablo's monstdat type table: the generic monster types the
+// mechanism resolves through, built from the committed corpus by header name.
+// Row order is the committed file's order, so an index is stable for a given
+// corpus.
 type TypeTable struct {
-	stats []TypeStats
+	types *monsters.TypeSet
 }
 
 // monstdatColumnIndexes is the set of header names LoadTypeTable reads, resolved
@@ -136,35 +64,18 @@ type monstdatNumbers struct {
 	armorClass                             int
 }
 
-// PlacementStats is the stat block PlaceGroup reads for this type. The
-// hit-point block is the SMALLEST value InitMonster can leave (the minimum roll,
-// single-player halved), because each placed monster's own hit points are rolled
-// when its placement command settles; PlaceGroup uses the block only for a
-// leader's minion doubling and for the Gargoyle/frames decision.
-func (s TypeStats) PlacementStats() monsterspawn.Stats {
-	hitPoints := max((s.HPMin<<fixedPointShift)/2, 1<<fixedPointShift)
-
-	return monsterspawn.Stats{
-		MaxHitPoints: hitPoints,
-		HitPoints:    hitPoints,
-		Intelligence: s.Intelligence,
-		Frames:       s.Frames,
-		Gargoyle:     s.AI == AIGargoyle,
-	}
-}
-
-// NewTypeTable builds a table over stats, in the caller's order.
-func NewTypeTable(stats []TypeStats) *TypeTable {
-	return &TypeTable{stats: stats}
+// NewTypeTable builds a table over already-emitted types, in the caller's order.
+func NewTypeTable(types []monsters.Type) *TypeTable {
+	return &TypeTable{types: monsters.NewTypeSet(types)}
 }
 
 // At returns the type's stat block, ok=false for an index outside the table.
-func (t *TypeTable) At(index int) (TypeStats, bool) {
-	if t == nil || index < 0 || index >= len(t.stats) {
-		return TypeStats{}, false
+func (t *TypeTable) At(index int) (monsters.Type, bool) {
+	if t == nil {
+		return monsters.Type{}, false
 	}
 
-	return t.stats[index], true
+	return t.types.At(index)
 }
 
 // IndexOf resolves a monster id ("MT_RFALLSP") to its type index.
@@ -173,13 +84,7 @@ func (t *TypeTable) IndexOf(id string) (int, bool) {
 		return 0, false
 	}
 
-	for i := range t.stats {
-		if t.stats[i].ID == id {
-			return i, true
-		}
-	}
-
-	return 0, false
+	return t.types.IndexOf(id)
 }
 
 // Len reports how many types the table holds.
@@ -188,7 +93,7 @@ func (t *TypeTable) Len() int {
 		return 0
 	}
 
-	return len(t.stats)
+	return t.types.Len()
 }
 
 // LoadTypeTable parses one monstdat table into the type table. Every column is
@@ -200,7 +105,7 @@ func LoadTypeTable(t *enginetxtdata.Table) (*TypeTable, error) {
 		return nil, err
 	}
 
-	stats := make([]TypeStats, 0, len(t.Rows))
+	types := make([]monsters.Type, 0, len(t.Rows))
 
 	for _, row := range t.Rows {
 		entry, rowErr := parseMonstdatRow(row, columns)
@@ -208,10 +113,10 @@ func LoadTypeTable(t *enginetxtdata.Table) (*TypeTable, error) {
 			return nil, rowErr
 		}
 
-		stats = append(stats, entry)
+		types = append(types, entry)
 	}
 
-	return NewTypeTable(stats), nil
+	return NewTypeTable(types), nil
 }
 
 // monstdatColumns resolves every column LoadTypeTable reads by header name.
@@ -249,43 +154,45 @@ func monstdatColumns(t *enginetxtdata.Table) (monstdatColumnIndexes, error) {
 	return columns, nil
 }
 
-// parseMonstdatRow maps one data row onto its stat block.
-func parseMonstdatRow(row []string, columns monstdatColumnIndexes) (TypeStats, error) {
+// parseMonstdatRow maps one data row onto its generic type plus Diablo's payload:
+// the AI ordinal and the undead/demon/animal class travel in Payload, which the
+// generic mechanism passes through untouched.
+func parseMonstdatRow(row []string, columns monstdatColumnIndexes) (monsters.Type, error) {
 	id := row[columns.id]
 
 	numbers, err := parseMonstdatNumbers(row, columns, id)
 	if err != nil {
-		return TypeStats{}, err
+		return monsters.Type{}, err
 	}
 
 	frames, err := parseMonstdatFrames(row[columns.frames], id)
 	if err != nil {
-		return TypeStats{}, err
+		return monsters.Type{}, err
 	}
 
 	ai, err := aiOrdinal(row[columns.ai])
 	if err != nil {
-		return TypeStats{}, fmt.Errorf("monsters: monstdat row %s: %w", id, err)
+		return monsters.Type{}, fmt.Errorf("monsters: monstdat row %s: %w", id, err)
 	}
 
 	class, ok := monsterClasses[row[columns.monsterClass]]
 	if !ok {
-		return TypeStats{}, fmt.Errorf("monsters: monstdat row %s: unknown monsterClass %q",
+		return monsters.Type{}, fmt.Errorf("monsters: monstdat row %s: unknown monsterClass %q",
 			id, row[columns.monsterClass])
 	}
 
-	return TypeStats{
-		ID: id, Name: row[columns.name], Level: numbers.level, Exp: uint32(numbers.exp),
-		HPMin: numbers.hpMin, HPMax: numbers.hpMax,
-		Intelligence:     numbers.intelligence,
+	return monsters.Type{
+		ID: id, Name: row[columns.name], Behaviour: row[columns.ai],
+		Level: numbers.level, Experience: uint32(numbers.exp),
+		MinHP: numbers.hpMin, MaxHP: numbers.hpMax,
 		MinDamage:        numbers.minDamage,
 		MaxDamage:        numbers.maxDamage,
 		MinDamageSpecial: numbers.minDamageSpecial,
 		MaxDamageSpecial: numbers.maxDamageSpecial,
-		ArmorClass:       numbers.armorClass,
-		MonsterClass:     class,
+		Armour:           numbers.armorClass,
+		Intelligence:     numbers.intelligence,
 		Frames:           frames,
-		AI:               ai,
+		Payload:          Payload{AI: ai, Class: class},
 	}, nil
 }
 
@@ -344,13 +251,14 @@ func parseMonstdatFrames(value, id string) (int, error) {
 	return frame, nil
 }
 
-// aiOrdinal maps the monstdat `ai` column spelling onto MonsterAIID.
+// aiOrdinal maps the monstdat `ai` column spelling onto MonsterAIID through the
+// canonical Diablo table: a spelling the behaviour registry does not know is an
+// error, so a renamed row cannot silently fall back to ordinal 0.
 func aiOrdinal(name string) (int8, error) {
-	for ordinal, candidate := range aiNames {
-		if candidate == name {
-			return int8(ordinal), nil
-		}
+	id, ok := monstdat.AIOrdinal(name)
+	if !ok {
+		return AIInvalid, fmt.Errorf("unknown ai %q", name)
 	}
 
-	return AIInvalid, fmt.Errorf("unknown ai %q", name)
+	return int8(id), nil
 }

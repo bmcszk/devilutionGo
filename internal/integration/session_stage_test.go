@@ -20,6 +20,7 @@ import (
 	dtest "github.com/bmcszk/devilutionGo/internal/diablo/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
@@ -136,7 +137,7 @@ type sessionSim struct {
 	walk *walkState
 	// monsters is the live registry the production attack handler resolves ids
 	// against; hero is the player entity it reads its melee words from.
-	monsters *monsters.Registry
+	monsters *gamemonsters.Registry
 	hero     *entities.Player
 	grid     *world.State
 	levels   *levelImages
@@ -384,17 +385,18 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 
 	sim := &sessionSim{walk: newWalkState(), seed: seed, t: t, levels: newLevelImages(t, seed)}
 	sim.grid = world.NewState()
-	sim.monsters = monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{scriptedMonsterType}), sim.grid)
+	sim.monsters = gamemonsters.NewRegistry(
+		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), sim.grid, diabloOptions())
 	sim.hero = scriptedWarrior()
 	sim.grid.SetMonsterView(sim.monsters)
-	sim.streams = kernel.NewStreams(seed, streamCombat, monsters.StreamPlacement)
+	sim.streams = kernel.NewStreams(seed, streamCombat, gamemonsters.StreamPlacement)
 	gate := world.NewSessionGate(sim.grid, sim.grid, 0)
 	gate.SetPlacementView(sim.monsters)
 	sim.kernel = kernel.New(gate, sim.streams)
 	world.RegisterMovement(sim.kernel, sim.grid)
 	world.RegisterSessionVerbs(sim.kernel, sim.grid, sim.levels)
 	world.RegisterCreatePack(sim.kernel, sim.grid, sim.packs)
-	monsters.RegisterPlacement(sim.kernel, sim.monsters, monsters.StreamPlacement)
+	gamemonsters.RegisterPlacement(sim.kernel, sim.monsters, gamemonsters.StreamPlacement)
 	sim.registerProductionAttack(sim.kernel)
 	sim.kernel.SetPublisher(&eventBus{sim: sim})
 
@@ -412,17 +414,18 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 // same checksums (ADR-015).
 func (m *sessionSim) freshKernel() *kernel.Kernel {
 	fresh := &sessionSim{walk: newWalkState(), grid: world.NewState(), levels: m.levels}
-	fresh.monsters = monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{scriptedMonsterType}), fresh.grid)
+	fresh.monsters = gamemonsters.NewRegistry(
+		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), fresh.grid, diabloOptions())
 	fresh.hero = scriptedWarrior()
 	fresh.grid.SetMonsterView(fresh.monsters)
-	fresh.streams = kernel.NewStreams(m.seed, streamCombat, monsters.StreamPlacement)
+	fresh.streams = kernel.NewStreams(m.seed, streamCombat, gamemonsters.StreamPlacement)
 	gate := world.NewSessionGate(fresh.grid, fresh.grid, 0)
 	gate.SetPlacementView(fresh.monsters)
 	fresh.kernel = kernel.New(gate, fresh.streams)
 	world.RegisterMovement(fresh.kernel, fresh.grid)
 	world.RegisterSessionVerbs(fresh.kernel, fresh.grid, fresh.levels)
 	world.RegisterCreatePack(fresh.kernel, fresh.grid, fresh.packs)
-	monsters.RegisterPlacement(fresh.kernel, fresh.monsters, monsters.StreamPlacement)
+	gamemonsters.RegisterPlacement(fresh.kernel, fresh.monsters, gamemonsters.StreamPlacement)
 	fresh.registerProductionAttack(fresh.kernel)
 	fresh.kernel.SetPublisher(&eventBus{sim: fresh})
 
@@ -434,14 +437,19 @@ func (m *sessionSim) freshKernel() *kernel.Kernel {
 	return fresh.kernel
 }
 
+// diabloOptions is the Diablo content pack's options the walk builds its registry
+// through: the committed warrior row's baseMeleeToHit, so the damage formula sees
+// the same constant the production lane injects.
+func diabloOptions() gamemonsters.Options {
+	return monsters.Options(monsters.AttackConfig{BaseMeleeToHit: warriorBaseMeleeToHit, Weapon: combat.WeaponNone})
+}
+
 // registerProductionAttack wires the PRODUCTION kill path on the walk's kernel:
 // the diablo layer's KindMouseAttack handler over the registry and the live hero.
 // The walk owns no attack implementation of its own (goal3 slice B).
 func (m *sessionSim) registerProductionAttack(k *kernel.Kernel) {
-	monsters.RegisterAttack(k, m.monsters, m.hero, monsters.AttackConfig{
-		Stream:         monsters.StreamCombat,
-		BaseMeleeToHit: warriorBaseMeleeToHit,
-		Weapon:         combat.WeaponNone,
+	gamemonsters.RegisterAttack(k, m.monsters, m.hero, gamemonsters.AttackConfig{
+		Stream: gamemonsters.StreamCombat,
 	})
 }
 

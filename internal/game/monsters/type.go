@@ -1,0 +1,166 @@
+// Package monsters is the generic ARPG monster mechanism: a registry of placed
+// monsters with stable ids, their tile occupancy, the placement verb, the kill
+// path and the death flow — all over an injected world, an injected random
+// source and an injected content seam (ADR-022).
+//
+// What is NOT here: any game's monster data. A content pack supplies its type
+// rows, its hit-point rule, its damage formula and the two content state hooks
+// through Options; internal/diablo/monsters is the first such pack (Diablo's
+// monstdat rows, the 1/64 hit-point scale, PlrHitMonst and the PLR_MODE ordinals).
+//
+// The kernel vocabulary (KindPlaceMonster, KindMonsterPlaced, KindMonsterDied)
+// lives in game/kernel and does not change here, so no trace hash moves.
+//
+// Recorded deviations that travel with this mechanism (each with its home):
+//
+//   - Slot reuse: upstream keeps a ping-pong list
+//     (Monsters[ActiveMonsters[ActiveMonsterCount++]]) so a dead monster's slot
+//     is handed out again. This registry is append-only, so an id is stable for
+//     the life of the session and a trace hash over placed ids is reproducible.
+//     Home: the monster-movement slice, which is what makes the ping-pong list
+//     observable.
+//   - A non-lethal hit emits no event. Upstream announces the death
+//     (CMD_MONSTDEATH) and the damage only to the net (CMD_MONDMG, a no-op in
+//     single player), so the event vocabulary carries the death alone; the hit
+//     points still change.
+package monsters
+
+import (
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+)
+
+// Type is one monster type's stat block: every field here is true of any ARPG's
+// monster types. Whatever only one game's monsters have (Diablo's AI ordinal and
+// its undead/demon/animal class) rides in Payload, which this package never
+// reads and the content pack's own seams decode.
+type Type struct {
+	// ID is the content key ("MT_RFALLSP"), unique within a content pack.
+	ID string
+	// Name is the display name.
+	Name string
+	// Behaviour is the content-defined behaviour tag (the monstdat `ai` spelling
+	// for Diablo). The future behaviour classes (melee/ranged/caster) dispatch on
+	// it; nothing reads it yet.
+	Behaviour string
+	// Level is the monster's own level, which experience scaling differences
+	// against the killer's.
+	Level int
+	// Experience is the award for killing one of them at Normal difficulty.
+	Experience uint32
+	// MinHP and MaxHP bound the content's hit-point roll.
+	MinHP, MaxHP int
+	// MinDamage and MaxDamage bound its melee damage roll; the Special pair
+	// carries the second attack a monster may have.
+	MinDamage, MaxDamage               int
+	MinDamageSpecial, MaxDamageSpecial int
+	// Armour is the armour class the damage formula reads.
+	Armour int
+	// Intelligence is the aggression driver copied onto the monster.
+	Intelligence int
+	// Frames is the stand animation's frame count.
+	Frames int
+	// Payload is the content pack's own per-type data. This package passes it
+	// through by pointer identity and never inspects it.
+	Payload any
+}
+
+// TypeSource resolves a type index to its stat block. Row order is the content
+// pack's order, so an index is stable for a given content corpus.
+type TypeSource interface {
+	// At returns the type at index, ok=false outside the table.
+	At(index int) (Type, bool)
+}
+
+// TypeSet is the TypeSource a content pack builds from its own corpus: a slice
+// in corpus order.
+type TypeSet struct {
+	types []Type
+}
+
+// NewTypeSet builds a type set over types, in the caller's order.
+
+// AttackInput is everything a damage formula receives: the attacker, the target
+// and the target's type. Content reads whichever fields its formula needs; this
+// package passes the entities through untouched.
+type AttackInput struct {
+	// Attacker is the hero the command was submitted for.
+	Attacker *entities.Player
+	// Target is the placed monster the command addressed.
+	Target *entities.Monster
+	// Type is the target's type row.
+	Type Type
+}
+
+// Content is the content pack's half of the monster mechanism: the questions
+// only content can answer. The generic flow asks, the content pack answers; a nil
+// hook is the generic default, which is what a barebones ARPG needs.
+type Content struct {
+	// Place writes the content fields a freshly placed monster carries beyond the
+	// generic stat words (Diablo: InitMonster's AI ordinal, goal and the damage
+	// and armour words).
+	Place func(m *entities.Monster, t Type)
+	// Hittable reports whether a placed monster may be attacked at all; the
+	// generic flow has already refused a monster without life (Diablo:
+	// Monster::isPossibleToHit's non-life clauses, monster.cpp:4972-4979).
+	Hittable func(m *entities.Monster) bool
+	// Resolve rolls one attack (ADR-022's Resolver seam): whether it hit and the
+	// damage word in the content's own scale.
+	Resolve func(in AttackInput, rnd kernel.Rnd) (hit bool, damage int64)
+	// OnDeath writes the content's death state (Diablo: MonsterMode::Death and
+	// MonsterGoal::None unless the monster is petrified).
+	OnDeath func(m *entities.Monster)
+}
+
+// Options carries the content pack's inputs to the mechanism. Nothing in it is a
+// constant of this package: the budget, the hit-point scale and every content
+// question come from the game.
+type Options struct {
+	// Capacity is the monster array size the game budgets (Diablo: MaxMonsters =
+	// 200, monster.h:38).
+	Capacity int
+	// HitPointsShift is the scale of one whole hit point in the monster's hit
+	// point word (Diablo: 6, Fixed26_6; engine/fixed_point.hpp).
+	HitPointsShift uint
+	// RollHP is the content's hit-point rule: the monster's starting hit points in
+	// that scale, consuming exactly the draws the content declares.
+	RollHP func(t Type, rnd kernel.Rnd) int
+	// Content is the content pack's half of the mechanism.
+	Content Content
+}
+
+// NewTypeSet builds a type set over types, in the caller's order.
+func NewTypeSet(types []Type) *TypeSet { return &TypeSet{types: types} }
+
+// At returns the type at index, ok=false outside the set.
+func (s *TypeSet) At(index int) (Type, bool) {
+	if s == nil || index < 0 || index >= len(s.types) {
+		return Type{}, false
+	}
+
+	return s.types[index], true
+}
+
+// IndexOf resolves a type id to its index.
+func (s *TypeSet) IndexOf(id string) (int, bool) {
+	if s == nil {
+		return 0, false
+	}
+
+	for i := range s.types {
+		if s.types[i].ID == id {
+			return i, true
+		}
+	}
+
+	return 0, false
+}
+
+// Len reports how many types the set holds.
+func (s *TypeSet) Len() int {
+	if s == nil {
+		return 0
+	}
+
+	return len(s.types)
+}

@@ -3,26 +3,14 @@ package monsters
 import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
-
-// StreamPlacement is the RNG stream the placement verb draws from: the direction
-// roll PlaceMonster makes (monster.cpp:303) and the hit-point roll InitMonster
-// makes (monster.cpp:207).
-const StreamPlacement = "placement"
 
 // placeWorld adapts the world slice to PlaceGroup's tile queries
 // (monsterspawn.PlacementWorld).
 type placeWorld struct {
 	tiles *world.State
-}
-
-// RegisterPlacement wires the monster placement verb on k: a KindPlaceMonster
-// command occupies the tile, runs InitMonster and announces the placed monster
-// (ADR-018 laws 2 and 3). The gate has already refused a placement past the
-// budget or onto an unusable tile, so a refusal here leaves no event.
-func RegisterPlacement(k *kernel.Kernel, reg *Registry, stream string) {
-	k.Register(kernel.KindPlaceMonster, placeMonsterHandler(reg, stream))
 }
 
 // PlacePack scatters a pack through the landed pure monsterspawn.PlaceGroup and
@@ -33,10 +21,14 @@ func RegisterPlacement(k *kernel.Kernel, reg *Registry, stream string) {
 // placement re-rolls the direction and the hit points at dispatch: upstream draws
 // them inside PlaceMonster, i.e. at the same point in its call (monster.cpp:292-306).
 // The two draw sequences are not interchangeable with the C++ global stream — the
-// kernel keeps one generator per named stream (doc.go, ADR-015) — so this is a
+// kernel keeps one generator per named stream (ADR-018, ADR-015) — so this is a
 // recorded deviation, not a silent one.
+//
+// This stays in the Diablo pack for now: PlaceGroup itself is still
+// monsterspawn.PlaceGroup (the pure diablo/gamedata function) and moves to the
+// generic layer in its own wave (goal4 W3).
 func PlacePack(
-	state *world.State, rnd Rnd, typeIndex int, req monsterspawn.GroupRequest,
+	state *world.State, rnd kernel.Rnd, typeIndex int, req monsterspawn.GroupRequest,
 	submit func(kernel.Command) bool,
 ) []world.Tile {
 	placement := monsterspawn.PlaceGroup(placeWorld{tiles: state}, spawnRnd(rnd), req)
@@ -53,30 +45,6 @@ func PlacePack(
 	return tiles
 }
 
-// placeMonsterHandler applies one KindPlaceMonster command: A is the type index,
-// B and C the tile.
-func placeMonsterHandler(reg *Registry, stream string) kernel.Handler {
-	return func(c kernel.Command, streams *kernel.Streams) []kernel.Event {
-		rnd := StreamRnd(streams, stream)
-		tile := world.Tile{X: int(c.B), Y: int(c.C)}
-		dir := uint8(rnd(DirectionCount))
-
-		id, ok := reg.Add(int(c.A), tile, dir, rnd)
-		if !ok {
-			return nil
-		}
-
-		// The direction roll is the draw this pass made for the placement, so it
-		// rides the trace: the same seed and the same commands re-place the same
-		// monster (ADR-018 law 4).
-		return []kernel.Event{{
-			Kind: kernel.KindMonsterPlaced,
-			A:    int32(id), B: c.A, C: int32(tile.Y*world.SizeX + tile.X),
-			Stream: stream, Roll: uint32(dir),
-		}}
-	}
-}
-
 // CanPlaceMonster implements monsterspawn.PlacementWorld.
 func (p placeWorld) CanPlaceMonster(x, y int) bool {
 	return p.tiles.CanPlaceMonster(world.Tile{X: x, Y: y})
@@ -88,7 +56,31 @@ func (p placeWorld) CanPlaceMonster(x, y int) bool {
 // the level-generation wave.
 func (placeWorld) TransAt(int, int) int8 { return 0 }
 
-// spawnRnd adapts the package's Rnd to PlaceGroup's int32 source.
-func spawnRnd(rnd Rnd) monsterspawn.Rnd {
-	return monsterspawn.Rnd{GenerateRnd: func(bound int32) int32 { return int32(rnd(int(bound))) }}
+// PlacementStats is the stat block PlaceGroup reads for this type. The hit-point
+// block is the SMALLEST value InitMonster can leave (the minimum roll,
+// single-player halved), because each placed monster's own hit points are rolled
+// when its placement command settles; PlaceGroup uses the block only for a
+// leader's minion doubling and for the Gargoyle/frames decision.
+func PlacementStats(spec monsters.Type) monsterspawn.Stats {
+	hitPoints := RollHitPoints(monsters.Type{MinHP: spec.MinHP, MaxHP: spec.MinHP}, zeroRnd)
+
+	return monsterspawn.Stats{
+		MaxHitPoints: hitPoints,
+		HitPoints:    hitPoints,
+		Intelligence: spec.Intelligence,
+		Frames:       spec.Frames,
+		Gargoyle:     gargoyle(spec),
+	}
 }
+
+// gargoyle reports `ai == MonsterAIID::Gargoyle`: the one AI that keeps its
+// animation instead of resetting to Stand (monster.cpp:357-362).
+func gargoyle(spec monsters.Type) bool {
+	payload, ok := spec.Payload.(Payload)
+
+	return ok && payload.AI == AIGargoyle
+}
+
+// zeroRnd is the constant random source PlacementStats uses to ask RollHitPoints
+// for the smallest roll it can leave (the roll's floor is always picked).
+func zeroRnd(int) int { return 0 }

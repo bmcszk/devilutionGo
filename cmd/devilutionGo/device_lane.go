@@ -7,6 +7,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -63,7 +64,7 @@ type deviceLane struct {
 	state *world.State
 	// monsters is the lane's live monster registry: the placement verb fills it
 	// and later slices' attack/experience handlers resolve ids through it.
-	monsters *monsters.Registry
+	monsters *gamemonsters.Registry
 	input    *inputbridge.Session
 	clock    *frameClock
 
@@ -137,16 +138,16 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// empty type table the boot has no asset source for yet (the dungeon's
 	// monster types load with the level-generation wiring). The registry is still
 	// the object the gate and the handlers resolve through, so the verb is live.
-	registry := monsters.NewRegistry(monsters.NewTypeTable(nil), state)
+	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, monsters.Options(monsters.AttackConfig{}))
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
 
-	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, monsters.StreamPlacement))
+	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
-	monsters.RegisterPlacement(k, registry, monsters.StreamPlacement)
+	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
 	g.Kernel = k
 
 	lane := &deviceLane{

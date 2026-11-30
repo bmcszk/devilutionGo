@@ -8,6 +8,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
 
 const (
@@ -25,10 +26,11 @@ const (
 // 1, exp 46, hp 1..4, damage 1..3, class Animal) as the committed monstdat
 // row carries it. The walk supplies it directly so this harness reads no
 // extra fixture.
-var scriptedMonsterType = monsters.TypeStats{
-	ID: "MT_RFALLSP", Name: "Fallen One", Level: 1, Exp: 46,
-	HPMin: 1, HPMax: 4, MinDamage: 1, MaxDamage: 3,
-	MonsterClass: combat.Animal, Intelligence: 0, Frames: 11, AI: monsters.AIFallen,
+var scriptedMonsterType = gamemonsters.Type{
+	ID: "MT_RFALLSP", Name: "Fallen One", Level: 1, Experience: 46,
+	MinHP: 1, MaxHP: 4, MinDamage: 1, MaxDamage: 3,
+	Intelligence: 0, Frames: 11,
+	Payload: monsters.Payload{AI: monsters.AIFallen, Class: combat.Animal},
 }
 
 // scriptedWarrior is the live hero the production attack handler reads: a level-1

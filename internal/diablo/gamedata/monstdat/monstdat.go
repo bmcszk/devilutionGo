@@ -1,6 +1,6 @@
 // Package monstdat loads the monster data tables (monstdat.tsv,
 // unique_monstdat.tsv) and holds the AiProc behavior registry keyed by
-// monsterAIID.
+// AIID.
 package monstdat
 
 import (
@@ -11,7 +11,7 @@ import (
 
 // AI ids in declaration order; AIInvalid marks the absence of an id.
 const (
-	AIZombie monsterAIID = iota
+	AIZombie AIID = iota
 	AIFat
 	AISkeletonMelee
 	AISkeletonRanged
@@ -51,7 +51,7 @@ const (
 	AIPsychorb
 	AINecromorb
 	AIBoneDemon
-	AIInvalid monsterAIID = -1
+	AIInvalid AIID = -1
 )
 
 const (
@@ -66,13 +66,69 @@ const (
 	UITEMSKCROWN
 )
 
-// AiProc maps monsterAIID → behavior; it holds 40 entries and exactly one
-// nil, at FireMan.
-// AiProcByName keys the same table by the TSV ai column spelling.
+// AiProc maps AIID → behavior; it holds 40 entries and exactly one nil, at
+// FireMan. AiProcByName keys the same table by the TSV ai column spelling.
+//
+// This table is THE Diablo AI table: goal4 audit L6 collapsed the duplicate
+// ordinal/name list that internal/diablo/monsters carried (two lists that had to
+// agree with no test tying them) into this one, and AIName/AIOrdinal below are
+// its only accessors.
 var (
-	AiProc       = map[monsterAIID]func(){}
+	AiProc       = map[AIID]func(){}
 	AiProcByName = map[string]func(){}
 )
+
+// aiEntries is the one ordered (ordinal, spelling, behaviour) table:
+// AiProc/AiProcByName and aiNames are all derived from it, so they cannot drift.
+var aiEntries = []struct {
+	id   AIID
+	name string
+	fn   func()
+}{
+	{AIZombie, "Zombie", zombieAI},
+	{AIFat, "Fat", overlordAI},
+	{AISkeletonMelee, "SkeletonMelee", skeletonAI},
+	{AISkeletonRanged, "SkeletonRanged", skeletonBowAI},
+	{AIScavenger, "Scavenger", scavengerAI},
+	{AIRhino, "Rhino", rhinoAI},
+	{AIGoatMelee, "GoatMelee", aiAvoidance},
+	{AIGoatRanged, "GoatRanged", aiRanged},
+	{AIFallen, "Fallen", fallenAI},
+	{AIMagma, "Magma", aiRangedAvoidance},
+	{AISkeletonKing, "SkeletonKing", leoricAI},
+	{AIBat, "Bat", batAI},
+	{AIGargoyle, "Gargoyle", gargoyleAI},
+	{AIButcher, "Butcher", butcherAI},
+	{AISuccubus, "Succubus", aiRanged},
+	{AISneak, "Sneak", sneakAI},
+	{AIStorm, "Storm", aiRangedAvoidance},
+	{AIFireMan, "FireMan", nil},
+	{AIGharbad, "Gharbad", gharbadAI},
+	{AIAcid, "Acid", aiRangedAvoidance},
+	{AIAcidUnique, "AcidUnique", aiRanged},
+	{AIGolem, "Golem", golumAI},
+	{AIZhar, "Zhar", zharAI},
+	{AISnotspill, "Snotspill", snotSpilAI},
+	{AISnake, "Snake", snakeAI},
+	{AICounselor, "Counselor", counselorAI},
+	{AIMega, "Mega", megaAI},
+	{AIDiablo, "Diablo", aiRangedAvoidance},
+	{AILazarus, "Lazarus", lazarusAI},
+	{AILazarusSuccubus, "LazarusSuccubus", lazarusMinionAI},
+	{AILachdanan, "Lachdanan", lachdananAI},
+	{AIWarlord, "Warlord", warlordAI},
+	{AIFireBat, "FireBat", aiRanged},
+	{AITorchant, "Torchant", aiRanged},
+	{AIHorkDemon, "HorkDemon", horkDemonAI},
+	{AILich, "Lich", aiRanged},
+	{AIArchLich, "ArchLich", aiRanged},
+	{AIPsychorb, "Psychorb", psychorbAI},
+	{AINecromorb, "Necromorb", necromorbAI},
+	{AIBoneDemon, "BoneDemon", boneDemonAI},
+}
+
+// aiNames is aiEntries' spellings in ordinal order.
+var aiNames = make([]string, len(aiEntries))
 
 // monsterMissileType maps monster IDs to their ranged missile type.
 // Mirrors the switch in MissileTypeFor (monstdat.cpp).
@@ -93,8 +149,8 @@ var monsterMissileType = map[string]string{
 	"BoneDemon":       "BlueFlare2",
 }
 
-// monsterAIID identifies a monster behavior.
-type monsterAIID int8
+// AIID identifies a monster behavior.
+type AIID int8
 
 // MonsterData is one monstdat.tsv row; raw preserves the byte-exact source
 // columns.
@@ -108,60 +164,36 @@ type MonsterData struct {
 }
 
 func init() {
-	entries := []struct {
-		id   monsterAIID
-		name string
-		fn   func()
-	}{
-		{AIZombie, "Zombie", zombieAI},
-		{AIFat, "Fat", overlordAI},
-		{AISkeletonMelee, "SkeletonMelee", skeletonAI},
-		{AISkeletonRanged, "SkeletonRanged", skeletonBowAI},
-		{AIScavenger, "Scavenger", scavengerAI},
-		{AIRhino, "Rhino", rhinoAI},
-		{AIGoatMelee, "GoatMelee", aiAvoidance},
-		{AIGoatRanged, "GoatRanged", aiRanged},
-		{AIFallen, "Fallen", fallenAI},
-		{AIMagma, "Magma", aiRangedAvoidance},
-		{AISkeletonKing, "SkeletonKing", leoricAI},
-		{AIBat, "Bat", batAI},
-		{AIGargoyle, "Gargoyle", gargoyleAI},
-		{AIButcher, "Butcher", butcherAI},
-		{AISuccubus, "Succubus", aiRanged},
-		{AISneak, "Sneak", sneakAI},
-		{AIStorm, "Storm", aiRangedAvoidance},
-		{AIFireMan, "FireMan", nil},
-		{AIGharbad, "Gharbad", gharbadAI},
-		{AIAcid, "Acid", aiRangedAvoidance},
-		{AIAcidUnique, "AcidUnique", aiRanged},
-		{AIGolem, "Golem", golumAI},
-		{AIZhar, "Zhar", zharAI},
-		{AISnotspill, "Snotspill", snotSpilAI},
-		{AISnake, "Snake", snakeAI},
-		{AICounselor, "Counselor", counselorAI},
-		{AIMega, "Mega", megaAI},
-		{AIDiablo, "Diablo", aiRangedAvoidance},
-		{AILazarus, "Lazarus", lazarusAI},
-		{AILazarusSuccubus, "LazarusSuccubus", lazarusMinionAI},
-		{AILachdanan, "Lachdanan", lachdananAI},
-		{AIWarlord, "Warlord", warlordAI},
-		{AIFireBat, "FireBat", aiRanged},
-		{AITorchant, "Torchant", aiRanged},
-		{AIHorkDemon, "HorkDemon", horkDemonAI},
-		{AILich, "Lich", aiRanged},
-		{AIArchLich, "ArchLich", aiRanged},
-		{AIPsychorb, "Psychorb", psychorbAI},
-		{AINecromorb, "Necromorb", necromorbAI},
-		{AIBoneDemon, "BoneDemon", boneDemonAI},
-	}
-	if len(entries) != 40 {
+	if len(aiEntries) != 40 {
 		panic("monstdat: AiProc table must hold exactly 40 entries")
 	}
 
-	for _, e := range entries {
+	for i, e := range aiEntries {
 		AiProc[e.id] = e.fn
 		AiProcByName[e.name] = e.fn
+		aiNames[i] = e.name
 	}
+}
+
+// AIName resolves an AIID to the monstdat.tsv `ai` column spelling.
+func AIName(id AIID) string {
+	if id < 0 || int(id) >= len(aiNames) {
+		return ""
+	}
+
+	return aiNames[id]
+}
+
+// AIOrdinal resolves the monstdat.tsv `ai` spelling to its ordinal, ok=false for
+// a name the behaviour registry does not know.
+func AIOrdinal(name string) (AIID, bool) {
+	for id, candidate := range aiNames {
+		if candidate == name {
+			return AIID(id), true
+		}
+	}
+
+	return AIInvalid, false
 }
 
 // Raw returns the byte-exact source columns for parity assertions.

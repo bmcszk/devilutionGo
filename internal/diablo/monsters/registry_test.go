@@ -5,6 +5,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -13,7 +14,7 @@ import (
 func TestRegistryAnswersIdsAndLiveness(t *testing.T) {
 	// given a registry over an open grid
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	zero := func(int) int { return 0 }
 
 	// when two monsters are placed
@@ -48,7 +49,7 @@ func TestRegistryAnswersIdsAndLiveness(t *testing.T) {
 func TestRegistryRefusesUnassignedIds(t *testing.T) {
 	// given a registry with one monster
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
 	if !ok {
 		t.Fatal("Add: no monster placed")
@@ -70,7 +71,7 @@ func TestRegistryRefusesUnassignedIds(t *testing.T) {
 func TestAliveFollowsWholeHitPoints(t *testing.T) {
 	// given a registry with one monster
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 
 	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
 	if !ok {
@@ -103,7 +104,7 @@ func TestAliveFollowsWholeHitPoints(t *testing.T) {
 func TestAddRefusesPastMaxMonsters(t *testing.T) {
 	// given a registry filled to MaxMonsters
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	zero := func(int) int { return 0 }
 
 	for i := range entities.MaxMonsters {
@@ -130,7 +131,7 @@ func TestAddRefusesPastMaxMonsters(t *testing.T) {
 func TestRegistryRefusesOccupiedTile(t *testing.T) {
 	// given a tile a monster already occupies
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	zero := func(int) int { return 0 }
 	reg.Add(0, tile(20, 20), 0, zero)
 
@@ -148,7 +149,7 @@ func TestRegistryRefusesOccupiedTile(t *testing.T) {
 func TestMonsterAtReportsLivenessToTheWorld(t *testing.T) {
 	// given a registry with one live monster wired into the world slice
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 
 	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
 	if !ok {

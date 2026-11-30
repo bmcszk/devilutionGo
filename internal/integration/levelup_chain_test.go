@@ -18,6 +18,7 @@ import (
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
@@ -37,7 +38,7 @@ const (
 // live hero and a kernel with the three production handlers.
 type chainSession struct {
 	state   *world.State
-	reg     *monsters.Registry
+	reg     *gamemonsters.Registry
 	hero    *entities.Player
 	levels  *levelImages
 	kernel  *kernel.Kernel
@@ -120,21 +121,21 @@ func newChainSession(t *testing.T, seed uint32) *chainSession {
 	t.Helper()
 
 	chain := &chainSession{state: world.NewState(), hero: scriptedWarrior(), levels: newLevelImages(t, seed)}
-	chain.reg = monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{scriptedMonsterType}), chain.state)
+	chain.reg = gamemonsters.NewRegistry(
+		monsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), chain.state, diabloOptions())
 	chain.state.SetMonsterView(chain.reg)
 
 	gate := world.NewSessionGate(chain.state, chain.state, 0)
 	gate.SetPlacementView(chain.reg)
 	chain.kernel = kernel.New(gate,
-		kernel.NewStreams(seed, monsters.StreamCombat, monsters.StreamPlacement))
+		kernel.NewStreams(seed, gamemonsters.StreamCombat, gamemonsters.StreamPlacement))
 
 	world.RegisterMovement(chain.kernel, chain.state)
 	world.RegisterSessionVerbs(chain.kernel, chain.state, chain.levels)
-	monsters.RegisterPlacement(chain.kernel, chain.reg, monsters.StreamPlacement)
-	monsters.RegisterAttack(chain.kernel, chain.reg, chain.hero, monsters.AttackConfig{
-		Stream:         monsters.StreamCombat,
-		BaseMeleeToHit: warriorBaseMeleeToHit,
-		Rnd:            func(*kernel.Streams) monsters.Rnd { return chainLethalRnd() },
+	gamemonsters.RegisterPlacement(chain.kernel, chain.reg, gamemonsters.StreamPlacement)
+	gamemonsters.RegisterAttack(chain.kernel, chain.reg, chain.hero, gamemonsters.AttackConfig{
+		Stream: gamemonsters.StreamCombat,
+		Rnd:    func(*kernel.Streams) kernel.Rnd { return chainLethalRnd() },
 	})
 	monsters.RegisterExperience(chain.kernel, chain.reg, chain.hero, monsters.ProgressionConfig{
 		Ladder: chainLadder(t), Vitals: chainVitals(),
@@ -297,14 +298,14 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 			t.Fatalf("At(%d) = false, want the placed monster", id)
 		}
 
-		stats, ok := c.reg.Stats(id)
+		stats, ok := c.reg.Type(id)
 		if !ok {
 			t.Fatalf("Stats(%d) = false, want the type row", id)
 		}
 
 		live = append(live, persist.SessionMonster{
 			ID: uint32(id), Monster: *monster,
-			Derived: persist.MonsterDerived{Level: int8(stats.Level), Experience: uint16(stats.Exp)},
+			Derived: persist.MonsterDerived{Level: int8(stats.Level), Experience: uint16(stats.Experience)},
 		})
 	}
 
@@ -447,7 +448,7 @@ func chainVitals() monsters.ClassVitals {
 
 // chainLethalRnd lands a lethal blow on every attack: hit roll 0, damage roll 2 of
 // 1..3 (three whole ⇒ 192 raw) and a critical roll 50 that does not double.
-func chainLethalRnd() monsters.Rnd {
+func chainLethalRnd() kernel.Rnd {
 	draw := 0
 
 	return func(int) int {

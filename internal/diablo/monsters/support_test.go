@@ -1,8 +1,11 @@
 package monsters_test
 
 import (
+	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -13,13 +16,32 @@ const warriorBaseMeleeToHit = 70
 
 var (
 	// singlePlayerInit is the single-player InitMonster variant.
-	singlePlayerInit initFunc = monsters.InitMonster
-	// multiPlayerInit is the multiplayer InitMonster variant.
-	multiPlayerInit initFunc = monsters.InitMonsterMultiplayer
+	singlePlayerInit = initFuncFor(monsters.RollHitPoints)
+	// multiPlayerInit is the multiplayer InitMonster variant: the same stat block
+	// without the single-player halving (monster.cpp:210-211).
+	multiPlayerInit = initFuncFor(monsters.RollHitPointsMultiplayer)
 )
 
 // initFunc is one of the two named InitMonster variants.
-type initFunc func(*entities.Monster, monsters.TypeStats, uint8, world.Tile, monsters.Rnd)
+type initFunc func(*entities.Monster, gamemonsters.Type, uint8, world.Tile, kernel.Rnd)
+
+// diabloOptions is the Diablo content pack's options every registry test builds
+// through, so the wall of content constants lives in one place.
+func diabloOptions() gamemonsters.Options {
+	return monsters.Options(monsters.AttackConfig{BaseMeleeToHit: warriorBaseMeleeToHit})
+}
+
+// initFuncFor builds the named InitMonster variant with one content hook swapped:
+// the RollHP rule is the only part of spawning that differs between the single-
+// and multiplayer variants.
+func initFuncFor(rollHP func(gamemonsters.Type, kernel.Rnd) int) initFunc {
+	opts := monsters.Options(monsters.AttackConfig{})
+	opts.RollHP = rollHP
+
+	return func(m *entities.Monster, t gamemonsters.Type, dir uint8, at world.Tile, rnd kernel.Rnd) {
+		gamemonsters.Spawn(m, t, dir, at, rnd, opts)
+	}
+}
 
 // newMonster is a zero monster value, the slot InitMonster fills.
 func newMonster() entities.Monster { return entities.Monster{} }
@@ -30,15 +52,15 @@ func tile(x, y int) world.Tile { return world.Tile{X: x, Y: y} }
 // fallenOne is the MT_RFALLSP stat block as the committed monstdat row carries
 // it (internal/testdata/gamedata/monstdat/monstdat.tsv, read by header name):
 // level 1, exp 46, hp 1..4, damage 1..3, AC 0, class Animal, intelligence 0.
-func fallenOne() monsters.TypeStats {
-	return monsters.TypeStats{
-		ID: "MT_RFALLSP", Level: 1, Exp: 46,
-		HPMin: 1, HPMax: 4,
+func fallenOne() gamemonsters.Type {
+	return gamemonsters.Type{
+		ID: "MT_RFALLSP", Level: 1, Experience: 46,
+		MinHP: 1, MaxHP: 4,
 		MinDamage: 1, MaxDamage: 3,
-		MonsterClass: 2, // combat.Animal
+		Armour:       0,
 		Intelligence: 0,
 		Frames:       11,
-		AI:           monsters.AIFallen,
+		Payload:      monsters.Payload{AI: monsters.AIFallen, Class: combat.Animal},
 	}
 }
 

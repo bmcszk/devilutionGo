@@ -7,10 +7,11 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
 
-// myPlayerBit is the kill-mask bit of MyPlayer (1 << myPlayerID).
-const myPlayerBit int8 = 1 << myPlayerID
+// myPlayerBit is the kill-mask bit of the local hero (1 << monsters.MyPlayerID).
+const myPlayerBit int8 = 1 << monsters.MyPlayerID
 
 // ProgressionConfig carries the award inputs: the committed experience ladder, the
 // class's level-up vitals and the game-mode flags the scaling reads.
@@ -29,14 +30,14 @@ type ProgressionConfig struct {
 // kill the attack handler just recorded is awarded in the SAME pass, exactly as
 // upstream runs MonsterDeath → AddPlrMonstExper inside one call stack
 // (monster.cpp:4006).
-func RegisterExperience(k *kernel.Kernel, reg *Registry, hero *entities.Player, cfg ProgressionConfig) {
+func RegisterExperience(k *kernel.Kernel, reg *monsters.Registry, hero *entities.Player, cfg ProgressionConfig) {
 	k.Register(kernel.KindMouseAttack, experienceHandler(reg, hero, cfg))
 }
 
 // experienceHandler drains the kills the attack handler recorded in this command's
 // chain and awards each one. One attack targets one id, so the drain holds at most
 // one monster; the loop keeps the order explicit.
-func experienceHandler(reg *Registry, hero *entities.Player, cfg ProgressionConfig) kernel.Handler {
+func experienceHandler(reg *monsters.Registry, hero *entities.Player, cfg ProgressionConfig) kernel.Handler {
 	return func(kernel.Command, *kernel.Streams) []kernel.Event {
 		events := make([]kernel.Event, 0, 1)
 
@@ -53,18 +54,18 @@ func experienceHandler(reg *Registry, hero *entities.Player, cfg ProgressionConf
 // level loop (player.cpp:2407-2445).
 //
 // A player-summoned minion awards nothing (monster.cpp:4005).
-func awardKill(reg *Registry, hero *entities.Player, id int, cfg ProgressionConfig) []kernel.Event {
-	monster, stats, ok := reg.target(id)
+func awardKill(reg *monsters.Registry, hero *entities.Player, id int, cfg ProgressionConfig) []kernel.Event {
+	monster, stats, ok := reg.Target(id)
 	if !ok {
 		return nil
 	}
 
-	if isPlayerMinion(monster) {
+	if IsPlayerMinion(monster) {
 		return nil
 	}
 
 	share, mine := experience.SplitMonsterExperience(
-		stats.Exp, bits.OnesCount8(uint8(monster.WhoHit)), monster.WhoHit&myPlayerBit != 0,
+		stats.Experience, bits.OnesCount8(uint8(monster.WhoHit)), monster.WhoHit&myPlayerBit != 0,
 	)
 	if !mine {
 		return nil
@@ -94,12 +95,4 @@ func awardKill(reg *Registry, hero *entities.Player, id int, cfg ProgressionConf
 	}
 
 	return events
-}
-
-// isPlayerMinion is Monster::isPlayerMinion (monster.cpp:4967-4970) reduced to the
-// check this slice can make: upstream tests the MFLAG_GOLEM bit with MFLAG_BERSERK
-// clear, and the ability-flag packing is deferred, so a player-summoned golem is
-// recognised by its AI id — a golem monster is created from the Golem row alone.
-func isPlayerMinion(monster *entities.Monster) bool {
-	return monster.AI == AIGolem
 }

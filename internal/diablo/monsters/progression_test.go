@@ -10,6 +10,7 @@ import (
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -23,7 +24,7 @@ var experienceLadder = filepath.Join(
 // production attack handler and the experience award, in registration order.
 type progressionSim struct {
 	state  *world.State
-	reg    *monsters.Registry
+	reg    *gamemonsters.Registry
 	hero   *entities.Player
 	kernel *kernel.Kernel
 	pass   uint32
@@ -36,7 +37,7 @@ type progressionSim struct {
 // delta 0 awards exactly its row's 46.
 func TestKillAwardsExperienceOnTheKillTick(t *testing.T) {
 	// given a warrior and one placed Fallen One
-	sim := newProgressionSim(t, warriorHero(), []monsters.TypeStats{fallenOne()})
+	sim := newProgressionSim(t, warriorHero(), []gamemonsters.Type{fallenOne()})
 	id := placeOne(t, sim, 0, tile(20, 20))
 
 	// when the lethal blow settles
@@ -67,7 +68,7 @@ func TestKillAwardsExperienceOnTheKillTick(t *testing.T) {
 // level 1 and the 44th kill lands 2024 and level 2.
 func TestFortyFourFallenOnesDing(t *testing.T) {
 	// given a warrior and forty-four placed Fallen Ones
-	sim := newProgressionSim(t, warriorHero(), []monsters.TypeStats{fallenOne()})
+	sim := newProgressionSim(t, warriorHero(), []gamemonsters.Type{fallenOne()})
 	ids := placeMany(t, sim, 44)
 
 	// when forty-three of them die
@@ -104,8 +105,9 @@ func TestFortyFourFallenOnesDing(t *testing.T) {
 func TestGolemKillAwardsNothing(t *testing.T) {
 	// given a golem row (a player minion) placed as the only monster
 	golem := fallenOne()
-	golem.ID, golem.Exp, golem.AI = "MT_GOLEM", 200, monsters.AIGolem
-	sim := newProgressionSim(t, warriorHero(), []monsters.TypeStats{golem})
+	golem.ID, golem.Experience = "MT_GOLEM", 200
+	golem.Payload = monsters.Payload{AI: monsters.AIGolem}
+	sim := newProgressionSim(t, warriorHero(), []gamemonsters.Type{golem})
 	id := placeOne(t, sim, 0, tile(20, 20))
 
 	// when it dies
@@ -132,22 +134,21 @@ func warriorVitals() monsters.ClassVitals {
 
 // newProgressionSim wires placement, attack and experience on one kernel, in that
 // registration order, over the committed experience ladder.
-func newProgressionSim(t *testing.T, hero *entities.Player, types []monsters.TypeStats) *progressionSim {
+func newProgressionSim(t *testing.T, hero *entities.Player, types []gamemonsters.Type) *progressionSim {
 	t.Helper()
 
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable(types), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable(types), state, diabloOptions())
 	state.SetMonsterView(reg)
 
 	gate := world.NewGate(state, 0)
 	gate.SetPlacementView(reg)
-	k := kernel.New(gate, kernel.NewStreams(9, monsters.StreamCombat, monsters.StreamPlacement))
+	k := kernel.New(gate, kernel.NewStreams(9, gamemonsters.StreamCombat, gamemonsters.StreamPlacement))
 
-	monsters.RegisterPlacement(k, reg, monsters.StreamPlacement)
-	monsters.RegisterAttack(k, reg, hero, monsters.AttackConfig{
-		Stream:         monsters.StreamCombat,
-		BaseMeleeToHit: warriorBaseMeleeToHit,
-		Rnd:            func(*kernel.Streams) monsters.Rnd { return lethalRnd() },
+	gamemonsters.RegisterPlacement(k, reg, gamemonsters.StreamPlacement)
+	gamemonsters.RegisterAttack(k, reg, hero, gamemonsters.AttackConfig{
+		Stream: gamemonsters.StreamCombat,
+		Rnd:    func(*kernel.Streams) kernel.Rnd { return lethalRnd() },
 	})
 	monsters.RegisterExperience(k, reg, hero, monsters.ProgressionConfig{
 		Ladder: committedLadder(t), Vitals: warriorVitals(),
@@ -208,7 +209,7 @@ func assertLevelUpEvent(t *testing.T, events []kernel.Event, level int) {
 // lethalRnd is a random source that lands a lethal blow on every attack: hit roll
 // 0 (a hit), damage roll 2 of 1..3 (three whole damage ⇒ 192 raw) and a critical
 // roll 50 that does not double at level 1.
-func lethalRnd() monsters.Rnd {
+func lethalRnd() kernel.Rnd {
 	draw := 0
 
 	return func(int) int {

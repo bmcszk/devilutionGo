@@ -35,6 +35,11 @@ func TestLoadTypeTableReadsMonstdatByHeaderName(t *testing.T) {
 		t.Fatalf("type %d not addressable", index)
 	}
 
+	payload, ok := stats.Payload.(monsters.Payload)
+	if !ok {
+		t.Fatalf("MT_RFALLSP payload = %T, want the diablo pack's Payload", stats.Payload)
+	}
+
 	// then every stat the kill path reads carries the committed value
 	checks := []struct {
 		name string
@@ -42,14 +47,14 @@ func TestLoadTypeTableReadsMonstdatByHeaderName(t *testing.T) {
 		want int
 	}{
 		{"level", stats.Level, 1},
-		{"exp", int(stats.Exp), 46},
-		{"hit points minimum", stats.HPMin, 1},
-		{"hit points maximum", stats.HPMax, 4},
+		{"exp", int(stats.Experience), 46},
+		{"hit points minimum", stats.MinHP, 1},
+		{"hit points maximum", stats.MaxHP, 4},
 		{"min damage", stats.MinDamage, 1},
 		{"max damage", stats.MaxDamage, 3},
-		{"armor class", stats.ArmorClass, 0},
-		{"monster class", int(stats.MonsterClass), int(combat.Animal)},
-		{"ai", int(stats.AI), int(monsters.AIFallen)},
+		{"armor class", stats.Armour, 0},
+		{"ai", int(payload.AI), int(monsters.AIFallen)},
+		{"monster class", int(payload.Class), int(combat.Animal)},
 		{"intelligence", stats.Intelligence, 0},
 		{"stand frames", stats.Frames, 11},
 	}
@@ -58,6 +63,11 @@ func TestLoadTypeTableReadsMonstdatByHeaderName(t *testing.T) {
 		if check.got != check.want {
 			t.Fatalf("MT_RFALLSP %s = %d, want %d", check.name, check.got, check.want)
 		}
+	}
+
+	// and the content-defined behaviour tag carries the corpus spelling
+	if stats.Behaviour != "Fallen" {
+		t.Fatalf("MT_RFALLSP behaviour = %q, want %q", stats.Behaviour, "Fallen")
 	}
 }
 

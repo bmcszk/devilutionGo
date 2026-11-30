@@ -6,6 +6,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -17,7 +18,7 @@ const attackVerbID = 0
 // attack handler and a scripted combat source.
 type combatSim struct {
 	state  *world.State
-	reg    *monsters.Registry
+	reg    *gamemonsters.Registry
 	hero   *entities.Player
 	kernel *kernel.Kernel
 	rnd    *countingRnd
@@ -170,19 +171,18 @@ func newCombatSim(t *testing.T, rolls ...int) *combatSim {
 	t.Helper()
 
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeTable([]monsters.TypeStats{fallenOne()}), state)
+	reg := gamemonsters.NewRegistry(monsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	state.SetMonsterView(reg)
 
 	rnd := &countingRnd{values: rolls}
 	gate := world.NewGate(state, 0)
 	gate.SetPlacementView(reg)
-	k := kernel.New(gate, kernel.NewStreams(5, monsters.StreamCombat))
+	k := kernel.New(gate, kernel.NewStreams(5, gamemonsters.StreamCombat))
 
 	hero := warriorHero()
-	monsters.RegisterAttack(k, reg, hero, monsters.AttackConfig{
-		Stream:         monsters.StreamCombat,
-		BaseMeleeToHit: warriorBaseMeleeToHit,
-		Rnd:            func(*kernel.Streams) monsters.Rnd { return rnd.rnd() },
+	gamemonsters.RegisterAttack(k, reg, hero, gamemonsters.AttackConfig{
+		Stream: gamemonsters.StreamCombat,
+		Rnd:    func(*kernel.Streams) kernel.Rnd { return rnd.rnd() },
 	})
 
 	return &combatSim{state: state, reg: reg, hero: hero, kernel: k, rnd: rnd}
