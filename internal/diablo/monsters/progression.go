@@ -3,9 +3,9 @@ package monsters
 import (
 	"math/bits"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
@@ -72,8 +72,8 @@ func awardKill(reg *Registry, hero *entities.Player, id int, cfg ProgressionConf
 
 	levels := make([]int, 0, 1)
 	after := experience.AddExperience(
-		experience.Progress{Experience: hero.Experience, Level: int(hero.PlrLevel)},
-		experience.Award{Experience: share, LevelDelta: stats.Level - int(hero.PlrLevel), Alive: hero.HitPoints > 0},
+		experience.Progress{Experience: hero.Experience, Level: int(hero.Level)},
+		experience.Award{Experience: share, LevelDelta: stats.Level - int(hero.Level), Alive: hero.HitPoints > 0},
 		cfg.Ladder, cfg.Flags,
 		func(level int) {
 			levels = append(levels, level)
@@ -82,7 +82,7 @@ func awardKill(reg *Registry, hero *entities.Player, id int, cfg ProgressionConf
 	)
 
 	hero.Experience = after.Experience
-	hero.PlrLevel = uint8(after.Level)
+	hero.Level = uint8(after.Level)
 
 	events := make([]kernel.Event, 0, 1+len(levels))
 	events = append(events, kernel.Event{

@@ -12,11 +12,11 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/diablo/txtdata"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
@@ -316,7 +316,7 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 			CurrLevel: dungeonLevel, LevelType: dungeonLevelType,
 			ViewX: int32(heroTile.X), ViewY: int32(heroTile.Y),
 		},
-		Hero:       persist.PackPlayer(*c.hero, c.hero.PlrLevel, persist.PackEnv{}).Encode(),
+		Hero:       persist.PackPlayer(*c.hero, c.hero.Level, persist.PackEnv{}).Encode(),
 		LevelSeed:  scenarioSeed,
 		LevelType:  dungeonLevelType,
 		HeroTile:   heroTile,
@@ -343,9 +343,9 @@ func (c *chainSession) registryKillCount(typeIndex int) int32 { return c.reg.Kil
 func assertHeroProgress(t *testing.T, chain *chainSession, level int, experience uint32) {
 	t.Helper()
 
-	if int(chain.hero.PlrLevel) != level || chain.hero.Experience != experience {
+	if int(chain.hero.Level) != level || chain.hero.Experience != experience {
 		t.Fatalf("hero = (level %d, %d xp), want (%d, %d)",
-			chain.hero.PlrLevel, chain.hero.Experience, level, experience)
+			chain.hero.Level, chain.hero.Experience, level, experience)
 	}
 }
 

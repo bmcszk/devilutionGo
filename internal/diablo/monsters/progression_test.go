@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/diablo/txtdata"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
@@ -56,8 +56,8 @@ func TestKillAwardsExperienceOnTheKillTick(t *testing.T) {
 	}
 
 	// and the hero holds the experience at level 1
-	if sim.hero.Experience != 46 || sim.hero.PlrLevel != 1 {
-		t.Fatalf("hero = (%d xp, level %d), want (46, 1)", sim.hero.Experience, sim.hero.PlrLevel)
+	if sim.hero.Experience != 46 || sim.hero.Level != 1 {
+		t.Fatalf("hero = (%d xp, level %d), want (46, 1)", sim.hero.Experience, sim.hero.Level)
 	}
 }
 
@@ -76,18 +76,18 @@ func TestFortyFourFallenOnesDing(t *testing.T) {
 	}
 
 	// then the hero is one kill short of the threshold
-	if sim.hero.Experience != 1978 || sim.hero.PlrLevel != 1 {
+	if sim.hero.Experience != 1978 || sim.hero.Level != 1 {
 		t.Fatalf("after 43 kills hero = (%d xp, level %d), want (1978, 1)",
-			sim.hero.Experience, sim.hero.PlrLevel)
+			sim.hero.Experience, sim.hero.Level)
 	}
 
 	// when the forty-fourth dies
 	events := sim.attack(ids[43])
 
 	// then the hero dings
-	if sim.hero.Experience != 2024 || sim.hero.PlrLevel != 2 {
+	if sim.hero.Experience != 2024 || sim.hero.Level != 2 {
 		t.Fatalf("after 44 kills hero = (%d xp, level %d), want (2024, 2)",
-			sim.hero.Experience, sim.hero.PlrLevel)
+			sim.hero.Experience, sim.hero.Level)
 	}
 
 	// and the pass announced the level with its own event

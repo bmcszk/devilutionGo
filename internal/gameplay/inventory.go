@@ -6,8 +6,8 @@
 package gameplay
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // Inventory constants, in upstream value order.

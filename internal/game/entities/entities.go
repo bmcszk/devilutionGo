@@ -4,10 +4,10 @@
 // component holds only state.
 //
 // Upstream layout note: this checkout has no structs.h — the structs live
-// in player.h (Player), monster.h (Monster), objects.h (Object), items.h
-// (Item) and missiles.h (Missile). Missile's data port already landed in
-// internal/diablo/missiles.Missile; entities.Missile wraps that type so the
-// ECS surface stays uniform without duplicating fields.
+// in player.h (Player), monster.h (Monster), objects.h (Object) and items.h
+// (Item). Missile has no component here: its data port lives in
+// internal/diablo/missiles, which owns its own MissileComponent, and this
+// package is the generic layer and may not import it (ADR-022).
 //
 // Go struct sizes differ from the C++ ABI (no packed arrays of Item, GC
 // pointers, Go string headers); the size-assertion test in size_test.go
@@ -17,8 +17,6 @@ package entities
 
 import (
 	"github.com/yohamta/donburi"
-
-	"github.com/bmcszk/devilutionGo/internal/diablo/missiles"
 )
 
 // Upstream array and enum-boundary constants, cited per use site.
@@ -61,8 +59,3 @@ var ObjectComponent = donburi.NewComponentType[Object]()
 
 // ItemComponent is the ECS component for ItemStruct (items.h:189).
 var ItemComponent = donburi.NewComponentType[Item]()
-
-// MissileComponent is the ECS component for MissileStruct (missiles.h:89).
-// The field port lives in internal/diablo/missiles.Missile; this component
-// references it instead of duplicating the 40+ fields.
-var MissileComponent = donburi.NewComponentType[missiles.Missile]()

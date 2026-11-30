@@ -1,8 +1,8 @@
 package persist
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 const (

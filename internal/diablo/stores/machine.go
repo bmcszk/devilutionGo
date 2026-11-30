@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // ErrUnknownStore is returned for a TalkID outside the 24 dialog states.

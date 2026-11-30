@@ -1,7 +1,7 @@
 package monsters
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // noManaEffect is ItemSpecialEffect::NoMana (tables/itemdat.h:411): a hero wearing
@@ -29,7 +29,7 @@ type ClassVitals struct {
 // CalcPlrInv rewrites nothing NextPlrLevel touched, and the sounds are
 // presentation. Home: the inventory recalculation bean and the audio bus.
 func NextPlrLevel(player *entities.Player, vitals ClassVitals) {
-	player.PlrLevel++
+	player.Level++
 
 	if diff := statDiff(player, vitals); diff < 5 {
 		player.StatPts = diff

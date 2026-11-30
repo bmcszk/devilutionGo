@@ -3,8 +3,8 @@ package inventory_test
 import (
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // dropped records the stacks the drop sink spawns, in order.

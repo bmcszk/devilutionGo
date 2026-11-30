@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/stores"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // smithMenuLabels is Griswold's static greeting text (stores.cpp:432-439).

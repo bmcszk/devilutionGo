@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
@@ -168,7 +168,7 @@ func builderSession(t *testing.T) persist.SessionState {
 	return persist.SessionState{
 		Mode:      persist.GameMode{},
 		Header:    persist.GameHeader{CurrLevel: 1, LevelType: 1, ViewX: 75, ViewY: 68},
-		Hero:      persist.PackPlayer(entities.Player{Class: 0, PlrLevel: 1}, 1, persist.PackEnv{}).Encode(),
+		Hero:      persist.PackPlayer(entities.Player{Class: 0, Level: 1}, 1, persist.PackEnv{}).Encode(),
 		LevelSeed: 2588, LevelType: 1, HeroTile: world.Tile{X: 75, Y: 68},
 		KillCounts: []int32{3},
 		Monsters:   []persist.SessionMonster{{ID: 0, Monster: monster}},

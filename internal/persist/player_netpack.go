@@ -1,6 +1,6 @@
 package persist
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // Validation indices of PlayerPack.NetValidation, in the pack.h:130-146 order.
 const (
@@ -111,7 +111,7 @@ func DecodePlayerNetPack(buf []byte) (PlayerNetPack, error) {
 func PackNetPlayer(player entities.Player, extras NetPlayerExtras, env PackEnv) PlayerNetPack {
 	var packed PlayerNetPack
 
-	packed.PlrLevel = player.PlrLevel
+	packed.PlrLevel = player.Level
 	packed.Px = uint8(player.Position.Tile.X)
 	packed.Py = uint8(player.Position.Tile.Y)
 	packed.Dir = player.Direction

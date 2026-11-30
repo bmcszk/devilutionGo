@@ -6,8 +6,8 @@ package integration_test
 
 import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 const (
@@ -37,7 +37,7 @@ var scriptedMonsterType = monsters.TypeStats{
 // damage ⇒ 512..1024 raw against a 64..256 raw hit-point pool).
 func scriptedWarrior() *entities.Player {
 	return &entities.Player{
-		Class: warriorClass, PlrLevel: 1,
+		Class: warriorClass, Level: 1,
 		BaseStr: 30, BaseMag: 10, BaseDex: 20, BaseVit: 25,
 		Strength: 30, Magic: 10, Dexterity: 20, Vitality: 25,
 		IMinDam: 8, IMaxDam: 16,

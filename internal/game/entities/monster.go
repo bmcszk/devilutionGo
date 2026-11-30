@@ -1,8 +1,8 @@
 package entities
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/animation"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 )
 
 const (

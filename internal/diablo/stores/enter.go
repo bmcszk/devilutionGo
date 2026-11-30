@@ -1,8 +1,8 @@
 package stores
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // The transaction outcomes ConfirmEnter can produce (stores.cpp:1795-1866).

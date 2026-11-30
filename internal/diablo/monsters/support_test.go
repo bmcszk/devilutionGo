@@ -1,8 +1,8 @@
 package monsters_test
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -46,7 +46,7 @@ func fallenOne() monsters.TypeStats {
 // 30 (attributes.tsv baseDex) and the scripted starting pack's vitals.
 func warriorHero() *entities.Player {
 	return &entities.Player{
-		Class: 0, PlrLevel: 1,
+		Class: 0, Level: 1,
 		BaseStr: 30, BaseMag: 10, BaseDex: 30, BaseVit: 25,
 		Strength: 30, Magic: 10, Dexterity: 30, Vitality: 25,
 		IMinDam: 1, IMaxDam: 3,

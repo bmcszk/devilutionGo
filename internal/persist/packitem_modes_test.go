@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemdat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 

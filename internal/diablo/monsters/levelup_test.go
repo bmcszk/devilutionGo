@@ -3,8 +3,8 @@ package monsters_test
 import (
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // classRow is one committed class's level-up inputs: lvlLife and lvlMana as the
@@ -64,7 +64,7 @@ func TestNextPlrLevelRaisesTheHero(t *testing.T) {
 func TestNextPlrLevelUsesTheStatDiffRuleWhenTheGapIsSmall(t *testing.T) {
 	// given a hero one point short of every class maximum
 	hero := &entities.Player{
-		PlrLevel: 1, BaseStr: 249, BaseMag: 49, BaseDex: 59, BaseVit: 99,
+		Level: 1, BaseStr: 249, BaseMag: 49, BaseDex: 59, BaseVit: 99,
 	}
 	vitals := monsters.ClassVitals{MaxStr: 250, MaxMag: 50, MaxDex: 60, MaxVit: 100, LvlLife: 128, LvlMana: 64}
 
@@ -84,7 +84,7 @@ func assertNextPlrLevel(t *testing.T, row classRow) {
 
 	// given a level-1 hero of this class with StatPts already spent
 	hero := &entities.Player{
-		PlrLevel: 1, BaseStr: row.baseStr, BaseMag: row.baseMag,
+		Level: 1, BaseStr: row.baseStr, BaseMag: row.baseMag,
 		BaseDex: row.baseDex, BaseVit: row.baseVit,
 		MaxHP: row.startHP, HitPoints: row.startHP / 2,
 		MaxHPBase: row.startHP, HPBase: row.startHP / 2,
@@ -105,7 +105,7 @@ func assertNextPlrLevel(t *testing.T, row classRow) {
 		got  int
 		want int
 	}{
-		{"level", int(hero.PlrLevel), 2},
+		{"level", int(hero.Level), 2},
 		{"stat points", hero.StatPts, 5},
 		{"MaxHP", hero.MaxHP, row.wantHP},
 		{"HitPoints", hero.HitPoints, row.wantHP},

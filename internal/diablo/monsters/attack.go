@@ -2,7 +2,7 @@ package monsters
 
 import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
@@ -134,7 +134,7 @@ func combatRef(
 ) combat.Ref {
 	return combat.Ref{
 		Class:       combat.Class(hero.Class),
-		Level:       int(hero.PlrLevel),
+		Level:       int(hero.Level),
 		Adjacent:    false,
 		Petrified:   monster.Mode == monsterModePetrified,
 		ToHitBonus:  meleePiercingToHit(hero, cfg.BaseMeleeToHit),
@@ -154,7 +154,7 @@ func combatRef(
 // (level + dexterity/2 + item bonus + the class's baseMeleeToHit) plus the armor
 // pierce bonus, which applies outside Hellfire only.
 func meleePiercingToHit(hero *entities.Player, baseMeleeToHit int) int {
-	return int(hero.PlrLevel) + hero.Dexterity/2 + hero.IBonusToHit + baseMeleeToHit + hero.IEnAc
+	return int(hero.Level) + hero.Dexterity/2 + hero.IBonusToHit + baseMeleeToHit + hero.IEnAc
 }
 
 // calculateArmorPierce is CalculateArmorPierce for melee (player.h:655-676): the
