@@ -9,6 +9,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
 	"github.com/bmcszk/devilutionGo/internal/diablo/txtdata"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
+	"github.com/bmcszk/devilutionGo/internal/game/progression"
 )
 
 // The committed Experience.tsv ladder plugs straight into the award rules: a
@@ -17,10 +18,10 @@ import (
 func TestAddExperienceOnCommittedLadder(t *testing.T) {
 	// given
 	ladder := committedLadder(t)
-	p := experience.Progress{Level: 1}
+	p := progression.Progress{Level: 1}
 	// when
 	got := experience.AddExperience(p,
-		experience.Award{Experience: 2000, LevelDelta: 1, Alive: true}, ladder, enums.SimFlags{}, nil)
+		progression.Award{Experience: 2000, LevelDelta: 1, Alive: true}, ladder, enums.SimFlags{}, nil)
 	// then
 	if got.Level != 2 {
 		t.Fatalf("level = %d, want 2", got.Level)

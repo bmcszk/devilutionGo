@@ -1,7 +1,9 @@
 package monsters
 
 import (
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/progression"
 )
 
 // noManaEffect is ItemSpecialEffect::NoMana (tables/itemdat.h:411): a hero wearing
@@ -24,36 +26,27 @@ type ClassVitals struct {
 // NextPlrLevel ports NextPlrLevel (player.cpp:2363-2404): the character level, the
 // stat-point rule, the per-level life and mana gains with the pools refilled.
 //
+// The SEQUENCE is the generic flow (game/progression.LevelUp); this function is
+// Diablo's entry point to it, supplying CalcStatDiff's 5-point rule, the class
+// vitals and the no-mana item rule.
+//
 // CalcPlrInv (the derived-stat recalculation, run twice upstream) and the two
 // SfxIDs are recorded deferrals: for a hero with no equipment and no spent points
 // CalcPlrInv rewrites nothing NextPlrLevel touched, and the sounds are
 // presentation. Home: the inventory recalculation bean and the audio bus.
 func NextPlrLevel(player *entities.Player, vitals ClassVitals) {
-	player.Level++
-
-	if diff := statDiff(player, vitals); diff < 5 {
-		player.StatPts = diff
-	} else {
-		player.StatPts += 5
-	}
-
-	player.MaxHP += vitals.LvlLife
-	player.HitPoints = player.MaxHP
-	player.MaxHPBase += vitals.LvlLife
-	player.HPBase = player.MaxHPBase
-
-	player.MaxMana += vitals.LvlMana
-	player.MaxManaBase += vitals.LvlMana
-
-	if player.IFlags&noManaEffect == 0 {
-		player.Mana = player.MaxMana
-		player.ManaBase = player.MaxManaBase
-	}
+	progression.LevelUp(player, Policy(vitals))
 }
 
-// statDiff is CalcStatDiff (player.cpp:2352-2361): the sum over the four
-// attributes of the class maximum minus the hero's base value.
-func statDiff(player *entities.Player, vitals ClassVitals) int {
-	return (vitals.MaxStr - player.BaseStr) + (vitals.MaxMag - player.BaseMag) +
-		(vitals.MaxDex - player.BaseDex) + (vitals.MaxVit - player.BaseVit)
+// Policy builds the generic flow's progression policy from one class's vitals:
+// CalcStatDiff's stat-point rule and the no-mana item rule, both Diablo content.
+func Policy(vitals ClassVitals) progression.Policy {
+	return progression.Policy{
+		StatPoints: experience.StatPoints{},
+		Vitals: progression.Vitals{
+			LvlLife: vitals.LvlLife, LvlMana: vitals.LvlMana,
+			MaxStr: vitals.MaxStr, MaxMag: vitals.MaxMag, MaxDex: vitals.MaxDex, MaxVit: vitals.MaxVit,
+		},
+		KeepsMana: func(hero *entities.Player) bool { return hero.IFlags&noManaEffect != 0 },
+	}
 }

@@ -169,6 +169,11 @@ func placeMonster(monster *entities.Monster, t monsters.Type) {
 	}
 
 	monster.AI = payload.AI
+	// Diablo has no summon bit until the ability-flag packing lands, so the one
+	// summon the game creates (the Golem, and it is created from the Golem row
+	// alone) is recognised by its AI id. The generic flow reads the flag, never
+	// the AI ordinal (ADR-022, taxonomy row 26).
+	monster.Summoned = payload.AI == AIGolem
 	monster.Intelligence = uint8(t.Intelligence)
 	monster.Goal = uint8(entities.GoalNormal)
 	monster.GoalVar1, monster.GoalVar2, monster.GoalVar3 = 0, 0, 0

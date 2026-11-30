@@ -6,6 +6,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
 	"github.com/bmcszk/devilutionGo/internal/diablo/txtdata"
+	"github.com/bmcszk/devilutionGo/internal/game/progression"
 )
 
 // capThresholdDivisor and capLevelFactor are the two literal terms of the
@@ -84,8 +85,8 @@ func TestAddExperienceMultiplayerCapClampsHugeAward(t *testing.T) {
 			// given
 			ladder := committedLadder(t)
 			// when
-			got := experience.AddExperience(experience.Progress{Level: tt.level},
-				experience.Award{Experience: 1_000_000_000, Alive: true}, ladder,
+			got := experience.AddExperience(progression.Progress{Level: tt.level},
+				progression.Award{Experience: 1_000_000_000, Alive: true}, ladder,
 				enums.SimFlags{Multiplayer: true}, nil)
 			// then
 			if want := awardCap(ladder, tt.level); got.Experience != want {
@@ -103,8 +104,8 @@ func TestAddExperienceMultiplayerCapAppliesAfterScaling(t *testing.T) {
 	ladder := committedLadder(t)
 	ceiling := awardCap(ladder, 1)
 	// when the scaled value 1100 is over the level 1 cap of 100
-	got := experience.AddExperience(experience.Progress{Level: 1},
-		experience.Award{Experience: ceiling, LevelDelta: 1, Alive: true}, ladder,
+	got := experience.AddExperience(progression.Progress{Level: 1},
+		progression.Award{Experience: ceiling, LevelDelta: 1, Alive: true}, ladder,
 		enums.SimFlags{Multiplayer: true}, nil)
 	// then
 	if got.Experience != ceiling {
@@ -117,10 +118,10 @@ func TestAddExperienceMultiplayerCapAppliesAfterScaling(t *testing.T) {
 func TestAddExperienceSinglePlayerSkipsTheCap(t *testing.T) {
 	// given
 	ladder := committedLadder(t)
-	award := experience.Award{Experience: 1_000_000_000, Alive: true}
+	award := progression.Award{Experience: 1_000_000_000, Alive: true}
 	// when
-	single := experience.AddExperience(experience.Progress{Level: 1}, award, ladder, enums.SimFlags{}, nil)
-	multi := experience.AddExperience(experience.Progress{Level: 1}, award, ladder,
+	single := experience.AddExperience(progression.Progress{Level: 1}, award, ladder, enums.SimFlags{}, nil)
+	multi := experience.AddExperience(progression.Progress{Level: 1}, award, ladder,
 		enums.SimFlags{Multiplayer: true}, nil)
 	// then
 	if single.Level <= multi.Level {
@@ -140,8 +141,8 @@ func assertMultiplayerAward(
 ) {
 	t.Helper()
 
-	got := experience.AddExperience(experience.Progress{Level: level},
-		experience.Award{Experience: award, Alive: true}, ladder, enums.SimFlags{Multiplayer: true}, nil)
+	got := experience.AddExperience(progression.Progress{Level: level},
+		progression.Award{Experience: award, Alive: true}, ladder, enums.SimFlags{Multiplayer: true}, nil)
 	if got.Experience != want {
 		t.Fatalf("level %d award %d = %d, want %d", level, award, got.Experience, want)
 	}
