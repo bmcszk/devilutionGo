@@ -228,10 +228,6 @@ type Profile struct {
 	// Regen is the per-tick hit-point regeneration (monster.cpp:4278-4286). A
 	// nil policy regenerates nothing.
 	Regen func(m *entities.Monster)
-	// OnDeathArea runs when a monster dies on a tile: the death-flow area hook a
-	// behaviour uses to react to a pack mate's death (Diablo: M_FallenFear,
-	// monster.cpp:4459-4476). A nil hook reacts to nothing.
-	OnDeathArea func(w World, registry *Monsters, tile world.Tile)
 }
 
 // Strategy is one monster behaviour: the AiProc row (monster.cpp:3095-3160's

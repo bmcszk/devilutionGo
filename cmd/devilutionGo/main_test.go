@@ -23,6 +23,10 @@ const helperEnv = "APPFAT_HEADLESS_HELPER"
 // and seed must hash identically, run after run.
 const demoSeed uint32 = 1
 
+// demoTraceStream is the stream this test's replay handlers draw from. It is NOT the
+// AI's stream name (ai.StreamName): the kernel here registers no AI step.
+const demoTraceStream = "demo-trace"
+
 // demoHeaderSave is the save slot stamped into the synthetic demo file.
 const demoHeaderSave uint32 = 7
 
@@ -216,7 +220,9 @@ func replayDemoFile(t *testing.T, path string) (uint64, int) {
 		t.Fatalf("read demo file: %v", err)
 	}
 
-	k := kernel.New(kernel.DropUnnamed(), kernel.NewStreams(demoSeed, "ai", "items"))
+	// The stream name is this test's own: this kernel registers NO AI step, so nothing
+	// reads the "monsters" stream ai.Register would bind.
+	k := kernel.New(kernel.DropUnnamed(), kernel.NewStreams(demoSeed, demoTraceStream, "items"))
 	for _, kind := range []kernel.Kind{
 		kernel.KindMouseMotion,
 		kernel.KindMouseButton,
@@ -225,9 +231,11 @@ func replayDemoFile(t *testing.T, path string) (uint64, int) {
 		kernel.KindQuit,
 	} {
 		k.Register(kind, func(c kernel.Command, streams *kernel.Streams) []kernel.Event {
-			roll, _ := streams.Draw("ai")
+			roll, _ := streams.Draw(demoTraceStream)
 
-			return []kernel.Event{{Kind: kernel.KindPointerMoved, A: c.A, B: c.B, C: c.C, Stream: "ai", Roll: roll}}
+			return []kernel.Event{{
+				Kind: kernel.KindPointerMoved, A: c.A, B: c.B, C: c.C, Stream: demoTraceStream, Roll: roll,
+			}}
 		})
 	}
 

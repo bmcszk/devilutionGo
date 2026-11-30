@@ -7,6 +7,11 @@
 // the regeneration rule) and the World (the tile predicates, the region query and
 // the target list). internal/diablo/monsters/ai is the first such pack.
 //
+// The death-flow AREA effect is NOT a Profile field: the generic mechanism owns the
+// seam it runs through (monsters.Content.OnDeathArea, called after the kill count) and
+// the pack supplies the hook, because a Profile is read by the DRIVER while a death
+// area effect is read by the DAMAGE flow.
+//
 // The upstream shape this ports is ProcessMonsters (monster.cpp:4266-4349), and
 // its three load-bearing laws:
 //
@@ -42,4 +47,16 @@
 //   - A monster's slot is never reused (the registry stays append-only), so ids
 //     are stable for a session's life; upstream's ping-pong list is what makes
 //     reuse observable, and that lands with it.
+//   - `UpdateModeStance`'s Heal, Talk and Petrified arms end the turn without doing
+//     the per-tick work upstream's MonsterHeal/MonsterTalk/MonsterPetrified do
+//     (monster.cpp:1414-1433, :1563-1570). No L1 behaviour enters those modes — the
+//     proof is TestRangedStanceArmsAreUnreachableForTheLevelOneBehaviours — so the
+//     stubs are unreachable for this wave. Home: the town-NPC and spell slices, which
+//     are the only things that set those modes.
+//   - `UpdateEnemy`'s monster-branch filter is reduced to `Distance < 2` for a
+//     non-golem/non-berserk attacker (walk.go:targetAllowed). Upstream's clause at
+//     monster.cpp:726-734 ALSO skips regardless of distance, plus hasNoLife,
+//     GolemHoldingCell and the M_Talker candidates. Unreachable for this wave because
+//     the lane's target list is the hero alone; the general law is a named gap. Home:
+//     the monster-vs-monster slice (monsters that fight each other).
 package ai
