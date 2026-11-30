@@ -9,7 +9,7 @@ package world
 // and this layer consumes it without knowing where a level comes from.
 type LevelLayout struct {
 	// Piece is dPiece in its own [x][y] indexing (dun_tile_data.hpp:99),
-	// flattened x-major: index x*MAXDUNY+y.
+	// flattened x-major: index x*SizeY+y.
 	Piece []int
 	// SOL is one record byte per piece id — the TileProperties flags a piece
 	// carries, still in the SOL record's own bit layout

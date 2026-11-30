@@ -267,7 +267,7 @@ func (s *walkState) restored(event kernel.Event) {
 	s.dungeon = true
 	s.level = int(event.B)
 	s.levelType = int(event.C >> 16)
-	s.tile = world.Tile{X: int(event.C&0xFFFF) % world.MAXDUNX, Y: int(event.C&0xFFFF) / world.MAXDUNX}
+	s.tile = world.Tile{X: int(event.C&0xFFFF) % world.SizeX, Y: int(event.C&0xFFFF) / world.SizeX}
 
 	// The restored level is the same dungeon the save froze, so it holds no live
 	// monster: the kills the save outlived stay dead.
@@ -302,7 +302,7 @@ func (s *walkState) liveMonsters() int { return len(s.monsters) }
 func (s *walkState) kill(tile world.Tile) { delete(s.monsters, tile) }
 
 // tileKey folds a tile into one sortable word.
-func tileKey(t world.Tile) int { return t.Y*world.MAXDUNX + t.X }
+func tileKey(t world.Tile) int { return t.Y*world.SizeX + t.X }
 
 // CanonicalFields returns the player-visible state in a fixed order with
 // fixed-width encodings: no map iteration, no clock, no pointer reaches it.
@@ -670,7 +670,7 @@ func encodeLevelBlock(seed uint32, hero world.Tile) []byte {
 	header := persist.LevelHeader{ActiveItems: 1}
 	grids := persist.TileGrids{}
 
-	index := hero.Y*world.MAXDUNX + hero.X
+	index := hero.Y*world.SizeX + hero.X
 	grids.Lights[index] = 15
 	grids.Automap[hero.Y%persist.AutomapHeight*persist.AutomapWidth+hero.X%persist.AutomapWidth] = 1
 
@@ -774,7 +774,7 @@ func (l *levelImages) Item() world.Tile { return l.item }
 func floorItemTile(image *world.LevelLayout, entry world.Tile) world.Tile {
 	for _, delta := range [][2]int{{1, 0}, {0, 1}, {-1, 0}, {0, -1}} {
 		tile := world.Tile{X: entry.X + delta[0], Y: entry.Y + delta[1]}
-		if world.SOLTileProperties(image.SOL[image.Piece[tile.X*world.MAXDUNY+tile.Y]])&world.TileSolid == 0 {
+		if world.SOLTileProperties(image.SOL[image.Piece[tile.X*world.SizeY+tile.Y]])&world.TileSolid == 0 {
 			return tile
 		}
 	}
@@ -813,12 +813,12 @@ func killRing(image *world.LevelLayout, entry world.Tile) []world.Tile {
 // same classification the grid applies (world.SOLTileProperties over the piece's
 // SOL entry).
 func walkableTiles(image *world.LevelLayout) []world.Tile {
-	tiles := make([]world.Tile, 0, world.MAXDUNX*world.MAXDUNY)
+	tiles := make([]world.Tile, 0, world.SizeX*world.SizeY)
 
-	for y := range world.MAXDUNY {
-		for x := range world.MAXDUNX {
+	for y := range world.SizeY {
+		for x := range world.SizeX {
 			tile := world.Tile{X: x, Y: y}
-			if world.SOLTileProperties(image.SOL[image.Piece[x*world.MAXDUNY+y]])&world.TileSolid == 0 {
+			if world.SOLTileProperties(image.SOL[image.Piece[x*world.SizeY+y]])&world.TileSolid == 0 {
 				tiles = append(tiles, tile)
 			}
 		}
@@ -896,7 +896,7 @@ func (b *eventBus) apply(event kernel.Event) {
 	case kernel.KindMonsterPlaced:
 		// The placement event packs its tile as Y*MAXDUNX+X in C.
 		b.sim.walk.monsters[world.Tile{
-			X: int(event.C) % world.MAXDUNX, Y: int(event.C) / world.MAXDUNX,
+			X: int(event.C) % world.SizeX, Y: int(event.C) / world.SizeX,
 		}] = true
 	case kernel.KindMonsterDied:
 		b.sim.walk.kill(world.Tile{X: int(event.B), Y: int(event.C)})

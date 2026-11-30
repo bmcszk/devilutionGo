@@ -378,7 +378,7 @@ func PutMissile(w *HitWorld, m *Missile) {
 		return
 	}
 
-	flags := &w.Grid.DFlags[position.Y][position.X]
+	flags := &w.Grid.Flags[position.Y][position.X]
 	*flags |= world.FlagMissile
 	if m.Type == FireWall {
 		*flags |= world.FlagMissileFire

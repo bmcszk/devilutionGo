@@ -107,7 +107,7 @@ func TestAddRefusesPastMaxMonsters(t *testing.T) {
 	zero := func(int) int { return 0 }
 
 	for i := range entities.MaxMonsters {
-		if _, ok := reg.Add(0, tile(i%world.MAXDUNX, i/world.MAXDUNX), 0, zero); !ok {
+		if _, ok := reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero); !ok {
 			t.Fatalf("Add #%d refused before the budget", i)
 		}
 	}
@@ -179,7 +179,7 @@ func openState(t *testing.T) *world.State {
 	state := world.NewState()
 
 	layout := &world.LevelLayout{
-		Piece: make([]int, world.MAXDUNX*world.MAXDUNY),
+		Piece: make([]int, world.SizeX*world.SizeY),
 		SOL:   make([]byte, 1),
 	}
 

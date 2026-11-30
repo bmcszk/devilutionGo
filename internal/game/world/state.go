@@ -10,7 +10,8 @@ type State struct {
 	grid  *Grid
 	hero  Tile
 	level int
-	kind  int
+	// levelKind is the dungeon_type the loaded level reports (State.Level).
+	levelKind LevelKind
 	// loaded records that a dungeon level has been loaded, so the gate can
 	// tell the first descend from a reload of the same level.
 	loaded bool
@@ -41,7 +42,9 @@ func (s *State) Hero() Tile { return s.hero }
 
 // Level implements kernel.LevelView: the level number and dungeon_type the
 // session loaded, and ok=false in town and before the first descend.
-func (s *State) Level() (level, levelType int, ok bool) { return s.level, s.kind, s.loaded }
+func (s *State) Level() (level, levelType int, ok bool) {
+	return s.level, int(s.levelKind), s.loaded
+}
 
 // CreateFromPack raises the hero the pack describes onto tile — the state half
 // of CreatePlayer (player.cpp:2283-2330): the class, its starting stats and its
@@ -52,7 +55,7 @@ func (s *State) CreateFromPack(pack StartingPack, tile Tile) bool {
 		return false
 	}
 
-	s.hero = tile
+	s.setHero(tile)
 	s.pack = pack
 	s.packRaised = true
 
@@ -87,8 +90,8 @@ func (s *State) StepTo(tile Tile) bool {
 		return false
 	}
 
-	s.hero = tile
-	s.grid.DFlags[tile.Y][tile.X] |= FlagExplored
+	s.setHero(tile)
+	s.grid.Flags[tile.Y][tile.X] |= FlagExplored
 
 	return true
 }
@@ -133,7 +136,7 @@ func (s *State) sessionRecord() (SessionRecord, bool) {
 	}
 
 	return SessionRecord{
-		Level: s.level, LevelType: s.kind, Loaded: s.loaded, Hero: s.hero, Pack: s.pack,
+		Level: s.level, LevelType: int(s.levelKind), Loaded: s.loaded, Hero: s.hero, Pack: s.pack,
 	}, true
 }
 
@@ -144,7 +147,8 @@ func (s *State) sessionRecord() (SessionRecord, bool) {
 // level to load, so only the hero and the pack move; ok=false changes nothing.
 func (s *State) restoreSession(record SessionRecord, source LevelSource) (Place, bool) {
 	if !record.Loaded {
-		s.hero, s.pack, s.packRaised = record.Hero, record.Pack, true
+		s.setHero(record.Hero)
+		s.pack, s.packRaised = record.Pack, true
 
 		return Place{}, true
 	}
@@ -162,6 +166,21 @@ func (s *State) restoreSession(record SessionRecord, source LevelSource) (Place,
 	s.pack, s.packRaised = record.Pack, true
 
 	return place, true
+}
+
+// setHero moves the hero onto tile and mirrors the tile into the grid's
+// Occupancy.Player (dPlayer, gendung.h: the cell holds the player id + 1), so
+// the hero field and the grid can never disagree.
+func (s *State) setHero(tile Tile) {
+	if InDungeonBounds(s.hero.X, s.hero.Y) {
+		s.grid.Occupancy.Player[s.hero.Y][s.hero.X] = 0
+	}
+
+	s.hero = tile
+
+	if InDungeonBounds(tile.X, tile.Y) {
+		s.grid.Occupancy.Player[tile.Y][tile.X] = 1
+	}
 }
 
 func absInt(v int) int {

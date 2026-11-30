@@ -11,6 +11,11 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game"
 )
 
+// monsterCapacity is the monster array size the scripted env reports; the
+// production budget comes from the registry through DebugEnv.MonsterCapacity
+// (monster.h:38 MaxMonsters = 200 is Diablo content, not a generic constant).
+const monsterCapacity = 200
+
 // cheatResult is one Execute outcome: upstream's status message and error.
 type cheatResult struct {
 	msg string
@@ -129,7 +134,7 @@ func TestDebugRouter_SpawnMonster_Rejections(t *testing.T) {
 		},
 		{
 			name: "NoFreeSlots",
-			env:  debugEnv(func(e *game.DebugEnv) { e.ActiveMonsters = func() int { return game.MaxMonsters } }),
+			env:  debugEnv(func(e *game.DebugEnv) { e.ActiveMonsters = func() int { return e.MonsterCapacity() } }),
 			line: "spawn-monster zombie",
 			want: "Can't spawn any monsters", // monsters.cpp:151
 		},
@@ -161,7 +166,8 @@ func TestDebugRouter_SpawnMonster_ClampedByFreeSlots(t *testing.T) {
 	spawned := 0
 
 	env := debugEnv(func(e *game.DebugEnv) {
-		e.ActiveMonsters = func() int { return game.MaxMonsters - 1 }
+		e.MonsterCapacity = func() int { return monsterCapacity }
+		e.ActiveMonsters = func() int { return monsterCapacity - 1 }
 		e.SpawnMonster = func(game.DebugTile, int, int) { spawned++ }
 	})
 
@@ -177,6 +183,33 @@ func TestDebugRouter_SpawnMonster_ClampedByFreeSlots(t *testing.T) {
 	// monsters.cpp:165 reports the clamp through the message suffix.
 	if spawned != 1 {
 		t.Fatalf("spawned %d monsters, want 1 (one free slot)", spawned)
+	}
+
+	if result.msg != "Spawned 1 monsters. (Unable to spawn more)" {
+		t.Fatalf("message = %q, want the clamped message", result.msg)
+	}
+}
+
+func TestDebugRouter_SpawnMonster_CapacityComesFromTheRegistry(t *testing.T) {
+	// given a game whose registry budgets three monsters, two already alive
+	spawned := 0
+
+	env := debugEnv(func(e *game.DebugEnv) {
+		e.MonsterCapacity = func() int { return 3 }
+		e.ActiveMonsters = func() int { return 2 }
+		e.SpawnMonster = func(game.DebugTile, int, int) { spawned++ }
+	})
+
+	// when five monsters are requested
+	result := runCheat(env, "spawn-monster zombie 5")
+
+	// then the free count is the injected capacity's, not a baked constant
+	if result.err != nil {
+		t.Fatalf("Execute() error = %v, want nil", result.err)
+	}
+
+	if spawned != 1 {
+		t.Fatalf("spawned %d monsters, want 1 (capacity 3 - 2 alive)", spawned)
 	}
 
 	if result.msg != "Spawned 1 monsters. (Unable to spawn more)" {
@@ -419,18 +452,19 @@ func TestDebugRouter_JumpLevel_HellfireHasTwentyFourLevels(t *testing.T) {
 // (50, 50); each override mutates one hook.
 func debugEnv(overrides ...func(*game.DebugEnv)) game.DebugEnv {
 	env := game.DebugEnv{
-		LevelType:      func() game.LevelType { return 1 }, // any non-town leveltype
-		PlayerTile:     func() game.DebugTile { return game.DebugTile{X: 50, Y: 50} },
-		PlayerDir:      func() int { return 0 },
-		Occupied:       func(game.DebugTile) bool { return false },
-		Walkable:       func(game.DebugTile) bool { return true },
-		ActiveMonsters: func() int { return 0 },
-		MonsterTypeID:  func(string) int { return 7 },
-		SpawnMonster:   func(game.DebugTile, int, int) {},
-		SpawnItem:      func(string) (int, error) { return 7, nil },
-		CurrentLevel:   func() int { return 3 },
-		MaxLevel:       16,
-		JumpLevel:      func(int) error { return nil },
+		LevelType:       func() game.LevelType { return 1 }, // any non-town leveltype
+		PlayerTile:      func() game.DebugTile { return game.DebugTile{X: 50, Y: 50} },
+		PlayerDir:       func() int { return 0 },
+		Occupied:        func(game.DebugTile) bool { return false },
+		Walkable:        func(game.DebugTile) bool { return true },
+		ActiveMonsters:  func() int { return 0 },
+		MonsterCapacity: func() int { return monsterCapacity },
+		MonsterTypeID:   func(string) int { return 7 },
+		SpawnMonster:    func(game.DebugTile, int, int) {},
+		SpawnItem:       func(string) (int, error) { return 7, nil },
+		CurrentLevel:    func() int { return 3 },
+		MaxLevel:        16,
+		JumpLevel:       func(int) error { return nil },
 	}
 
 	for _, override := range overrides {

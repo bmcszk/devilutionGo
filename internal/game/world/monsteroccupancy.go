@@ -17,11 +17,11 @@ type MonsterView interface {
 // tile is outside the dungeon or already holds a monster, so a placement can
 // never overwrite another monster the way `dMonster[tile] = id` would.
 func (g *Grid) OccupyMonster(id int, tile Tile) bool {
-	if !InDungeonBounds(tile.X, tile.Y) || g.DMonster[tile.Y][tile.X] != 0 {
+	if !InDungeonBounds(tile.X, tile.Y) || g.Occupancy.Monster[tile.Y][tile.X] != 0 {
 		return false
 	}
 
-	g.DMonster[tile.Y][tile.X] = int32(id + 1)
+	g.Occupancy.Monster[tile.Y][tile.X] = int32(id + 1)
 
 	return true
 }
@@ -30,11 +30,11 @@ func (g *Grid) OccupyMonster(id int, tile Tile) bool {
 // the cell holds this monster's id + 1, so a release of an id that stands
 // elsewhere changes nothing. It reports whether a cell was cleared.
 func (g *Grid) ReleaseMonster(id int, tile Tile) bool {
-	if !InDungeonBounds(tile.X, tile.Y) || g.DMonster[tile.Y][tile.X] != int32(id+1) {
+	if !InDungeonBounds(tile.X, tile.Y) || g.Occupancy.Monster[tile.Y][tile.X] != int32(id+1) {
 		return false
 	}
 
-	g.DMonster[tile.Y][tile.X] = 0
+	g.Occupancy.Monster[tile.Y][tile.X] = 0
 
 	return true
 }
@@ -54,7 +54,7 @@ func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
 		return 0, false
 	}
 
-	cell := g.DMonster[tile.Y][tile.X]
+	cell := g.Occupancy.Monster[tile.Y][tile.X]
 	if cell <= 0 {
 		// 0 is empty; a negative cell is a monster in flight, which reports no
 		// standing occupant here (the moving flag lands with monster movement).
@@ -77,16 +77,17 @@ func (s *State) CanPlaceMonster(tile Tile) bool {
 		return false
 	}
 
-	if s.grid.DMonster[tile.Y][tile.X] != 0 {
+	if s.grid.Occupancy.Monster[tile.Y][tile.X] != 0 {
 		return false
 	}
 
-	// dPlayer holds the hero's tile in this slice (one hero, one tile).
-	if s.hero == tile {
+	// dPlayer holds the hero's tile (setHero mirrors it): monster.cpp:285
+	// refuses a tile a player stands on.
+	if s.grid.Occupancy.Player[tile.Y][tile.X] != 0 {
 		return false
 	}
 
-	flags := s.grid.DFlags[tile.Y][tile.X]
+	flags := s.grid.Flags[tile.Y][tile.X]
 	if flags&FlagVisible != 0 || flags&FlagPopulated != 0 {
 		return false
 	}

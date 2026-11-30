@@ -112,8 +112,8 @@ func parsePieces(t *testing.T, name string, records [][]string) []int {
 	}
 
 	fields := records[1]
-	if len(fields) != world.MAXDUNX*world.MAXDUNY {
-		t.Fatalf("%s: %d pieces, want %d", name, len(fields), world.MAXDUNX*world.MAXDUNY)
+	if len(fields) != world.SizeX*world.SizeY {
+		t.Fatalf("%s: %d pieces, want %d", name, len(fields), world.SizeX*world.SizeY)
 	}
 
 	pieces := make([]int, len(fields))
@@ -191,7 +191,7 @@ func readEntryTile(t *testing.T, level, seed uint32) world.Tile {
 
 // solidAt reports whether the image classifies a tile as solid.
 func solidAt(image *world.LevelLayout, tile world.Tile) bool {
-	index := tile.X*world.MAXDUNY + tile.Y
+	index := tile.X*world.SizeY + tile.Y
 	if index < 0 || index >= len(image.Piece) {
 		return true
 	}

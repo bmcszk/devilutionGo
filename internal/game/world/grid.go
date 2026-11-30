@@ -5,10 +5,13 @@ package world
 
 import "github.com/bmcszk/devilutionGo/internal/engine"
 
-// Grid dimensions (gendung.h MAXDUNX/MAXDUNY).
+// Grid dimensions (gendung.h MAXDUNX/MAXDUNY): Diablo's world is 112x112 tiles,
+// and the size is on the save-format critical path (persist indexes its
+// fixed-size grid blocks by it). The generic layer carries it as its tile size;
+// a second ARPG supplies its own.
 const (
-	MAXDUNX = 112
-	MAXDUNY = 112
+	SizeX = 112
+	SizeY = 112
 )
 
 const (
@@ -75,26 +78,40 @@ type WorldObject struct {
 // these are globals (gendung.h); here they are one struct so tests can
 // script them.
 type Grid struct {
-	// DFlags: the DungeonFlag lookup table (dFlags, gendung.h),
-	// indexed [y][x] like dPiece; PutMissile registers missiles here.
-	DFlags [MAXDUNY][MAXDUNX]DungeonFlag
-	// DPiece holds the SOL/micro piece index per tile. Upstream dPiece is
+	// Flags is dFlags (gendung.h), the DungeonFlag lookup table, indexed
+	// [y][x] like Piece; PutMissile registers missiles here.
+	Flags [SizeY][SizeX]DungeonFlag
+	// Piece holds the SOL/micro piece index per tile. Upstream dPiece is
 	// [MAXDUNX][MAXDUNY] indexed [x][y] (dun_tile_data.hpp:99; the same
 	// [x][y] layout as dMonster at :118). This Go array transposes it to
 	// [y][x] on purpose — do not transpose again when porting.
-	DPiece [MAXDUNY][MAXDUNX]int
-	// dObject: 0 = no object, else 1-based Objects index.
-	DObject [MAXDUNY][MAXDUNX]int
-	// DItem is dItem (items.cpp:100): 0 = no item, else 1-based item index.
-	DItem [MAXDUNY][MAXDUNX]int
-	// DMonster is dMonster (dun_tile_data.hpp:118): 0 = no monster, else
-	// monster id + 1 (monster.cpp:5045-5050). Upstream indexes it [x][y]; this
-	// Go array transposes it to [y][x] like DPiece — do not transpose again.
-	DMonster [MAXDUNY][MAXDUNX]int32
+	Piece [SizeY][SizeX]int
+	// Occupancy is the per-tile occupant map (dMonster/dPlayer/dItem/dObject).
+	Occupancy Occupancy
 	// SOLData: per-piece tile properties (LoadLevelSOLData fills it).
 	SOLData []TileProperties
-	// Objects: 0-based object storage; dObject stores index+1.
+	// Objects: 0-based object storage; Occupancy.Object stores index+1.
 	Objects []WorldObject
+}
+
+// Occupancy is the per-tile occupant map. Upstream keeps four globals — dMonster
+// (dun_tile_data.hpp:118), dPlayer (gendung.h), dItem (items.cpp:100) and dObject
+// (gendung.h) — all indexed [x][y]; this Go struct transposes them to [y][x] like
+// Piece, so do not transpose again when porting.
+type Occupancy struct {
+	// Monster is dMonster: 0 = no monster, else monster id + 1
+	// (monster.cpp:5045-5050). A negative cell marks a monster in flight; the
+	// sign encoding is Diablo's and stays verbatim because the save format
+	// carries these cells.
+	Monster [SizeY][SizeX]int32
+	// Player is dPlayer: 0 = no player, else player id + 1. The session keeps
+	// its single hero here through setHero, so the grid and the hero tile never
+	// disagree.
+	Player [SizeY][SizeX]int32
+	// Item is dItem: 0 = no item, else 1-based item index.
+	Item [SizeY][SizeX]int
+	// Object is dObject: 0 = no object, else 1-based Objects index.
+	Object [SizeY][SizeX]int
 }
 
 // SOLTileProperties maps one SOL record byte onto the grid's property word.
@@ -126,7 +143,7 @@ func NewGrid() *Grid {
 
 // InDungeonBounds mirrors InDungeonBounds (point.hpp).
 func InDungeonBounds(x, y int) bool {
-	return x >= 0 && x < MAXDUNX && y >= 0 && y < MAXDUNY
+	return x >= 0 && x < SizeX && y >= 0 && y < SizeY
 }
 
 // GetPathDirection delegates to the engine port (path.cpp:178-182).
@@ -161,7 +178,7 @@ func directionDelta(d int8) (deltaX, deltaY int) {
 
 // TileHasAny reports whether the tile's SOL entry has any of the flags.
 func (g *Grid) TileHasAny(x, y int, flags TileProperties) bool {
-	piece := g.DPiece[y][x]
+	piece := g.Piece[y][x]
 	if piece < 0 || piece >= len(g.SOLData) {
 		return false
 	}
@@ -217,7 +234,7 @@ func (g *Grid) IsTileWalkableIgnoreDoors(x, y int) bool {
 
 // FindObjectAtPosition resolves dObject's 1-based index.
 func (g *Grid) FindObjectAtPosition(x, y int) *WorldObject {
-	idx := g.DObject[y][x]
+	idx := g.Occupancy.Object[y][x]
 	if idx == 0 || idx > len(g.Objects) {
 		return nil
 	}
@@ -259,21 +276,19 @@ func (g *Grid) CanStep(sx, sy, dx, dy int) bool {
 // the town or of the previous level survives the swap. An image that does not
 // cover the dungeon leaves the grid untouched and reports false.
 func (g *Grid) loadImage(layout *LevelLayout) bool {
-	if len(layout.Piece) != MAXDUNY*MAXDUNX {
+	if len(layout.Piece) != SizeY*SizeX {
 		return false
 	}
 
-	g.DFlags = [MAXDUNY][MAXDUNX]DungeonFlag{}
-	g.DObject = [MAXDUNY][MAXDUNX]int{}
-	g.DItem = [MAXDUNY][MAXDUNX]int{}
-	g.DMonster = [MAXDUNY][MAXDUNX]int32{}
+	g.Flags = [SizeY][SizeX]DungeonFlag{}
+	g.Occupancy = Occupancy{}
 	g.Objects = nil
 	g.SOLData = layout.properties()
 
-	// The image is flattened x-major (Piece[x*MAXDUNY+y], the upstream
-	// dPiece[x][y] order); DPiece is [y][x], so the axes are swapped on write.
+	// The image is flattened x-major (Piece[x*SizeY+y], the upstream
+	// dPiece[x][y] order); Piece is [y][x], so the axes are swapped on write.
 	for i, piece := range layout.Piece {
-		g.DPiece[i%MAXDUNY][i/MAXDUNY] = piece
+		g.Piece[i%SizeY][i/SizeY] = piece
 	}
 
 	g.placeFloorItems(layout.Items)
@@ -290,6 +305,6 @@ func (g *Grid) placeFloorItems(items []FloorItem) {
 			continue
 		}
 
-		g.DItem[item.Tile.Y][item.Tile.X] = item.Index + 1
+		g.Occupancy.Item[item.Tile.Y][item.Tile.X] = item.Index + 1
 	}
 }

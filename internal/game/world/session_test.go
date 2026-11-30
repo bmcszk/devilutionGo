@@ -213,7 +213,7 @@ func TestLoot_TakesTheFloorItemAndAnnouncesIt(t *testing.T) {
 			events[0].A, events[0].B, events[0].C, itemIndex, tile.X, tile.Y)
 	}
 
-	if got := state.Grid().DItem[tile.Y][tile.X]; got != 0 {
+	if got := state.Grid().Occupancy.Item[tile.Y][tile.X]; got != 0 {
 		t.Fatalf("dItem at the looted tile = %d, want 0 (the item left the floor)", got)
 	}
 }
@@ -398,7 +398,7 @@ func TestLoadSlot_RestoresTheSavedSessionAndAnnouncesIt(t *testing.T) {
 		t.Fatalf("events = %v, want one %q", events, kernel.KindLoadedSlot)
 	}
 
-	wantTileWord := int32(cathType)<<16 | int32(hero.Y*world.MAXDUNX+hero.X)
+	wantTileWord := int32(cathType)<<16 | int32(hero.Y*world.SizeX+hero.X)
 	if events[0].A != slot || events[0].B != cathLevel || events[0].C != wantTileWord {
 		t.Fatalf("event payload = (%d,%d,%d), want (%d,%d,%d)",
 			events[0].A, events[0].B, events[0].C, slot, cathLevel, wantTileWord)
@@ -482,7 +482,7 @@ func assertRestoredSession(t *testing.T, fresh *world.State, hero world.Tile, la
 // openLayout is a level image whose whole 112x112 grid is walkable.
 func openLayout() *world.LevelLayout {
 	layout := &world.LevelLayout{
-		Piece: make([]int, world.MAXDUNX*world.MAXDUNY),
+		Piece: make([]int, world.SizeX*world.SizeY),
 		SOL:   make([]byte, 1),
 	}
 
@@ -492,7 +492,7 @@ func openLayout() *world.LevelLayout {
 // solidLayout is openLayout with one tile made solid.
 func solidLayout(tile world.Tile) *world.LevelLayout {
 	layout := openLayout()
-	layout.Piece[tile.X*world.MAXDUNY+tile.Y] = 1
+	layout.Piece[tile.X*world.SizeY+tile.Y] = 1
 	layout.SOL = []byte{0, 0x01}
 
 	return layout

@@ -338,7 +338,7 @@ func TestProcessFireballBurnout(t *testing.T) {
 		t.Fatalf("duration = %d delFlag = %v, want 1 false", m.Duration, m.DelFlag)
 	}
 
-	if w.Grid.DFlags[64][64]&world.FlagMissile == 0 {
+	if w.Grid.Flags[64][64]&world.FlagMissile == 0 {
 		t.Fatal("FlagMissile missing at (64, 64)")
 	}
 
@@ -578,7 +578,7 @@ func TestProcessHolyBoltTransition(t *testing.T) {
 		t.Fatalf("ChangeLight fired on the transition tick: %v", spies.changes)
 	}
 
-	if w.Grid.DFlags[63][65]&world.FlagMissile == 0 {
+	if w.Grid.Flags[63][65]&world.FlagMissile == 0 {
 		t.Fatal("FlagMissile missing at (65, 63)")
 	}
 }
@@ -734,7 +734,7 @@ func fireballRingAssertions(t *testing.T, spies *iiSpies, col *colSpies, w *miss
 		t.Fatalf("velocity = %v, want zero", m.Position.Velocity)
 	}
 
-	if w.Grid.DFlags[64][66]&world.FlagMissile == 0 {
+	if w.Grid.Flags[64][66]&world.FlagMissile == 0 {
 		t.Fatal("FlagMissile missing at the shifted tile (66, 64)")
 	}
 }
@@ -863,7 +863,7 @@ func newIISpies() *iiSpies {
 func makeSolid(w *missiles.HitWorld, x, y int) {
 	const scriptedPiece = 1378
 
-	w.Grid.DPiece[y][x] = scriptedPiece
+	w.Grid.Piece[y][x] = scriptedPiece
 	w.Grid.SOLData[scriptedPiece] = world.TileSolid
 }
 
@@ -919,7 +919,7 @@ func elemArrowFlightAssertions(t *testing.T, spies *iiSpies, col *colSpies, w *m
 
 	expectChangeLight(t, spies.changes, changeLightCall{lid: 4, x: 65, y: 63, radius: 5}, "lid 4 at (65, 63) radius 5")
 
-	if w.Grid.DFlags[63][65]&world.FlagMissile == 0 {
+	if w.Grid.Flags[63][65]&world.FlagMissile == 0 {
 		t.Fatal("FlagMissile missing at (65, 63)")
 	}
 

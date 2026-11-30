@@ -235,26 +235,27 @@ func addMonsters(request *SaveGameDataRequest, monsters []SessionMonster) {
 
 // fillSessionGrids copies the world grids into the request's fixed-size arrays:
 // the common section (dFlags, dItem, and the dPlayer cell the hero stands on) and
-// the dungeon tail (dMonster, dObject).
+// the dungeon tail (dMonster, dObject). The request's own DFlags/DItem/DPlayer
+// names are the save format's and stay; the world side is the generic grid.
 func fillSessionGrids(request *SaveGameDataRequest, grid *world.Grid, hero world.Tile) {
 	if grid == nil {
 		return
 	}
 
-	for y := range world.MAXDUNY {
-		for x := range world.MAXDUNX {
-			index := y*world.MAXDUNX + x
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			index := y*world.SizeX + x
 
-			request.DFlags[index] = uint8(grid.DFlags[y][x])
-			request.DItem[index] = uint8(grid.DItem[y][x])
-			request.Dungeon.MonsterGrid[index] = grid.DMonster[y][x]
-			request.Dungeon.ObjectGrid[index] = int8(grid.DObject[y][x])
+			request.DFlags[index] = uint8(grid.Flags[y][x])
+			request.DItem[index] = uint8(grid.Occupancy.Item[y][x])
+			request.Dungeon.MonsterGrid[index] = grid.Occupancy.Monster[y][x]
+			request.Dungeon.ObjectGrid[index] = int8(grid.Occupancy.Object[y][x])
 		}
 	}
 
 	if world.InDungeonBounds(hero.X, hero.Y) {
 		// dPlayer stores the player's id + 1 (player.cpp:1993-2000 occupyTile).
-		request.DPlayer[hero.Y*world.MAXDUNX+hero.X] = 1
+		request.DPlayer[hero.Y*world.SizeX+hero.X] = 1
 	}
 }
 

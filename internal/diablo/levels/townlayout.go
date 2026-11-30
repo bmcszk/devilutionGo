@@ -57,7 +57,7 @@ func (s *TownLayoutSource) LevelImage(level, levelType int) (*world.LevelLayout,
 
 	// Convert the internal PieceGrid [MAXDUNX][MAXDUNY]uint16 into the world
 	// LevelLayout's x-major flat slice (x*MAXDUNY+y).
-	pieces := make([]int, world.MAXDUNX*world.MAXDUNY)
+	pieces := make([]int, world.SizeX*world.SizeY)
 	for x := range MAXDUNX {
 		for y := range MAXDUNY {
 			pieces[x*MAXDUNY+y] = int(grid.Piece[x][y])

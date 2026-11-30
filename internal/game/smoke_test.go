@@ -95,7 +95,7 @@ func TestSmokeInjectedClickOnUnwalkableRefused(t *testing.T) {
 	target := world.Tile{X: start.X, Y: start.Y + 1}
 
 	grid := h.State().Grid()
-	grid.DPiece[target.Y][target.X] = 0
+	grid.Piece[target.Y][target.X] = 0
 	grid.SOLData[0] = world.TileSolid
 
 	// when

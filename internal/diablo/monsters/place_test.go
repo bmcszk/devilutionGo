@@ -79,7 +79,7 @@ func TestPlaceMonsterRefusedPastMaxMonsters(t *testing.T) {
 	zero := func(int) int { return 0 }
 
 	for i := range entities.MaxMonsters {
-		if _, ok := sim.reg.Add(0, tile(i%world.MAXDUNX, i/world.MAXDUNX), 0, zero); !ok {
+		if _, ok := sim.reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero); !ok {
 			t.Fatalf("Add #%d refused before the budget", i)
 		}
 	}
@@ -124,7 +124,7 @@ func assertPlacementEvent(t *testing.T, event kernel.Event, id int, placed world
 		t.Fatalf("event %d payload (id,type) = (%d,%d), want (%d,0)", id, event.A, event.B, id)
 	}
 
-	if got, want := event.C, int32(placed.Y*world.MAXDUNX+placed.X); got != want {
+	if got, want := event.C, int32(placed.Y*world.SizeX+placed.X); got != want {
 		t.Fatalf("event %d tile word = %d, want the packed %v (%d)", id, got, placed, want)
 	}
 }

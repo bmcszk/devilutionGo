@@ -115,8 +115,8 @@ func ComposeFramePNG(hero world.Tile, grid *world.Grid, target *world.Tile, kind
 // center the hero on the viewport, then clamp so the viewport never leaves the
 // world bounds (the hero at a world edge renders fully inside the frame).
 func CameraOffset(hero world.Tile) world.Tile {
-	maxOffX := world.MAXDUNX - smokeFrameTilesW
-	maxOffY := world.MAXDUNY - smokeFrameTilesH
+	maxOffX := world.SizeX - smokeFrameTilesW
+	maxOffY := world.SizeY - smokeFrameTilesH
 
 	offX := min(max(hero.X-smokeFrameTilesW/2, 0), maxOffX)
 	offY := min(max(hero.Y-smokeFrameTilesH/2, 0), maxOffY)

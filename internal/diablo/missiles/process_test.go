@@ -744,7 +744,7 @@ func putMissileCase(t *testing.T, tt putMissileRow) {
 		return // nothing may be written
 	}
 
-	got := w.Grid.DFlags[tt.tile.Y][tt.tile.X]
+	got := w.Grid.Flags[tt.tile.Y][tt.tile.X]
 	if got != tt.want.flags {
 		t.Fatalf("dFlags = %v, want %v", got, tt.want.flags)
 	}

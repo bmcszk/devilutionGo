@@ -454,7 +454,7 @@ func assertStoneCurseStore(t *testing.T, spy *stoneCurseSpy, want stoneCurseTick
 		t.Fatalf("corpses = %d, want %d", spy.corpses, want.corpses)
 	}
 
-	flagged := spy.grid.DFlags[stoneCurseAim.Y][stoneCurseAim.X]&world.FlagMissile != 0
+	flagged := spy.grid.Flags[stoneCurseAim.Y][stoneCurseAim.X]&world.FlagMissile != 0
 	if flagged != want.flagged { // cpp:3718-3719
 		t.Fatalf("missile tile flagged = %v, want %v", flagged, want.flagged)
 	}

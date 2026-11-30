@@ -71,7 +71,7 @@ func TestProcessMissiles_KeepsInsertionOrderOfSurvivors(t *testing.T) {
 func TestProcessMissiles_ClearsMissileTileFlagsBeforeThePass(t *testing.T) {
 	// given
 	w := newSilentWorld()
-	w.Grid.DFlags[70][66] = world.FlagMissile | world.FlagMissileFire | world.FlagMissileLight | world.FlagVisible
+	w.Grid.Flags[70][66] = world.FlagMissile | world.FlagMissileFire | world.FlagMissileLight | world.FlagVisible
 	c := missiles.NewMissileCollection()
 	c.AddMissile(driverMissile(1, 66, 70, 5))
 
@@ -80,7 +80,7 @@ func TestProcessMissiles_ClearsMissileTileFlagsBeforeThePass(t *testing.T) {
 
 	// then: the sweep cleared the three missile bits, and the row's own PutMissile
 	// re-raised FlagMissile (missiles.cpp:4222-4223, 412).
-	if got := w.Grid.DFlags[70][66]; got != world.FlagVisible|world.FlagMissile {
+	if got := w.Grid.Flags[70][66]; got != world.FlagVisible|world.FlagMissile {
 		t.Fatalf("tile flags = %b, want the visible bit plus FlagMissile re-raised by the pass", got)
 	}
 }

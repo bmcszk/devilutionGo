@@ -113,7 +113,7 @@ func assertAcidFields(t *testing.T, w *missiles.HitWorld, m *missiles.Missile, t
 		t.Fatalf("dam = %d, want %d", m.Dam, tt.wantDam)
 	}
 
-	flags := w.Grid.DFlags[m.Position.Tile.Y][m.Position.Tile.X]
+	flags := w.Grid.Flags[m.Position.Tile.Y][m.Position.Tile.X]
 	if flags&world.FlagMissile == 0 { // cpp:2351 PutMissile
 		t.Fatalf("missile flag not set at (%d, %d)", m.Position.Tile.X, m.Position.Tile.Y)
 	}

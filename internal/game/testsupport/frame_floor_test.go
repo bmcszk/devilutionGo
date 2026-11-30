@@ -29,7 +29,7 @@ func TestSmokeFrameReadableFloor(t *testing.T) {
 
 	state := world.NewState()
 	state.Grid().SOLData = append(state.Grid().SOLData, world.TileSolid)
-	state.Grid().DPiece[blocked.Y][blocked.X] = len(state.Grid().SOLData) - 1
+	state.Grid().Piece[blocked.Y][blocked.X] = len(state.Grid().SOLData) - 1
 
 	// when
 	path, err := testsupport.ComposeFramePNG(hero, state.Grid(), nil, testsupport.FrameBefore)

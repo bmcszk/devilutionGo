@@ -131,7 +131,7 @@ func apocalypseLineWorld(cfg apocalypseWorldConfig, spawns *apocalypseSpawns) *m
 	}
 	w.DMonster[12][13] = 1
 	if cfg.blockLine {
-		w.Grid.DPiece[12][11] = 1378
+		w.Grid.Piece[12][11] = 1378
 		w.Grid.SOLData[1378] = world.TileBlockMissile
 	}
 

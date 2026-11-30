@@ -107,7 +107,7 @@ func diabloApocalypseWorld(t *testing.T, spawns *chainSpawns, tc diabloApocalyps
 		ProcessCallbacks: cb,
 	}
 	if tc.blocked != (missiles.TilePosition{}) {
-		w.Grid.DPiece[tc.blocked.Y][tc.blocked.X] = 1378
+		w.Grid.Piece[tc.blocked.Y][tc.blocked.X] = 1378
 		w.Grid.SOLData[1378] = world.TileBlockMissile
 	}
 

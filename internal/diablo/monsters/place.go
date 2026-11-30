@@ -71,7 +71,7 @@ func placeMonsterHandler(reg *Registry, stream string) kernel.Handler {
 		// monster (ADR-018 law 4).
 		return []kernel.Event{{
 			Kind: kernel.KindMonsterPlaced,
-			A:    int32(id), B: c.A, C: int32(tile.Y*world.MAXDUNX + tile.X),
+			A:    int32(id), B: c.A, C: int32(tile.Y*world.SizeX + tile.X),
 			Stream: stream, Roll: uint32(dir),
 		}}
 	}

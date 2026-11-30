@@ -8,12 +8,12 @@ import "github.com/bmcszk/devilutionGo/internal/game/world"
 // (cpp:2657-2661), rolls GenerateRndSum(6, level) + level as the boom damage
 // (cpp:2663) and lives 255 ticks (cpp:2664).
 func AddApocalypse(w *HitWorld, m *Missile, _ *AddParameter) {
-	m.Var1 = 8                                             // cpp:2656
-	m.Var2 = maxInt(m.Position.Start.Y-8, 1)               // cpp:2657
-	m.Var3 = minInt(m.Position.Start.Y+8, world.MAXDUNY-1) // cpp:2658
-	m.Var4 = maxInt(m.Position.Start.X-8, 1)               // cpp:2659
-	m.Var5 = minInt(m.Position.Start.X+8, world.MAXDUNX-1) // cpp:2660
-	m.Var6 = m.Var4                                        // cpp:2661
+	m.Var1 = 8                                           // cpp:2656
+	m.Var2 = maxInt(m.Position.Start.Y-8, 1)             // cpp:2657
+	m.Var3 = minInt(m.Position.Start.Y+8, world.SizeY-1) // cpp:2658
+	m.Var4 = maxInt(m.Position.Start.X-8, 1)             // cpp:2659
+	m.Var5 = minInt(m.Position.Start.X+8, world.SizeX-1) // cpp:2660
+	m.Var6 = m.Var4                                      // cpp:2661
 
 	level := w.AddSource.playerStats(m.Source).Level
 	m.Dam = generateRndSum(w, 6, level) + level // cpp:2663

@@ -392,7 +392,7 @@ func TestM1ScriptedSessionStateHashFoldsTheLayout(t *testing.T) {
 
 	// when one piece of the loaded grid changes class
 	grid := run.sim.grid.Grid()
-	grid.SOLData[grid.DPiece[run.sim.levels.layout.Entry.Y][run.sim.levels.layout.Entry.X]] |= world.TileSolid
+	grid.SOLData[grid.Piece[run.sim.levels.layout.Entry.Y][run.sim.levels.layout.Entry.X]] |= world.TileSolid
 	after := testsupport.StateHash(walkAdapter{state: run.sim.walk})
 
 	// then the hash moved with it
@@ -438,8 +438,8 @@ func assertSlotEvent(t *testing.T, log []persist.TickRecord, kind kernel.Kind, l
 
 // countGridClasses counts the loaded grid's tiles by classification.
 func countGridClasses(grid *world.Grid) (solid, walkable int) {
-	for y := range world.MAXDUNY {
-		for x := range world.MAXDUNX {
+	for y := range world.SizeY {
+		for x := range world.SizeX {
 			if grid.IsTileSolid(x, y) {
 				solid++
 

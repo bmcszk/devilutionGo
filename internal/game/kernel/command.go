@@ -110,7 +110,7 @@ const (
 	KindLoot Kind = "Loot"
 	// KindDescended announces the level load: A the level number, B the
 	// dungeon_type that landed, C the tile the player arrived on, packed as
-	// Y*MAXDUNX+X (the packing the MonsterDied payload already uses).
+	// Y*SizeX+X (the packing the MonsterDied payload already uses).
 	KindDescended Kind = "Descended"
 	// KindLooted announces the pickup: A the Items index taken off the floor,
 	// B and C the tile it was lying on (CleanupItems, inv.cpp:1053-1057).
@@ -122,7 +122,7 @@ const (
 	KindPlaceMonster Kind = "PlaceMonster"
 	// KindMonsterPlaced announces the placed monster: A is the id the registry
 	// assigned, B the type index the command carried, C the tile packed as
-	// Y*MAXDUNX+X (the packing KindDescended already uses).
+	// Y*SizeX+X (the packing KindDescended already uses).
 	KindMonsterPlaced Kind = "MonsterPlaced"
 	// KindExperienceGained announces one experience award: A is the amount the
 	// award added, B the hero's new total (AddPlrMonstExper -> _addExperience,
@@ -162,13 +162,18 @@ const (
 	KindTickRateSet Kind = "TickRateSet"
 	// KindLoadedSlot announces the restored slot: A is the slot, B the level
 	// the session now holds, C the dungeon_type and the hero tile packed as
-	// levelType<<16 | Y*MAXDUNX+X (the tile packing Descended already uses).
+	// levelType<<16 | Y*SizeX+X (the tile packing Descended already uses).
 	KindLoadedSlot Kind = "LoadedSlot"
 )
 
 // Kind identifies a command or an event type by domain name. The literal
 // string is part of the trace hash contract, so renaming a kind changes hashes
 // (ADR-018 law 5: names live in one package).
+//
+// An event payload that carries a tile packs it as Y*SizeX+X (and a restored
+// slot as levelType<<16 | Y*SizeX+X). That packing is a kernel contract, not a
+// convenience: a second ARPG supplies its own world.SizeX/SizeY and reads the
+// same words back.
 type Kind string
 
 // Command is one intent applied to the simulation. The payload is integer-only

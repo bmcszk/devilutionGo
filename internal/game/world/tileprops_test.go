@@ -15,7 +15,7 @@ var walkableCases = []walkableCase{
 	{
 		name: "solid tile",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileSolid
 		},
 		wantWalkable:    false,
@@ -24,7 +24,7 @@ var walkableCases = []walkableCase{
 	{
 		name: "non-solid tile",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileNone
 		},
 		wantWalkable:    true,
@@ -33,9 +33,9 @@ var walkableCases = []walkableCase{
 	{
 		name: "tile occupied by a solid non-door object",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileNone
-			g.DObject[5][5] = 1
+			g.Occupancy.Object[5][5] = 1
 			g.Objects = append(g.Objects, world.WorldObject{SolidFlag: true})
 		},
 		wantWalkable:    false,
@@ -44,9 +44,9 @@ var walkableCases = []walkableCase{
 	{
 		name: "tile occupied by a solid door (OBJ_L1LDOOR)",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileNone
-			g.DObject[5][5] = 1
+			g.Occupancy.Object[5][5] = 1
 			g.Objects = append(g.Objects, world.WorldObject{SolidFlag: true, IsDoor: true})
 		},
 		wantWalkable:    false,
@@ -55,9 +55,9 @@ var walkableCases = []walkableCase{
 	{
 		name: "tile occupied by an open door",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileNone
-			g.DObject[5][5] = 1
+			g.Occupancy.Object[5][5] = 1
 			g.Objects = append(g.Objects, world.WorldObject{IsDoor: true})
 		},
 		wantWalkable:    true,
@@ -66,9 +66,9 @@ var walkableCases = []walkableCase{
 	{
 		name: "solid tile occupied by an open door",
 		setup: func(g *world.Grid) {
-			g.DPiece[5][5] = 0
+			g.Piece[5][5] = 0
 			g.SOLData[0] = world.TileSolid
-			g.DObject[5][5] = 1
+			g.Occupancy.Object[5][5] = 1
 			g.Objects = append(g.Objects, world.WorldObject{IsDoor: true})
 		},
 		wantWalkable:    false,
@@ -116,7 +116,7 @@ func TestSolid(t *testing.T) {
 		{
 			name: "solid in-bounds tile",
 			setup: func(g *world.Grid) {
-				g.DPiece[5][5] = 0
+				g.Piece[5][5] = 0
 				g.SOLData[0] = world.TileSolid
 			},
 			x: 5, y: 5,
@@ -126,7 +126,7 @@ func TestSolid(t *testing.T) {
 		{
 			name: "non-solid in-bounds tile",
 			setup: func(g *world.Grid) {
-				g.DPiece[6][6] = 1
+				g.Piece[6][6] = 1
 				g.SOLData[1] = world.TileNone
 			},
 			x: 6, y: 6,
@@ -214,7 +214,7 @@ func TestCanStepCardinalIgnoresSolids(t *testing.T) {
 	// given a 2x2 grid whose solid data and solid piece sit on the path
 	g := canStepGrid()
 	g.SOLData[1] = world.TileSolid
-	g.DPiece[1][0] = 1
+	g.Piece[1][0] = 1
 
 	// when every cardinal step is tested
 	allowed := make([]bool, len(steps))
@@ -277,7 +277,7 @@ func TestCanStepCornerCuts(t *testing.T) {
 
 		g.SOLData[1] = world.TileSolid
 		for _, p := range tc.solid {
-			g.DPiece[p.x][p.y] = 1
+			g.Piece[p.x][p.y] = 1
 		}
 
 		allowed[i] = make([]bool, len(tc.steps))
@@ -330,10 +330,10 @@ func assertWalkablePredicates(t *testing.T, name string, g *world.Grid, want wal
 // canStepGrid builds the 2x2 open-space fixture.
 func canStepGrid() *world.Grid {
 	g := world.NewGrid()
-	g.DPiece[0][0] = 0
-	g.DPiece[0][1] = 0
-	g.DPiece[1][0] = 0
-	g.DPiece[1][1] = 0
+	g.Piece[0][0] = 0
+	g.Piece[0][1] = 0
+	g.Piece[1][0] = 0
+	g.Piece[1][1] = 0
 	g.SOLData[0] = world.TileNone
 
 	return g
@@ -353,8 +353,8 @@ func assertBlockedSteps(t *testing.T, steps []step, allowed []bool) {
 
 func resetGrid() *world.Grid {
 	g := world.NewGrid()
-	g.DPiece[5][5] = 0
-	g.DPiece[6][6] = 0
+	g.Piece[5][5] = 0
+	g.Piece[6][6] = 0
 	g.SOLData[0] = world.TileNone
 	g.SOLData[1] = world.TileNone
 

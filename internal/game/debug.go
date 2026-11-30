@@ -6,9 +6,6 @@ import (
 	"strings"
 )
 
-// MaxMonsters is monster.h:39 MaxMonsters, the fixed monster array size.
-const MaxMonsters = 200
-
 // DebugMaxCrawlRadius ports MaxCrawlRadius (lighting.h:74), the search radius
 // the spawn cheats crawl from the player tile.
 const DebugMaxCrawlRadius = 18
@@ -38,6 +35,10 @@ type DebugEnv struct {
 	Walkable func(DebugTile) bool
 	// ActiveMonsters is ActiveMonsterCount (monsters.cpp:149).
 	ActiveMonsters func() int
+	// MonsterCapacity is MaxMonsters (monster.h:38), the monster array size the
+	// live registry budgets against. It is a hook, not a constant: the capacity
+	// is the game's content, and the registry that owns it answers.
+	MonsterCapacity func() int
 	// MonsterTypeID resolves a lower-case name substring to a monster type;
 	// -1 means not found (monsters.cpp:100-120).
 	MonsterTypeID func(name string) int

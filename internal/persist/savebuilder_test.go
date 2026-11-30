@@ -72,11 +72,11 @@ func TestSaveRequestFromSessionCopiesTheGrids(t *testing.T) {
 		got  int
 		want int
 	}{
-		{"dMonster at the monster tile", int(request.Dungeon.MonsterGrid[68*world.MAXDUNX+76]), 1},
-		{"dPlayer at the hero tile", int(request.DPlayer[68*world.MAXDUNX+75]), 1},
-		{"dItem at the item tile", int(request.DItem[70*world.MAXDUNX+75]), 1},
+		{"dMonster at the monster tile", int(request.Dungeon.MonsterGrid[68*world.SizeX+76]), 1},
+		{"dPlayer at the hero tile", int(request.DPlayer[68*world.SizeX+75]), 1},
+		{"dItem at the item tile", int(request.DItem[70*world.SizeX+75]), 1},
 		{
-			"dFlags at the explored tile", int(request.DFlags[68*world.MAXDUNX+75]),
+			"dFlags at the explored tile", int(request.DFlags[68*world.SizeX+75]),
 			int(world.FlagExplored | world.FlagLit),
 		},
 	}
@@ -154,8 +154,8 @@ func builderSession(t *testing.T) persist.SessionState {
 	t.Helper()
 
 	grid := world.NewGrid()
-	grid.DFlags[68][75] = world.FlagExplored | world.FlagLit
-	grid.DItem[70][75] = 1
+	grid.Flags[68][75] = world.FlagExplored | world.FlagLit
+	grid.Occupancy.Item[70][75] = 1
 	grid.OccupyMonster(0, world.Tile{X: 76, Y: 68})
 
 	monster := entities.Monster{

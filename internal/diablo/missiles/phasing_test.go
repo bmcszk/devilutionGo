@@ -98,7 +98,7 @@ func blockAimTile(w *missiles.HitWorld, tc phasingCase) {
 	}
 
 	w.Grid.Objects = append(w.Grid.Objects, world.WorldObject{SolidFlag: true})
-	w.Grid.DObject[12][10] = 1
+	w.Grid.Occupancy.Object[12][10] = 1
 }
 
 // phasingMissile is the missile one cast starts from.
