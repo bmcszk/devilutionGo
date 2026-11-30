@@ -215,10 +215,15 @@ func TestProcessMonstersIsDeterministic(t *testing.T) {
 	}
 }
 
-// TestRemovingTheMovementEventChangesTheHash is the mutation probe: dropping the
-// KindMonsterMoved emission must change the trace hash, otherwise the event is not
-// actually in the hash and the determinism proof is vacuous.
-func TestRemovingTheMovementEventChangesTheHash(t *testing.T) {
+// TestTheMovementEventIsInsideTheTraceHash is the hash-coverage guard: filtering the
+// KindMonsterMoved events out of a real trace must change the hash, otherwise the event
+// is not actually in the hash and the determinism proof is vacuous.
+//
+// It is NOT a mutation probe of the emitter — it inspects a trace the real code
+// produced. A true mutation probe deletes the emission and re-runs (that was the
+// throwaway recorded in the wave log); this one keeps the coverage claim honest at the
+// hash layer, and the name says which of the two it is.
+func TestTheMovementEventIsInsideTheTraceHash(t *testing.T) {
 	// given one sim and its full trace
 	first := newWalkSim(t)
 	full := first.run(120)

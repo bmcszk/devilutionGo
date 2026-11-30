@@ -37,6 +37,8 @@ type flatWorld struct {
 	heroSet  bool
 	damage   int
 	hits     int
+	// wallLine lists the (from, to) pairs the line query reports blocked.
+	wallLine [][4]int
 }
 
 // harness is one behaviour test's world.
@@ -60,8 +62,16 @@ func (w *flatWorld) MonsterStep(tile world.Tile) bool {
 // Solid implements ai.World.
 func (w *flatWorld) Solid(tile world.Tile) bool { return w.solid[tile] }
 
-// LineNotSolid implements ai.World: nothing blocks a line in these tests.
-func (*flatWorld) LineNotSolid(_, _ coreai.Point) bool { return true }
+// LineNotSolid implements ai.World: a line is clear unless the test scripts it.
+func (w *flatWorld) LineNotSolid(from, to coreai.Point) bool {
+	for _, blocked := range w.wallLine {
+		if blocked == [4]int{from.X, from.Y, to.X, to.Y} {
+			return false
+		}
+	}
+
+	return true
+}
 
 // Region implements ai.World.
 func (w *flatWorld) Region(tile coreai.Point) int8 {
@@ -99,18 +109,6 @@ func (w *flatWorld) DamageHero(damage int) {
 
 // CorpseAt implements ai.CorpseView.
 func (w *flatWorld) CorpseAt(tile world.Tile) bool { return w.corpses[tile] }
-
-// NearestCorpse implements ai.CorpseView: the nearest corpse inside the 7x7 window
-// the behaviour's test scripts.
-func (w *flatWorld) NearestCorpse(from coreai.Point) (coreai.Point, bool) {
-	for radius := 1; radius <= 7; radius++ {
-		if found, ok := w.corpseInRing(from, radius); ok {
-			return found, true
-		}
-	}
-
-	return coreai.Point{}, false
-}
 
 // CanPlaceMonster implements monsters.MonsterTiles.
 func (w *flatWorld) CanPlaceMonster(tile world.Tile) bool {
@@ -283,17 +281,4 @@ func placeRow(m *entities.Monster, t gamemonsters.Type) {
 	m.MinDamageSpecial = uint8(t.MinDamageSpecial)
 	m.MaxDamageSpecial = uint8(t.MaxDamageSpecial)
 	m.ArmorClass = uint8(t.Armour)
-}
-
-// corpseInRing is the first corpse on one Chebyshev ring around from.
-func (w *flatWorld) corpseInRing(from coreai.Point, radius int) (coreai.Point, bool) {
-	for x := from.X - radius; x <= from.X+radius; x++ {
-		for y := from.Y - radius; y <= from.Y+radius; y++ {
-			if w.corpses[world.Tile{X: x, Y: y}] {
-				return coreai.Point{X: x, Y: y}, true
-			}
-		}
-	}
-
-	return coreai.Point{}, false
 }

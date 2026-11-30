@@ -184,14 +184,14 @@ type World interface {
 }
 
 // CorpseView is the corpse surface a scavenging behaviour reads: whether a tile
-// holds a corpse, and where the nearest one is. A world that hosts no corpses
-// answers "none", which is what a barebones ARPG needs.
+// holds a corpse. It is ONE predicate on purpose — the search belongs to the
+// behaviour, not to the view: upstream's ScavengerFindCorpse decides which corpse to
+// walk to from a coin and a fixed scan order, so a "nearest corpse" query here would
+// answer a different question and spend no roll. A world that hosts no corpses answers
+// false for every tile, which is what a barebones ARPG needs.
 type CorpseView interface {
 	// CorpseAt reports whether a corpse lies on the tile.
 	CorpseAt(tile world.Tile) bool
-	// NearestCorpse finds the closest corpse a monster may eat, ok=false when
-	// there is none in reach.
-	NearestCorpse(from Point) (Point, bool)
 }
 
 // HeroTarget is the hero-side input the attack reads: the words a monster's damage

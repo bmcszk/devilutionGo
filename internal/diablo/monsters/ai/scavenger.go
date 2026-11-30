@@ -9,14 +9,24 @@ import (
 // scavengerHealTicks is the `goalVar3 = 10` healing budget (monster.cpp:2221).
 const scavengerHealTicks = 10
 
+// scavengerCorpseRadius is ScavengerFindCorpse's scan half-width: `first = -4`,
+// `last = 4` (monster.cpp:2187-2189), a 9x9 window.
+const scavengerCorpseRadius = 4
+
+// scanBounds is one direction's loop bounds: where the y/x walk starts, where it
+// stops and which way it steps.
+type scanBounds struct {
+	first, last, increment int
+}
+
 // ScavengerAi is ScavengerAi (monster.cpp:2210-2298): the corpse eater.
 //
 // Two goals own it: Healing (entered when a blow takes it below half its hit
 // points) and the eat loop that heals it one point per tick while it stands on a
 // corpse. Everything else delegates to SkeletonAi.
 //
-// The roll count is SkeletonAi's: the heal path draws nothing at all except the
-// RandomWalk pair when it has to walk to a corpse.
+// The roll count is ScavengerFindCorpse's ONE FlipCoin, spent the first tick the heal
+// run needs a corpse, plus SkeletonAi's own draws. Eating draws nothing.
 func ScavengerAi(s *ai.State, monster *entities.Monster) {
 	if monster.Mode != ai.ModeStand {
 		return
@@ -33,9 +43,46 @@ func ScavengerAi(s *ai.State, monster *entities.Monster) {
 	}
 }
 
+// ScavengerFindCorpse is ScavengerFindCorpse (monster.cpp:2185-2204): ONE FlipCoin
+// picks the scan direction, then the 9x9 window around the monster is walked in
+// ROW-MAJOR order (y outer, x inner) and the FIRST corpse on a clear line is the
+// answer.
+//
+// The scan order is the parity surface, not a detail: upstream returns the first
+// corpse of that order, so which corpse a Scavenger walks to is decided by one coin
+// and by the row-major walk. A "nearest corpse" helper answers differently the moment
+// two corpses are in reach, which is why this is a straight port and not a query over
+// the corpse store.
+//
+// DOCUMENTED UPSTREAM DEFECT, ported verbatim: the reverse branch sets
+// `first = 4, last = -4, increment = -1`, so `for (y = 4; y <= -4; y += -1)` is false
+// on entry and the tail coin finds no corpse AT ALL (monster.cpp:2187-2191). The loop
+// shape is kept exactly — reproducing "no corpse" is the parity target — and the coin
+// is still drawn, so the roll order downstream is unaffected. Whoever fixes it
+// upstream changes this function's answer, not just its loop bounds.
+func ScavengerFindCorpse(s *ai.State, monster *entities.Monster) (ai.Point, bool) {
+	scan := scavengerScanForward()
+	if ai.FlipCoin(s) {
+		scan = scavengerScanReverse()
+	}
+	origin := monster.Position.Tile
+
+	for y := scan.first; y <= scan.last; y += scan.increment {
+		for x := scan.first; x <= scan.last; x += scan.increment {
+			position := ai.Point{X: origin.X + x, Y: origin.Y + y}
+			if corpseOnClearLine(s, origin, position) {
+				return position, true
+			}
+		}
+	}
+
+	return ai.Point{}, false
+}
+
 // OnDeathArea is Diablo's death-flow area hook: M_FallenFear (monster.cpp:4459-4476).
-// It is wired into the mechanism's Profile.OnDeathArea, so the kernel calls it after
-// the kill count and a Fallen's death scatters its pack on the tick it happens.
+// The generic mechanism calls it through Content.OnDeathArea, AFTER the kill count, so
+// a Fallen's death scatters its pack on the tick it happens. The composition root
+// supplies it (DeathHook in this package closes over the world the area query needs).
 func OnDeathArea(w ai.World, registry *ai.Monsters, tile world.Tile) {
 	FallenFear(w, registry, tile)
 }
@@ -105,7 +152,7 @@ func eat(_ *ai.State, monster *entities.Monster) {
 // one-based, and the monster random-walks toward it.
 func walkToCorpse(s *ai.State, monster *entities.Monster) {
 	if monster.GoalVar1 == 0 {
-		corpse, ok := s.NearestCorpse(monster.Position.Tile)
+		corpse, ok := ScavengerFindCorpse(s, monster)
 		if !ok {
 			return
 		}
@@ -117,4 +164,33 @@ func walkToCorpse(s *ai.State, monster *entities.Monster) {
 	target := ai.Point{X: int(monster.GoalVar1) - 1, Y: int(monster.GoalVar2) - 1}
 	monster.Direction = uint8(ai.GetDirection(monster.Position.Tile, target))
 	ai.RandomWalk(s, monster, int8(monster.Direction))
+}
+
+// scavengerScanForward is ScavengerFindCorpse's non-reverse bounds
+// (monster.cpp:2187-2189): -4..4, stepping up. Every corpse the function can find is
+// found by this walk.
+func scavengerScanForward() scanBounds {
+	return scanBounds{first: -scavengerCorpseRadius, last: scavengerCorpseRadius, increment: 1}
+}
+
+// scavengerScanReverse is ScavengerFindCorpse's reverse bounds: 4..-4, stepping down.
+// The pair is upstream's DEAD branch — `for (y = 4; y <= -4; y += -1)` is false on
+// entry — so the reverse walk finds nothing. It is kept verbatim because reproducing
+// "no corpse" is the parity target (see ScavengerFindCorpse).
+func scavengerScanReverse() scanBounds {
+	return scanBounds{first: scavengerCorpseRadius, last: -scavengerCorpseRadius, increment: -1}
+}
+
+// corpseOnClearLine is ScavengerFindCorpse's per-tile test (monster.cpp:2192-2199): in
+// bounds, a corpse on the tile, and a clear line from the monster to it.
+func corpseOnClearLine(s *ai.State, origin, position ai.Point) bool {
+	if !world.InDungeonBounds(position.X, position.Y) {
+		return false
+	}
+
+	if !s.CorpseAt(ai.Tile(position)) {
+		return false
+	}
+
+	return s.World.LineNotSolid(origin, position)
 }

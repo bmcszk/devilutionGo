@@ -70,16 +70,6 @@ func (s *State) CorpseAt(tile world.Tile) bool {
 	return view.CorpseAt(tile)
 }
 
-// NearestCorpse finds the closest corpse a monster may eat.
-func (s *State) NearestCorpse(from Point) (Point, bool) {
-	view, ok := s.World.(CorpseView)
-	if !ok {
-		return Point{}, false
-	}
-
-	return view.NearestCorpse(from)
-}
-
 // Region is dTransVal at a tile.
 func (s *State) Region(tile Point) int8 {
 	if s.World == nil {

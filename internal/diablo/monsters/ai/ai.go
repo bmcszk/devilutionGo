@@ -13,9 +13,18 @@
 //
 //   - BatAi (the Fiend) is deferred: MT_FIEND's band is 2..3, so it is not an L1
 //     monster, and its ranged stance family lands with the ranged slice.
-//   - The Scavenger family's corpse lookup is a helper function (ScavengerFindCorpse)
-//     upstream that scans a 15x15 window; this port takes the corpse from the
-//     injected corpse view, because the corpses package owns that state.
+//   - The corpse STATE is the hosts': ScavengerFindCorpse is ported whole (its
+//     FlipCoin, its 9x9 row-major scan, its IsLineNotSolid gate,
+//     monster.cpp:2185-2204), but the corpse query comes from the injected
+//     ai.CorpseView — the entities.Corpses package owns dCorpse, and this package
+//     never reaches into it (ADR-008).
+//   - The single-player retarget upstream does inside M_StartHit(monster, player, dam)
+//     (enemy, enemyPosition, MFLAG_TARGETS_MONSTER clear, direction) is left to
+//     UpdateEnemy, which re-acquires the hero every visible tick. Identical while the
+//     game has one player; home: the multiplayer wave.
+//   - MT_BLINK's hard-hit Teleport (monster.cpp:3972-3974) is not ported: it needs
+//     GetTeleportTile's walkable-cell search, and MT_BLINK's band is 3..5, so no L1
+//     monster reaches it. Home: the abilities slice.
 //
 // Every constant below cites its upstream line at pin e1ad0c2b6.
 package ai

@@ -150,5 +150,107 @@ func TestScavengerHealsBelowHalfAndEatsACorpse(t *testing.T) {
 	}
 }
 
-// scavengerRow is the Scavenger's type row shape: the L1 row is level 2.
-func scavengerRow() gamemonstersRow { return rowWithLevel(ai.BehaviourScavenger, 2) }
+// TestScavengerFindsTheCorpseInTheCoinsOrder pins ScavengerFindCorpse
+// (monster.cpp:2185-2204): ONE FlipCoin picks the scan direction, and the 9x9 window
+// is walked ROW-MAJOR (y outer, x inner) from that end, returning the FIRST corpse on
+// a clear line.
+//
+// Two corpses sit in the window, one at (-1,-1) and one at (+2,+2). A coin that comes
+// up NON-zero (no reverse) scans from -4 upward and answers (-1,-1). A coin that comes
+// up ZERO (reverse) finds NOTHING, and that is upstream's own behaviour, not this
+// port's: the reverse branch sets `first = 4, last = -4, increment = -1`, so the loop
+// condition `y <= last` is false on entry and the body never runs
+// (monster.cpp:2187-2191). A "nearest corpse" helper would answer the same way under
+// both coins, which is why the coin and the scan order are pinned, not the distance.
+func TestScavengerFindsTheCorpseInTheCoinsOrder(t *testing.T) {
+	tests := []struct {
+		name  string
+		coin  int
+		want  coreai.Point
+		found bool
+	}{
+		{
+			name: "no reverse: the scan runs upward and answers the first corpse",
+			coin: 1, want: coreai.Point{X: 39, Y: 39}, found: true,
+		},
+		{
+			// upstream's dead reverse loop: y starts at 4 and the condition is y <= -4
+			name: "reverse: the scan runs nothing (upstream's dead reverse loop)",
+			coin: 0, want: coreai.Point{}, found: false,
+		},
+	}
+
+	// when each coin drives the scan over the same two corpses
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if test.found {
+				assertCorpseFound(t, test.coin, test.want)
+
+				return
+			}
+
+			assertNoCorpseFound(t, test.coin)
+		})
+	}
+
+	// then the table covers both directions the coin can pick
+	if len(tests) != 2 {
+		t.Fatalf("the table holds %d directions, want the two the coin selects", len(tests))
+	}
+}
+
+// TestScavengerHealRunSpendsTheCorpseCoin pins the roll count THROUGH ScavengerAi: a
+// Scavenger below half its pool, standing off a corpse, is answered by
+// ScavengerFindCorpse's ONE FlipCoin before anything else the tick does
+// (monster.cpp:2196 via :2255).
+//
+// The reverse coin is the discriminator. Its branch is upstream's dead loop, so it
+// finds NO corpse and the goal vars stay zero — no walk, no RandomWalk pair. The
+// previous port took a "nearest corpse" from the view and spent no coin at all, so it
+// found one under either coin and shifted every later draw of the tick.
+func TestScavengerHealRunSpendsTheCorpseCoin(t *testing.T) {
+	// given a wounded Scavenger standing on a clear tile with one corpse in reach
+	h := newHarness(t, []int{0, 1, 1, 1, 1, 1}, scavengerRow())
+	monster := h.spawn(world.Tile{X: 40, Y: 40})
+	monster.MaxHitPoints = 24 << 6
+	monster.HitPoints = 8 << 6
+	h.world.corpses[world.Tile{X: 38, Y: 38}] = true
+
+	// when the behaviour runs with the reverse coin
+	ai.ScavengerAi(h.state, monster)
+
+	// then the corpse coin was the FIRST draw, and upstream's dead reverse scan found
+	// no corpse, so nothing was remembered and nothing walked
+	if h.tape.draws() == 0 || h.tape.bounds[0] != 2 {
+		t.Fatalf("draws = %v, want the FlipCoin(2) first", h.tape.bounds)
+	}
+
+	if monster.GoalVar1 != 0 || monster.GoalVar2 != 0 {
+		t.Fatalf("goal vars = (%d,%d), want (0,0): the reverse scan finds no corpse",
+			monster.GoalVar1, monster.GoalVar2)
+	}
+}
+
+// TestScavengerWalksToTheCorpseItFound is the other half: a non-reverse coin finds the
+// corpse, stores it one-based and random-walks toward it (monster.cpp:2255-2263).
+func TestScavengerWalksToTheCorpseItFound(t *testing.T) {
+	// given the same wounded Scavenger, with a coin that does NOT reverse
+	h := newHarness(t, []int{1, 1, 1, 1}, scavengerRow())
+	monster := h.spawn(world.Tile{X: 40, Y: 40})
+	monster.MaxHitPoints = 24 << 6
+	monster.HitPoints = 8 << 6
+	h.world.corpses[world.Tile{X: 38, Y: 38}] = true
+
+	// when
+	ai.ScavengerAi(h.state, monster)
+
+	// then the corpse's tile is remembered one-based and the monster walked
+	if monster.GoalVar1 != int16(38+1) || monster.GoalVar2 != int8(38+1) {
+		t.Fatalf("goal vars = (%d,%d), want the corpse (38,38) stored one-based",
+			monster.GoalVar1, monster.GoalVar2)
+	}
+
+	if monster.Mode == coreai.ModeStand {
+		t.Fatal("the Scavenger did not walk toward the corpse")
+	}
+}

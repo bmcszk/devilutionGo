@@ -8,9 +8,10 @@ import (
 // SkeletonAi is SkeletonAi (monster.cpp:2128-2150): the soldier that closes in.
 //
 // It draws AI delay only inside the two delay branches, so its roll count is 0 or 1
-// plus the RandomWalk pair when it walks. The one deviation is the `var1 ==
-// Delay` shortcut, which upstream ORs into both decision tests (a monster that just
-// left the Delay stance acts immediately, once).
+// plus the RandomWalk pair when it walks. The `var1 == Delay` shortcut is upstream's
+// own: both decision tests OR it in (`|| static_cast<MonsterMode>(monster.var1) ==
+// MonsterMode::Delay`, monster.cpp:2135 and :2140), so a monster that just left the
+// Delay stance acts immediately, once, without spending the delay roll.
 //
 // The gate order is exact: mode, then alertness, then the direction from the
 // monster to its enemy's LAST SEEN position (not the enemy's own tile).

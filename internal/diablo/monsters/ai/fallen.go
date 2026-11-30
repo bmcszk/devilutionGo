@@ -60,7 +60,7 @@ func FallenAi(s *ai.State, monster *entities.Monster) {
 // the Retreat goal, runs `max(8 - level, 2)` ticks and turns away from the death
 // tile.
 //
-// It is the generic Profile.OnDeathArea hook's Diablo wiring: the kernel calls it
+// It is the generic Content.OnDeathArea hook's Diablo wiring: the mechanism calls it
 // after the kill count, so a Fallen's death scatters its pack the tick it happens.
 func FallenFear(w ai.World, registry *ai.Monsters, tile world.Tile) {
 	origin := ai.PointOf(tile)
