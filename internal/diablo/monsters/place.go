@@ -52,10 +52,11 @@ func (p placeWorld) CanPlaceMonster(x, y int) bool {
 }
 
 // TransAt is dTransVal, the transparency region the scatter stays inside
-// (monster.cpp:343). The world grid carries no dTransVal yet, so every tile
-// reports the same region and the check never refuses — a recorded deviation with
-// the level-generation wave.
-func (placeWorld) TransAt(int, int) int8 { return 0 }
+// (monster.cpp:343), read off the session grid's own region array
+// (world.Grid.RegionAt). A level loaded without transparency data leaves every
+// cell zero, so the whole level is one room and the check never refuses — which
+// is also upstream's answer for a level whose InitTrans has not run.
+func (p placeWorld) TransAt(x, y int) int8 { return p.tiles.RegionAt(world.Tile{X: x, Y: y}) }
 
 // PlacementStats is the stat block PlaceGroup reads for this type. The hit-point
 // block is the SMALLEST value InitMonster can leave (the minimum roll,

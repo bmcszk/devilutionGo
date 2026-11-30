@@ -64,14 +64,37 @@ func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
 	return int(cell) - 1, true
 }
 
+// RegionAt is dTransVal[x][y], the tile's transparency region id
+// (monster.cpp:700, :343: two tiles share a room when their ids agree).
+func (g *Grid) RegionAt(tile Tile) int8 {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return 0
+	}
+
+	return g.Trans[tile.Y][tile.X]
+}
+
+// SetRegion writes one tile's transparency region, the way the level
+// generator's InitTrans passes fill dTransVal.
+func (g *Grid) SetRegion(tile Tile, region int8) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return
+	}
+
+	g.Trans[tile.Y][tile.X] = region
+}
+
+// RegionAt is dTransVal[x][y] through the session grid, so the Diablo layer's
+// composition root needs no grid handle of its own.
+func (s *State) RegionAt(tile Tile) int8 { return s.grid.RegionAt(tile) }
+
 // CanPlaceMonster ports CanPlaceMonster (monster.cpp:282-290): the tile is
 // inside the dungeon, holds no monster, holds no player, is not visible, is not
 // a set piece and is not otherwise occupied (solid or object-bearing).
 //
-// Recorded deviation: upstream reads dTransVal for the region check that
-// PlaceGroup applies separately, and TileContainsSetPiece reads the Populated
-// flag, which this slice carries — dTransVal has no grid field yet, so the
-// region check is the pure function's own tile comparison only.
+// The dTransVal region check upstream applies on top of this belongs to
+// PlaceGroup's scatter (monster.cpp:343), which reads the grid's region through
+// RegionAt — the place verb itself has no region clause, exactly as upstream.
 func (s *State) CanPlaceMonster(tile Tile) bool {
 	if !InDungeonBounds(tile.X, tile.Y) {
 		return false

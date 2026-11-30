@@ -30,6 +30,13 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
+// AnimationStand is the index of a type's standing sequence inside Type.Animation.
+// Every content pack orders its six sequences with the standing one first
+// (Diablo: MonsterGraphic::Stand, monster.h:113), which is the sequence a
+// freshly placed monster plays (ChangeAnimationData(MonsterGraphic::Stand),
+// monster.cpp:203).
+const AnimationStand = 0
+
 // Type is one monster type's stat block: every field here is true of any ARPG's
 // monster types. Whatever only one game's monsters have (Diablo's AI ordinal and
 // its undead/demon/animal class) rides in Payload, which this package never
@@ -60,9 +67,52 @@ type Type struct {
 	Intelligence int
 	// Frames is the stand animation's frame count.
 	Frames int
+	// Animation is the row's six animation sequences' frame counts, their tick
+	// rates and the attack sequence's action frame (Diablo: the monstdat
+	// frames[6]/rate[6]/animFrameNum columns, indexed by MonsterGraphic —
+	// monster.h:113-120). A sequence with zero frames does not exist for the
+	// type, which is how a monster declares it cannot walk or attack.
+	Animation Animation
+	// SelectionRegion is the set of cursor regions a click may select the
+	// type through (Diablo: the monstdat selectionRegion column, a bit set of
+	// SelectionRegion, cursor_defs.hpp:14-19). Zero means the type is not
+	// click-selectable at all.
+	SelectionRegion uint8
+	// LevelBand is the dungeon-level range the type spawns on, inclusive
+	// (Diablo: the monstdat minDunLvl/maxDunLvl columns).
+	LevelBand LevelBand
+	// Availability is the type's spawn class (Diablo: the monstdat
+	// availability column; the ordinals are content's, and the content pack
+	// converts through its own spawn gate).
+	Availability uint8
 	// Payload is the content pack's own per-type data. This package passes it
 	// through by pointer identity and never inspects it.
 	Payload any
+}
+
+// Animation is one monster type's animation table: the frame counts and tick
+// rates of its six animation sequences, indexed by the content's MonsterGraphic
+// ordinal, plus the attack sequence's action frame.
+//
+// A sequence's frame count of zero means the type has no such animation, which is
+// how upstream's hasAnim answers (monster.h:176-179): the mode machine refuses a
+// mode whose sequence does not exist instead of playing an empty one.
+type Animation struct {
+	// Frames is frames[6] (monster.h:113-120 order: Stand, Walk, Attack,
+	// GotHit, Death, Special).
+	Frames [6]int8
+	// Rate is rate[6], the game ticks one frame of the matching sequence takes.
+	Rate [6]int8
+	// AttackFrame is animFrameNum, the frame of the Attack sequence on which the
+	// blow lands (monster.cpp:1293: currentFrame == animFrameNum - 1).
+	AttackFrame int8
+}
+
+// LevelBand is the inclusive dungeon-level range a type spawns on.
+type LevelBand struct {
+	// Min and Max bound the band: IsMonsterAvailable admits Min <= level <= Max
+	// (monster.cpp:3166).
+	Min, Max int
 }
 
 // TypeSource resolves a type index to its stat block. Row order is the content

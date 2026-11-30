@@ -60,7 +60,12 @@ func fallenOne() gamemonsters.Type {
 		Armour:       0,
 		Intelligence: 0,
 		Frames:       11,
-		Payload:      monsters.Payload{AI: monsters.AIFallen, Class: combat.Animal},
+		Animation: gamemonsters.Animation{
+			Frames: [6]int8{11, 11, 13, 11, 18, 13}, Rate: [6]int8{3, 1, 1, 1, 1, 1}, AttackFrame: 7,
+		},
+		SelectionRegion: 0b011,
+		LevelBand:       gamemonsters.LevelBand{Min: 1, Max: 2},
+		Payload:         monsters.Payload{AI: monsters.AIFallen, Class: combat.Animal},
 	}
 }
 

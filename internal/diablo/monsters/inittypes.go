@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
+	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monstdat"
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 )
@@ -15,6 +17,15 @@ import (
 // ordinals and the AiProc behavior registry, and this package aliases them so a
 // caller can name a behaviour without importing two tables that must agree
 // (goal4 audit L6 collapsed the duplicate).
+
+// monsterGraphicStand is MonsterGraphic::Stand (monster.h:113-120): the first
+// entry of every animation column, and the sequence a freshly placed monster
+// plays.
+const monsterGraphicStand = 0
+
+// animationSequenceCount is the length of the frames[6]/rate[6] columns
+// (MonsterGraphic's six members, monster.h:113-120).
+const animationSequenceCount = 6
 
 // AIInvalid is MonsterAIID::Invalid (monstdat.h:63).
 const AIInvalid int8 = int8(monstdat.AIInvalid)
@@ -31,6 +42,23 @@ const (
 	// AIFallen is MonsterAIID::Fallen (monstdat.h:31).
 	AIFallen = int8(monstdat.AIFallen)
 )
+
+// availabilityOrdinals maps the monstdat availability spelling onto its ordinal
+// (MonsterAvailability, tables/monstdat.h:92-96). The ordinals are the ones
+// monsterspawn publishes, so the two tables cannot drift.
+var availabilityOrdinals = map[string]uint8{
+	"Never":  uint8(monsterspawn.AvailabilityNever),
+	"Always": uint8(monsterspawn.AvailabilityAlways),
+	"Retail": uint8(monsterspawn.AvailabilityRetail),
+}
+
+// selectionRegionBits maps the monstdat selectionRegion spelling onto the enum's
+// bits (cursor_defs.hpp:14-19; ParseSelectionRegion, tables/monstdat.cpp:290-297).
+var selectionRegionBits = map[string]uint8{
+	"Bottom": uint8(enums.SelectionBottom),
+	"Middle": uint8(enums.SelectionMiddle),
+	"Top":    uint8(enums.SelectionTop),
+}
 
 // monsterClasses maps the monstdat `monsterClass` column onto combat's triad
 // (Source/tables/monstdat.h:66-70).
@@ -51,9 +79,10 @@ type TypeTable struct {
 // monstdatColumnIndexes is the set of header names LoadTypeTable reads, resolved
 // once per table.
 type monstdatColumnIndexes struct {
-	id, name, frames, level, hpMin, hpMax, ai, intelligence  int
-	minDamage, maxDamage, minDamageSpecial, maxDamageSpecial int
-	armorClass, monsterClass, exp                            int
+	id, name, frames, rate, level, hpMin, hpMax, ai, intelligence int
+	minDamage, maxDamage, minDamageSpecial, maxDamageSpecial      int
+	armorClass, monsterClass, exp                                 int
+	animFrameNum, selectionRegion, minDunLvl, maxDunLvl, avail    int
 }
 
 // monstdatNumbers is one row's numeric columns, parsed together.
@@ -62,6 +91,14 @@ type monstdatNumbers struct {
 	minDamage, maxDamage                   int
 	minDamageSpecial, maxDamageSpecial     int
 	armorClass                             int
+}
+
+// monstdatBand is the row's spawn gate: its level band and its spawn class, plus
+// the cursor regions it is selectable through.
+type monstdatBand struct {
+	band         monsters.LevelBand
+	availability uint8
+	region       uint8
 }
 
 // NewTypeTable builds a table over already-emitted types, in the caller's order.
@@ -130,6 +167,12 @@ func monstdatColumns(t *enginetxtdata.Table) (monstdatColumnIndexes, error) {
 		{"_monster_id", &columns.id},
 		{"name", &columns.name},
 		{"frames[6]", &columns.frames},
+		{"rate[6]", &columns.rate},
+		{"animFrameNum", &columns.animFrameNum},
+		{"selectionRegion", &columns.selectionRegion},
+		{"minDunLvl", &columns.minDunLvl},
+		{"maxDunLvl", &columns.maxDunLvl},
+		{"availability", &columns.avail},
 		{"level", &columns.level},
 		{"hitPointsMinimum", &columns.hpMin},
 		{"hitPointsMaximum", &columns.hpMax},
@@ -165,7 +208,12 @@ func parseMonstdatRow(row []string, columns monstdatColumnIndexes) (monsters.Typ
 		return monsters.Type{}, err
 	}
 
-	frames, err := parseMonstdatFrames(row[columns.frames], id)
+	animation, err := parseMonstdatAnimation(row, columns, id)
+	if err != nil {
+		return monsters.Type{}, err
+	}
+
+	band, err := parseMonstdatBand(row, columns, id)
 	if err != nil {
 		return monsters.Type{}, err
 	}
@@ -191,7 +239,11 @@ func parseMonstdatRow(row []string, columns monstdatColumnIndexes) (monsters.Typ
 		MaxDamageSpecial: numbers.maxDamageSpecial,
 		Armour:           numbers.armorClass,
 		Intelligence:     numbers.intelligence,
-		Frames:           frames,
+		Frames:           int(animation.Frames[monsterGraphicStand]),
+		Animation:        animation,
+		SelectionRegion:  band.region,
+		LevelBand:        band.band,
+		Availability:     band.availability,
 		Payload:          Payload{AI: ai, Class: class},
 	}, nil
 }
@@ -238,17 +290,115 @@ func parseMonstdatInt(row []string, index int, id, column string) (int, error) {
 	return value, nil
 }
 
-// parseMonstdatFrames reads the Stand frame count: the first entry of the
-// `frames[6]` comma list (MonsterGraphic::Stand, monster.h animation data).
-func parseMonstdatFrames(value, id string) (int, error) {
-	frames := strings.Split(value, ",")
+// parseMonstdatAnimation reads the row's six-sequence animation table: the
+// frames[6] and rate[6] lists plus animFrameNum, the Attack sequence's action
+// frame (monster.cpp:1293 compares currentFrame against animFrameNum - 1).
+func parseMonstdatAnimation(row []string, columns monstdatColumnIndexes,
+	id string,
+) (monsters.Animation, error) {
+	var animation monsters.Animation
 
-	frame, err := strconv.Atoi(strings.TrimSpace(frames[0]))
+	frames, err := parseIntList(row[columns.frames], animationSequenceCount)
 	if err != nil {
-		return 0, fmt.Errorf("monsters: monstdat row %s frames[0] %q: %w", id, frames[0], err)
+		return animation, fmt.Errorf("monsters: monstdat row %s frames[6] %q: %w", id, row[columns.frames], err)
 	}
 
-	return frame, nil
+	rates, err := parseIntList(row[columns.rate], animationSequenceCount)
+	if err != nil {
+		return animation, fmt.Errorf("monsters: monstdat row %s rate[6] %q: %w", id, row[columns.rate], err)
+	}
+
+	attackFrame, err := parseMonstdatInt(row, columns.animFrameNum, id, "animFrameNum")
+	if err != nil {
+		return animation, err
+	}
+
+	for i := range animationSequenceCount {
+		animation.Frames[i] = int8(frames[i])
+		animation.Rate[i] = int8(rates[i])
+	}
+
+	animation.AttackFrame = int8(attackFrame)
+
+	return animation, nil
+}
+
+// parseIntList parses one comma-separated integer column of exactly width
+// entries.
+func parseIntList(value string, width int) ([]int, error) {
+	parts := strings.Split(value, ",")
+	if len(parts) != width {
+		return nil, fmt.Errorf("%d entries, want %d", len(parts), width)
+	}
+
+	out := make([]int, width)
+
+	for i, part := range parts {
+		parsed, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil {
+			return nil, fmt.Errorf("entry %d %q: %w", i, part, err)
+		}
+
+		out[i] = parsed
+	}
+
+	return out, nil
+}
+
+// parseMonstdatBand reads the spawn gate and the selection region: minDunLvl,
+// maxDunLvl, availability (IsMonsterAvailable, monster.cpp:3158-3167) and
+// selectionRegion (the monstdat column cursor.cpp:86 reads).
+func parseMonstdatBand(row []string, columns monstdatColumnIndexes, id string) (monstdatBand, error) {
+	var band monstdatBand
+
+	minLevel, err := parseMonstdatInt(row, columns.minDunLvl, id, "minDunLvl")
+	if err != nil {
+		return band, err
+	}
+
+	maxLevel, err := parseMonstdatInt(row, columns.maxDunLvl, id, "maxDunLvl")
+	if err != nil {
+		return band, err
+	}
+
+	availability, ok := availabilityOrdinals[row[columns.avail]]
+	if !ok {
+		return band, fmt.Errorf("monsters: monstdat row %s: unknown availability %q",
+			id, row[columns.avail])
+	}
+
+	region, err := parseSelectionRegion(row[columns.selectionRegion], id)
+	if err != nil {
+		return band, err
+	}
+
+	band.band = monsters.LevelBand{Min: minLevel, Max: maxLevel}
+	band.availability = availability
+	band.region = region
+
+	return band, nil
+}
+
+// parseSelectionRegion reads the selectionRegion list into the enum's bit set:
+// the column holds a comma list of Bottom/Middle/Top parts (ParseSelectionRegion,
+// tables/monstdat.cpp:290-297), any subset of which may be present.
+func parseSelectionRegion(value, id string) (uint8, error) {
+	var region uint8
+
+	if strings.TrimSpace(value) == "" {
+		return region, nil
+	}
+
+	for _, part := range strings.Split(value, ",") {
+		bits, ok := selectionRegionBits[strings.TrimSpace(part)]
+		if !ok {
+			return region, fmt.Errorf("monsters: monstdat row %s: unknown selectionRegion %q", id, part)
+		}
+
+		region |= bits
+	}
+
+	return region, nil
 }
 
 // aiOrdinal maps the monstdat `ai` column spelling onto MonsterAIID through the

@@ -161,6 +161,10 @@ type MonsterData struct {
 	Treasure     uint16
 	DropsSpecial bool
 	raw          []string
+	// header is the parsed table's header row, shared by every row of that
+	// table so a field can be read BY NAME (the layout is the corpus's, not
+	// this package's — a column reorder must not move a stat).
+	header []string
 }
 
 func init() {
@@ -173,6 +177,18 @@ func init() {
 		AiProcByName[e.name] = e.fn
 		aiNames[i] = e.name
 	}
+}
+
+// Field returns the row's value for the named column, ok=false when the table
+// has no such column. Reading by name is the corpus rule (AGENTS.md §7): the
+// committed TSV's column order is the data's, never a caller's contract.
+func (m MonsterData) Field(name string) (string, bool) {
+	index, ok := m.column(name)
+	if !ok {
+		return "", false
+	}
+
+	return m.raw[index], true
 }
 
 // AIName resolves an AIID to the monstdat.tsv `ai` column spelling.
@@ -224,6 +240,7 @@ func ParseMonstdat(data []byte) ([]MonsterData, error) {
 			AI:       r[17],
 			Treasure: treasure,
 			raw:      r,
+			header:   tbl.Header,
 		}
 		m.DropsSpecial = m.Treasure&T_UNIQ != 0 && m.Treasure&T_NODROP == 0
 		out = append(out, m)
@@ -307,3 +324,14 @@ func horkDemonAI()       {}
 func psychorbAI()        {}
 func necromorbAI()       {}
 func boneDemonAI()       {}
+
+// column resolves one header name to its index in this row.
+func (m MonsterData) column(name string) (int, bool) {
+	for i, candidate := range m.header {
+		if candidate == name && i < len(m.raw) {
+			return i, true
+		}
+	}
+
+	return 0, false
+}
