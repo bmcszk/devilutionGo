@@ -126,7 +126,13 @@ func MonsterDelay(s *State, monster *entities.Monster, _ uint32) (bool, []kernel
 		return false, nil
 	}
 
+	// M_StartStand re-binds the animation, which resets currentFrame to 0, so
+	// upstream saves the frame across it and writes it back: `oFrame =
+	// animInfo.currentFrame; M_StartStand; animInfo.currentFrame = oFrame`
+	// (monster.cpp:1555-1557). Without the restore the stand sequence restarts.
+	frame := monster.AnimInfo.CurrentFrame
 	MStartStand(s, monster, int8(monster.Direction))
+	monster.AnimInfo.CurrentFrame = frame
 
 	return true, nil
 }

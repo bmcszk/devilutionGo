@@ -3,6 +3,7 @@ package ai_test
 import (
 	"testing"
 
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
@@ -98,6 +99,75 @@ func TestRangedStanceArmsAreUnreachableForTheLevelOneBehaviours(t *testing.T) {
 		if allowed[mode] {
 			t.Fatalf("mode %d is listed reachable and unreachable", mode)
 		}
+	}
+}
+
+// TestDelayCountdownCountsDownAcrossTicks pins the triage's named B5 law: the Delay
+// stance counts down one step per tick (2 -> 1 -> 0), the countdown's zero round
+// stands the monster up, and while the wait lasts the arm reports "no mode holds" so
+// the driver does NOT re-enter its loop (monster.cpp:1554-1561).
+func TestDelayCountdownCountsDownAcrossTicks(t *testing.T) {
+	// given a monster in the Delay stance with two wait ticks left
+	h := newHarness(t)
+	monster := h.spawn(world.Tile{X: 40, Y: 40})
+	monster.Mode = ai.ModeDelay
+	monster.Var2 = 2
+
+	strategies := map[string]ai.Strategy{"Test": func(*ai.State, *entities.Monster) {}}
+
+	// when two ticks pass
+	state := h.kernelState()
+	events := make([]kernel.Event, 0, 2)
+
+	for tick := range uint32(2) {
+		events = append(events, ai.ProcessMonsters(state, strategies, tick)...)
+	}
+
+	// then the countdown reached zero and the monster still waits
+	if monster.Var2 != 0 || monster.Mode != ai.ModeDelay {
+		t.Fatalf("mode = %d, var2 = %d after two ticks, want the Delay stance at var2 0",
+			monster.Mode, monster.Var2)
+	}
+
+	// and a third tick stands it up
+	events = append(events, ai.ProcessMonsters(state, strategies, 2)...)
+
+	if monster.Mode != ai.ModeStand {
+		t.Fatalf("mode = %d after the countdown, want Stand", monster.Mode)
+	}
+
+	if len(eventsOfKind(events, kernel.KindMonsterModeChanged)) == 0 {
+		t.Fatalf("events = %v, want the stance transition", events)
+	}
+}
+
+// TestMonsterDelayKeepsTheStandFrame pins the frame restore: upstream saves
+// currentFrame across M_StartStand and writes it back, because M_StartStand re-binds
+// the animation and resets the frame to 0 — so without the restore a waited monster
+// visibly restarts its stand sequence (`oFrame = animInfo.currentFrame; M_StartStand;
+// animInfo.currentFrame = oFrame`, monster.cpp:1555-1557).
+func TestMonsterDelayKeepsTheStandFrame(t *testing.T) {
+	// given a waiting monster whose stand sequence reached frame 3
+	h := newHarness(t)
+	monster := h.spawn(world.Tile{X: 40, Y: 40})
+	monster.Mode = ai.ModeDelay
+	monster.Var2 = 0
+
+	const standFrame = 3
+
+	monster.AnimInfo.CurrentFrame = standFrame
+
+	// when the countdown's last round runs
+	holds, _ := ai.UpdateModeStance(h.kernelState(), monster, 4)
+
+	// then the monster stands with the frame it had reached
+	if !holds || monster.Mode != ai.ModeStand {
+		t.Fatalf("holds = %v, mode = %d, want the monster standing up", holds, monster.Mode)
+	}
+
+	if monster.AnimInfo.CurrentFrame != standFrame {
+		t.Fatalf("currentFrame = %d, want the restored %d (M_StartStand resets it to 0)",
+			monster.AnimInfo.CurrentFrame, standFrame)
 	}
 }
 
