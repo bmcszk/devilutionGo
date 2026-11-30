@@ -24,6 +24,15 @@ type TileAt func(x, y uint16) world.Tile
 // gets the old single-tile behaviour and its recorded deviation.
 type ResolvedAt func(x, y uint16) CursorState
 
+// VerbRow turns a resolved cursor into the command the click means. It is the DIABLO
+// layer's LeftMouseCmd row (inputbridge.MousePathCommandForCursor) injected here, so
+// this package owns no verb decision at all: upstream's row lives in exactly one
+// place, and the tape path and the live click path cannot disagree about it (the
+// layer law — game must not import diablo).
+//
+// nil means "no resolver path": the router then uses the single-tile mapping.
+type VerbRow func(state CursorState) (kernel.Command, bool)
+
 // CursorState is the resolved pointer state the click router reads. It mirrors
 // cursor.Cursor without importing the package, so this layer stays free of the
 // resolution mechanism.
@@ -45,6 +54,7 @@ type ClickRouter struct {
 	view     world.View
 	tileAt   TileAt
 	resolved ResolvedAt
+	verbRow  VerbRow
 }
 
 // NewClickRouter binds the mapping to the state view it targets and to the
@@ -53,11 +63,15 @@ func NewClickRouter(view world.View, tileAt TileAt) *ClickRouter {
 	return &ClickRouter{view: view, tileAt: tileAt}
 }
 
-// WithResolver binds the tape-true cursor resolver: when one is wired the router
-// uses it INSTEAD of the single-tile mapping, which is what makes a click select the
-// monster upstream's seven-offset probe would select.
-func (r *ClickRouter) WithResolver(resolved ResolvedAt) *ClickRouter {
+// WithResolver binds the tape-true cursor resolver AND the verb row that turns its
+// answer into a command: together they REPLACE the single-tile mapping, which is what
+// makes a click select the monster upstream's seven-offset probe selects and raise
+// the command upstream's LeftMouseCmd raises. Passing a nil row leaves the resolver
+// wired with no verb row, which raises nothing — the honest answer for a host that
+// has no bridge.
+func (r *ClickRouter) WithResolver(resolved ResolvedAt, row VerbRow) *ClickRouter {
 	r.resolved = resolved
+	r.verbRow = row
 
 	return r
 }
@@ -66,10 +80,9 @@ func (r *ClickRouter) WithResolver(resolved ResolvedAt) *ClickRouter {
 // left button press raise no gameplay command; the raw input path already
 // carries those (DemoReplay).
 //
-// With a resolver wired the command is the resolved cursor's: a selected monster is
-// an id attack (KindMouseAttack, C the id — the verb the bridge's own recorder
-// emits), anything else walks to cursPosition. A held button keeps its target, so
-// the record raises nothing at all.
+// With a resolver wired the command is the one the injected VERB ROW builds from the
+// resolved cursor — the bridge's own LeftMouseCmd row, not a second copy of it. A
+// held button keeps its target, so the record raises nothing at all.
 func (r *ClickRouter) Command(rec demo.Record) (kernel.Command, bool) {
 	click, ok := rec.(demo.MouseButtonRecord)
 	if !ok || !click.Down || click.Button != leftButton {
@@ -85,21 +98,27 @@ func (r *ClickRouter) Command(rec demo.Record) (kernel.Command, bool) {
 	return kernel.Command{Kind: r.clickKind(tile), A: int32(tile.X), B: int32(tile.Y)}, true
 }
 
-// resolvedCommand turns a resolved cursor into the command its verb row means.
-func (*ClickRouter) resolvedCommand(cursor CursorState) (kernel.Command, bool) {
-	if cursor.Held {
+// Cursor resolves one record and reports the cursor state, so a caller that wants the
+// resolution WITHOUT a command (the sticky pcurstemp pass, the presentation cursor)
+// reads the same answer the command path does. ok=false for a record that is not a
+// left press.
+func (r *ClickRouter) Cursor(rec demo.Record) (CursorState, bool) {
+	click, ok := rec.(demo.MouseButtonRecord)
+	if !ok || !click.Down || click.Button != leftButton || r.resolved == nil {
+		return CursorState{}, false
+	}
+
+	return r.resolved(click.X, click.Y), true
+}
+
+// resolvedCommand runs the injected verb row over the resolved cursor (CheckMouseHold
+// first: a held button raises no new command).
+func (r *ClickRouter) resolvedCommand(cursor CursorState) (kernel.Command, bool) {
+	if cursor.Held || r.verbRow == nil {
 		return kernel.Command{}, false
 	}
 
-	if cursor.Monster >= 0 {
-		return kernel.Command{
-			Kind: kernel.KindMouseAttack, A: 0, B: 0, C: int32(cursor.Monster),
-		}, true
-	}
-
-	return kernel.Command{
-		Kind: kernel.KindMouseWalk, A: int32(cursor.Tile.X), B: int32(cursor.Tile.Y),
-	}, true
+	return r.verbRow(cursor)
 }
 
 // clickKind is the verb the click means: an attack when a live target stands on

@@ -27,6 +27,10 @@ type DemoReplay struct {
 	pending []kernel.Command
 	tick    uint32
 	stats   DemoReplayStats
+	// router is the tape-true click resolution: when one is wired, a recorded left
+	// press ALSO submits the gameplay command the cursor probe + verb row mean, so
+	// the demo path replays the original's clicks instead of only its raw buttons.
+	router *ClickRouter
 }
 
 // DemoReplayStats is the accounting of one replay: the record histogram, the
@@ -64,6 +68,19 @@ type DemoRecordCounts struct {
 // NewDemoReplay binds the adapter to the kernel that will run the passes.
 func NewDemoReplay(k *kernel.Kernel) *DemoReplay {
 	return &DemoReplay{kernel: k}
+}
+
+// WithClickRouter wires the tape-true click resolution onto the replay: every recorded
+// left press resolves through the router into the gameplay command it means, and that
+// command is buffered beside the raw button record for the same tick.
+//
+// This is what puts the seven-offset probe ON the demo path: without it a replay
+// carries the recorded pointer events and nothing else, which is the state the mhw0
+// draft called "the click resolution does not exist".
+func (d *DemoReplay) WithClickRouter(router *ClickRouter) *DemoReplay {
+	d.router = router
+
+	return d
 }
 
 // Replay runs the whole stream through the adapter and returns the event-trace
@@ -129,6 +146,10 @@ func (d *DemoReplay) MouseButton(button uint8, x, y, mod uint16, down bool) {
 		C:    int32(mod),
 		Down: down,
 	})
+
+	if down {
+		d.bufferClick(x, y)
+	}
 }
 
 // MouseWheel records wheel motion for the current tick.
@@ -190,4 +211,20 @@ func (d *DemoReplay) pass() {
 func (d *DemoReplay) buffer(cmd kernel.Command) {
 	cmd.Tick = d.tick
 	d.pending = append(d.pending, cmd)
+}
+
+// bufferClick resolves one recorded press into the gameplay command it means, when a
+// click router is wired. A record that raises no command (a non-left button, or a
+// held button keeping its target) buffers nothing.
+func (d *DemoReplay) bufferClick(x, y uint16) {
+	if d.router == nil {
+		return
+	}
+
+	command, ok := d.router.Command(demo.MouseButtonRecord{Button: leftButton, X: x, Y: y, Down: true})
+	if !ok {
+		return
+	}
+
+	d.buffer(command)
 }

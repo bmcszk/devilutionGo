@@ -17,7 +17,7 @@ func TestClickRouterResolvesTheProbedMonster(t *testing.T) {
 	// given a router whose resolver answers with a selected monster
 	hit := game.NewClickRouter(nil, nil).WithResolver(func(_, _ uint16) game.CursorState {
 		return game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7}
-	})
+	}, stubVerbRow)
 
 	// when a left press arrives
 	command, ok := hit.Command(demo.MouseButtonRecord{Button: 1, X: 100, Y: 200, Down: true})
@@ -35,7 +35,7 @@ func TestClickRouterWalksWhenNothingIsSelected(t *testing.T) {
 	// given a router whose resolver selects nothing
 	miss := game.NewClickRouter(nil, nil).WithResolver(func(_, _ uint16) game.CursorState {
 		return game.CursorState{Tile: world.Tile{X: 41, Y: 39}, Monster: -1}
-	})
+	}, stubVerbRow)
 
 	// when
 	command, ok := miss.Command(demo.MouseButtonRecord{Button: 1, X: 100, Y: 200, Down: true})
@@ -54,7 +54,7 @@ func TestClickRouterKeepsAHeldTarget(t *testing.T) {
 	// given a resolver that reports the button as held
 	held := game.NewClickRouter(nil, nil).WithResolver(func(_, _ uint16) game.CursorState {
 		return game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Held: true}
-	})
+	}, stubVerbRow)
 
 	// when
 	command, ok := held.Command(demo.MouseButtonRecord{Button: 1, X: 100, Y: 200, Down: true})
@@ -63,4 +63,16 @@ func TestClickRouterKeepsAHeldTarget(t *testing.T) {
 	if ok {
 		t.Fatalf("command = %+v, want none while the button is held", command)
 	}
+}
+
+// stubVerbRow is the smallest faithful verb row: a selected monster is the plain id
+// attack, anything else walks to cursPosition. It stands in for the bridge's own row
+// (inputbridge.MousePathCommandForCursor), which the game package cannot import; the
+// row itself is pinned in internal/diablo/inputbridge.
+func stubVerbRow(cursor game.CursorState) (kernel.Command, bool) {
+	if cursor.Monster >= 0 {
+		return kernel.Command{Kind: kernel.KindMouseAttack, A: 0, B: 0, C: int32(cursor.Monster)}, true
+	}
+
+	return kernel.Command{Kind: kernel.KindMouseWalk, A: int32(cursor.Tile.X), B: int32(cursor.Tile.Y)}, true
 }

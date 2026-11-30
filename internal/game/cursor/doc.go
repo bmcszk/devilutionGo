@@ -18,6 +18,13 @@
 // a tilemap.View and the two pixel adjustments (cursor.cpp:699-723), so the sim owns
 // no scroll offset.
 //
+// Where it is wired: the demo path. game.ClickRouter.WithResolver takes this package's
+// resolver plus the DIABLO layer's verb row (inputbridge.MousePathCommandForCursor),
+// and game.DemoReplay.WithClickRouter resolves every recorded left press through them —
+// so the tape's clicks drive the kernel (`TestTheDemoPathResolvesItsClicks`), and the
+// windowed boot does NOT construct either yet: the live cursor is the presenter's
+// slice, because the camera and the panel state it needs belong to the screen.
+//
 // Recorded deviations, each with its home:
 //
 //   - The item, object, player and towner selections (TrySelectItem,
@@ -35,4 +42,7 @@
 //     Cursor carries the previous target, so the caller can express it; the pass
 //     itself is not folded into Resolve because upstream runs it BEFORE the plain
 //     pass and only when a target is already known.
+//   - The camera the demo path scripts is STILL: the hero does not move, so ViewX/ViewY
+//     are fixed for the tape. The real view interpolates with the hero's walk, which
+//     needs the loaded save (the C1 blocker). Home: the presenter's slice.
 package cursor
