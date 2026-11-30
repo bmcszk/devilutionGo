@@ -3,7 +3,7 @@ package inventory
 import (
 	"slices"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // This file ports the grid half of inv.cpp: cell-fit checks, the per-size

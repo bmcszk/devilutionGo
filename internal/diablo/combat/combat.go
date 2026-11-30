@@ -5,6 +5,8 @@
 // (devilGo-7be9 roll-tape harness).
 package combat
 
+import "github.com/bmcszk/devilutionGo/internal/game/kernel"
+
 // The base-game classes; the Hellfire classes
 // (Monk/Bard/Barbarian) land with their own bean.
 const (
@@ -79,7 +81,7 @@ type Ref struct {
 // before the adjacent penalty, so the word
 // handed to ApplyMonsterDamage is already scaled.
 // The rnd function is GenerateRnd; the tape harness pins its sequence.
-func PlrHitMonstCore(r Ref, rnd func(int) int) (bool, int64) {
+func PlrHitMonstCore(r Ref, rnd kernel.Rnd) (bool, int64) {
 	// Upstream returns before any roll when the monster cannot be hit;
 	// the port has no monster state, so the gate lands with the monster
 	// wiring.
@@ -160,7 +162,7 @@ func calcHitPercent(r Ref) int {
 
 // applyCriticalStrike doubles the damage when the class-flagged roll hits
 // (player.cpp: critical-strike block).
-func applyCriticalStrike(dam int64, r Ref, rnd func(int) int) int64 {
+func applyCriticalStrike(dam int64, r Ref, rnd kernel.Rnd) int64 {
 	if classFlags(r.Class)&FlagCriticalStrike == 0 {
 		return dam
 	}

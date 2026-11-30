@@ -10,6 +10,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monstdat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	"github.com/bmcszk/devilutionGo/internal/diablo/testsupport"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 )
 
 const (
@@ -25,9 +26,9 @@ type tapeCase struct {
 	world string
 
 	num, active, total int
-	leader             *monsterspawn.Leader
+	leader             *spawn.Leader
 	leashed            bool
-	base               monsterspawn.Stats
+	base               spawn.Stats
 
 	script      []int32
 	wantTiles   []wantTile
@@ -59,8 +60,8 @@ type flatWorld struct {
 }
 
 // request is the PlaceGroup input the row describes.
-func (c tapeCase) request() monsterspawn.GroupRequest {
-	return monsterspawn.GroupRequest{
+func (c tapeCase) request() spawn.GroupRequest {
+	return spawn.GroupRequest{
 		Num:     c.num,
 		Active:  c.active,
 		Total:   c.total,
@@ -101,12 +102,12 @@ func openWorld() flatWorld { return flatWorld{} }
 
 // scriptedRnd is a GenerateRnd source that returns the committed tape in order
 // and fails the test on one draw too many — the roll count is part of the oracle.
-func scriptedRnd(t *testing.T, script []int32) monsterspawn.Rnd {
+func scriptedRnd(t *testing.T, script []int32) spawn.Rnd {
 	t.Helper()
 
 	next := 0
 
-	return monsterspawn.Rnd{GenerateRnd: func(bound int32) int32 {
+	return spawn.Rnd{GenerateRnd: func(bound int32) int32 {
 		if next >= len(script) {
 			t.Fatalf("roll %d past the committed script (%d rolls), bound %d", next+1, len(script), bound)
 
@@ -125,8 +126,8 @@ func scriptedRnd(t *testing.T, script []int32) monsterspawn.Rnd {
 }
 
 // constRnd is a GenerateRnd source that always returns value.
-func constRnd(value int32) monsterspawn.Rnd {
-	return monsterspawn.Rnd{GenerateRnd: func(int32) int32 { return value }}
+func constRnd(value int32) spawn.Rnd {
+	return spawn.Rnd{GenerateRnd: func(int32) int32 { return value }}
 }
 
 // tileWorld accepts exactly the given tiles, all in one transparency region.
@@ -175,7 +176,7 @@ func placeableExcept(blockX, blockY int) [][2]int {
 }
 
 // assertTiles compares the placement with the hand-derived expectation.
-func assertTiles(t *testing.T, got []monsterspawn.Placed, want []wantTile) {
+func assertTiles(t *testing.T, got []spawn.Placed, want []wantTile) {
 	t.Helper()
 
 	if len(got) != len(want) {
@@ -188,7 +189,7 @@ func assertTiles(t *testing.T, got []monsterspawn.Placed, want []wantTile) {
 }
 
 // assertTile compares one placed monster with its expectation.
-func assertTile(t *testing.T, index int, got monsterspawn.Placed, want wantTile) {
+func assertTile(t *testing.T, index int, got spawn.Placed, want wantTile) {
 	t.Helper()
 
 	assertTilePlacement(t, index, got, want)
@@ -196,7 +197,7 @@ func assertTile(t *testing.T, index int, got monsterspawn.Placed, want wantTile)
 }
 
 // assertTilePlacement checks the tile and the rolled direction of one monster.
-func assertTilePlacement(t *testing.T, index int, got monsterspawn.Placed, want wantTile) {
+func assertTilePlacement(t *testing.T, index int, got spawn.Placed, want wantTile) {
 	t.Helper()
 
 	if got.X != want.x || got.Y != want.y {
@@ -213,7 +214,7 @@ func assertTilePlacement(t *testing.T, index int, got monsterspawn.Placed, want 
 }
 
 // assertTileStats checks the minion transform of one monster.
-func assertTileStats(t *testing.T, index int, got monsterspawn.Placed, want wantTile) {
+func assertTileStats(t *testing.T, index int, got spawn.Placed, want wantTile) {
 	t.Helper()
 
 	if got.MaxHitPoints != want.maxHitPoints || got.HitPoints != want.hitPoints {
@@ -231,10 +232,10 @@ func assertTileStats(t *testing.T, index int, got monsterspawn.Placed, want want
 }
 
 // runTapes runs every scripted case.
-func runTapes(t *testing.T, cases []tapeCase) []monsterspawn.Placement {
+func runTapes(t *testing.T, cases []tapeCase) []spawn.Placement {
 	t.Helper()
 
-	placements := make([]monsterspawn.Placement, len(cases))
+	placements := make([]spawn.Placement, len(cases))
 
 	for i, tc := range cases {
 		placements[i] = monsterspawn.PlaceGroup(testWorld(t, tc.world), scriptedRnd(t, tc.script), tc.request())
@@ -244,7 +245,7 @@ func runTapes(t *testing.T, cases []tapeCase) []monsterspawn.Placement {
 }
 
 // assertTapeCase checks one placement against its row.
-func assertTapeCase(t *testing.T, tc tapeCase, placement monsterspawn.Placement) {
+func assertTapeCase(t *testing.T, tc tapeCase, placement spawn.Placement) {
 	t.Helper()
 
 	assertTiles(t, placement.Tiles, tc.wantTiles)
@@ -379,20 +380,20 @@ func parseTape(t *testing.T, lineNo int, fields []string) tapeCase {
 }
 
 // parseBase reads the base stat block columns.
-func parseBase(t *testing.T, lineNo int, fields []string) monsterspawn.Stats {
+func parseBase(t *testing.T, lineNo int, fields []string) spawn.Stats {
 	t.Helper()
 
-	return monsterspawn.Stats{
-		MaxHitPoints: atoiColumn(t, lineNo, fields[7]),
-		Intelligence: atoiColumn(t, lineNo, fields[8]),
-		HitPoints:    atoiColumn(t, lineNo, fields[7]),
-		Frames:       atoiColumn(t, lineNo, fields[9]),
-		Gargoyle:     fields[10] == "true",
+	return spawn.Stats{
+		MaxHitPoints:   atoiColumn(t, lineNo, fields[7]),
+		Intelligence:   atoiColumn(t, lineNo, fields[8]),
+		HitPoints:      atoiColumn(t, lineNo, fields[7]),
+		Frames:         atoiColumn(t, lineNo, fields[9]),
+		KeepsAnimation: fields[10] == "true",
 	}
 }
 
 // parseLeader reads the leader column ("-" for an unled pack).
-func parseLeader(t *testing.T, lineNo int, position, intelligence string) *monsterspawn.Leader {
+func parseLeader(t *testing.T, lineNo int, position, intelligence string) *spawn.Leader {
 	t.Helper()
 
 	if position == "-" {
@@ -404,7 +405,7 @@ func parseLeader(t *testing.T, lineNo int, position, intelligence string) *monst
 		t.Fatalf("tape line %d leader %q, want x,y", lineNo, position)
 	}
 
-	return &monsterspawn.Leader{
+	return &spawn.Leader{
 		X:            atoiColumn(t, lineNo, parts[0]),
 		Y:            atoiColumn(t, lineNo, parts[1]),
 		Intelligence: atoiColumn(t, lineNo, intelligence),

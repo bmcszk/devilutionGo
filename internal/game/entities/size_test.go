@@ -4,7 +4,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // TestStructSizesPinned documents each ported struct's Go size at the time

@@ -11,8 +11,8 @@
 package stores
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/stores"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // The TalkID pages, in upstream order.

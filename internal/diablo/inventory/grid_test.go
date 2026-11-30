@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // Cursor graphics the fixture items use. Upstream derives an item's inventory

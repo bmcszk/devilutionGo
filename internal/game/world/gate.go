@@ -32,6 +32,12 @@ const (
 	// re-faces upstream and this slice carries no facing, so the pass could not
 	// change anything (stickRule).
 	RuleNoStep GateRule = "no-step"
+	// RuleMonsterBudget drops a placement past the level's monster budget
+	// (AddMonster's ActiveMonsterCount < MaxMonsters guard, monster.cpp:3783-3790).
+	RuleMonsterBudget GateRule = "monster-budget"
+	// RuleTileOccupied drops a placement on a tile the level cannot host
+	// (CanPlaceMonster, monster.cpp:282-290).
+	RuleTileOccupied GateRule = "tile-occupied"
 )
 
 // View is the read-only state the gate and the input mapping consult. The grid
@@ -65,6 +71,18 @@ type HeroView interface {
 	HeroRaised() bool
 }
 
+// PlacementView is the read-only state the placement rules consult. It is a
+// consumer-defined seam: the diablo layer's monster registry fills it, so this
+// layer judges a placement without holding the monster table (ADR-008).
+type PlacementView interface {
+	// MonsterBudget reports how many monsters the level holds and how many it
+	// may hold (totalmonsters).
+	MonsterBudget() (active, total int)
+	// CanPlaceMonster reports whether the tile can host a monster
+	// (monster.cpp:282-290).
+	CanPlaceMonster(tile Tile) bool
+}
+
 // SessionView is the session state the gate judges beyond the player's own
 // position: the level it is on, where a hero may be raised, and whether it
 // raised one.
@@ -86,6 +104,7 @@ type Gate struct {
 	level    LevelView
 	spawn    SpawnView
 	hero     HeroView
+	place    PlacementView
 	cooldown uint32
 	last     map[kernel.Kind]uint32
 }
@@ -108,6 +127,11 @@ func NewSessionGate(view View, session SessionView, cooldown uint32) *Gate {
 	return gate
 }
 
+// SetPlacementView wires the monster placement view. It is set after the gate
+// exists because the registry that fills it is built on top of the same world
+// slice; a gate with no view judges no placement.
+func (g *Gate) SetPlacementView(view PlacementView) { g.place = view }
+
 // Allow implements kernel.Gate: a command with a rejection rule is dropped.
 func (g *Gate) Allow(c kernel.Command) bool { return g.Reject(c) == RuleAccepted }
 
@@ -116,7 +140,7 @@ func (g *Gate) Allow(c kernel.Command) bool { return g.Reject(c) == RuleAccepted
 // every command that passed the gate.
 func (g *Gate) Reject(c kernel.Command) GateRule {
 	for _, rule := range []func(kernel.Command) GateRule{
-		g.levelRule, g.spawnRule, g.heroRule, g.stickRule, g.tileRule, g.tickRateRule,
+		g.levelRule, g.spawnRule, g.heroRule, g.stickRule, g.tileRule, g.placeRule, g.tickRateRule,
 	} {
 		if rejected := rule(c); rejected != RuleAccepted {
 			return rejected
@@ -210,6 +234,25 @@ func (g *Gate) heroRule(c kernel.Command) GateRule {
 	}
 
 	return RuleNoHero
+}
+
+// placeRule drops a monster placement the level cannot host: past the monster
+// budget or on a tile CanPlaceMonster refuses, the pass could change nothing
+// (ADR-018 law 6). A gate with no PlacementView judges no placement.
+func (g *Gate) placeRule(c kernel.Command) GateRule {
+	if c.Kind != kernel.KindPlaceMonster || g.place == nil {
+		return RuleAccepted
+	}
+
+	if active, total := g.place.MonsterBudget(); active >= total {
+		return RuleMonsterBudget
+	}
+
+	if !g.place.CanPlaceMonster(Tile{X: int(c.B), Y: int(c.C)}) {
+		return RuleTileOccupied
+	}
+
+	return RuleAccepted
 }
 
 // stickRule drops a stick decision that names no step: upstream walks on a firm

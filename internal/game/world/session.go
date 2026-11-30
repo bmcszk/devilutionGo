@@ -110,11 +110,11 @@ func (s *State) LoadLevel(layout *LevelLayout, spawn Tile, level, levelType int)
 		return Place{}, false
 	}
 
-	s.hero = tile
+	s.setHero(tile)
 	s.level = level
-	s.kind = levelType
+	s.levelKind = LevelKind(levelType)
 	s.loaded = true
-	s.grid.DFlags[tile.Y][tile.X] |= FlagExplored
+	s.grid.Flags[tile.Y][tile.X] |= FlagExplored
 
 	return Place{Tile: tile, Level: level, LevelType: levelType}, true
 }
@@ -157,9 +157,9 @@ func (g *Grid) LayoutDigest() uint64 {
 
 	var buf [4]byte
 
-	for x := range MAXDUNX {
-		for y := range MAXDUNY {
-			piece := g.DPiece[y][x]
+	for x := range SizeX {
+		for y := range SizeY {
+			piece := g.Piece[y][x]
 
 			binary.LittleEndian.PutUint32(buf[:], uint32(piece))
 			_, _ = h.Write(buf[:])
@@ -175,7 +175,7 @@ func (g *Grid) LayoutDigest() uint64 {
 // tileProperties is one tile's SOL entry, zero for a piece index the record does
 // not cover (the same bound TileHasAny applies).
 func (g *Grid) tileProperties(x, y int) TileProperties {
-	piece := g.DPiece[y][x]
+	piece := g.Piece[y][x]
 	if piece < 0 || piece >= len(g.SOLData) {
 		return TileNone
 	}
@@ -183,12 +183,30 @@ func (g *Grid) tileProperties(x, y int) TileProperties {
 	return g.SOLData[piece]
 }
 
-// posOkPlayer is this slice's share of PosOkPlayer (player.cpp:3086-3109): the
-// tile must be inside the dungeon and walkable. The other-player and monster
-// branches of that predicate read registries this slice does not carry yet, so
-// it stops at the tile rules instead of inventing occupancy.
+// posOkPlayer is this slice's share of PosOkPlayer (player.cpp:3086-3112): the
+// tile must be inside the dungeon, walkable, and free of a living monster. The
+// other-player branch needs the multiplayer player registry, which this slice
+// does not carry yet, so it stops there instead of inventing occupancy.
+//
+// The monster branch is upstream's, in its order: a town session blocks every
+// occupied tile (dMonster ids only exist on a loaded dungeon level), and on a
+// dungeon level only a corpse leaves the tile free (player.cpp:3099-3109).
 func (s *State) posOkPlayer(tile Tile) bool {
-	return InDungeonBounds(tile.X, tile.Y) && s.grid.IsTileWalkable(tile.X, tile.Y)
+	if !InDungeonBounds(tile.X, tile.Y) || !s.grid.IsTileWalkable(tile.X, tile.Y) {
+		return false
+	}
+
+	if _, occupied := s.grid.MonsterIDAt(tile); occupied {
+		if s.levelKind.IsTown() { // DTYPE_TOWN
+			return false
+		}
+
+		if s.monsterAlive(tile) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // TakeFloorItem removes the item lying on the player's own tile and reports the
@@ -201,12 +219,12 @@ func (s *State) TakeFloorItem() (int, Tile, bool) {
 		return 0, Tile{}, false
 	}
 
-	cell := s.grid.DItem[tile.Y][tile.X]
+	cell := s.grid.Occupancy.Item[tile.Y][tile.X]
 	if cell == 0 {
 		return 0, Tile{}, false
 	}
 
-	s.grid.DItem[tile.Y][tile.X] = 0
+	s.grid.Occupancy.Item[tile.Y][tile.X] = 0
 
 	return cell - 1, tile, true
 }
@@ -278,7 +296,7 @@ func loadSlotHandler(s *State, archive SessionArchive, source LevelSource) kerne
 			Kind: kernel.KindLoadedSlot,
 			A:    int32(record.Slot),
 			B:    int32(place.Level),
-			C:    int32(place.LevelType)<<16 | int32(place.Tile.Y*MAXDUNX+place.Tile.X),
+			C:    int32(place.LevelType)<<16 | int32(place.Tile.Y*SizeX+place.Tile.X),
 		}}
 	}
 }
@@ -319,7 +337,7 @@ func descendHandler(s *State, source LevelSource) kernel.Handler {
 			Kind: kernel.KindDescended,
 			A:    int32(place.Level),
 			B:    int32(place.LevelType),
-			C:    int32(place.Tile.Y*MAXDUNX + place.Tile.X),
+			C:    int32(place.Tile.Y*SizeX + place.Tile.X),
 		}}
 	}
 }

@@ -8,7 +8,7 @@
 // inventory state. Every ported function cites its upstream line.
 package inventory
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 const (
 	// InventorySlotSizeInPixels is the size of one inventory cell (inv.cpp:2294).

@@ -1,7 +1,7 @@
 package stores
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // boyLookFee is BoyEnter's 50 gold "just to take a look" charge

@@ -1,8 +1,8 @@
 package stores_test
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // The test fixtures build players the way the game loop does: every slot seeded

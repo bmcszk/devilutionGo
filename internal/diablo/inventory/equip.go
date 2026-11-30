@@ -1,6 +1,6 @@
 package inventory
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // This file ports equipping: the equipment test, the hand-wield rules and the
 // auto-equip sweep inv.cpp runs on pickup and stash close.

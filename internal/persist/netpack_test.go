@@ -4,8 +4,8 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
@@ -89,7 +89,7 @@ func TestPlayerNetPackRoundTrip(t *testing.T) {
 	player := entities.Player{NumInv: 1}
 	copy(player.Name[:], "MP-Warrior")
 	player.Position.Tile = engine.Point{X: 61, Y: 24}
-	player.PlrLevel = 9
+	player.Level = 9
 	player.BaseStr = 120
 	player.Strength = 130
 	player.Experience = 85670061

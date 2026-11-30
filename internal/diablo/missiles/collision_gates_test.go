@@ -240,7 +240,7 @@ func TestIsMissileBlockedByTile(t *testing.T) {
 	subtests := []subtest{
 		{"out of bounds blocks", func(t *testing.T) {
 			t.Helper()
-			isBlockedByTileCase(t, world.MAXDUNY, nil, tileBlocksMissile, "cpp: 859-861")
+			isBlockedByTileCase(t, world.SizeY, nil, tileBlocksMissile, "cpp: 859-861")
 		}},
 		{"BlockMissile SOL bit blocks", func(t *testing.T) {
 			t.Helper()

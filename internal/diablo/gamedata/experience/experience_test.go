@@ -5,6 +5,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
+	"github.com/bmcszk/devilutionGo/internal/game/progression"
 )
 
 // testLadder mirrors the committed table's first levels plus a small cap.
@@ -36,9 +37,9 @@ func (l ladder) ThresholdForLevel(level int) uint32 {
 // 2431).
 func TestAddExperiencePlainAward(t *testing.T) {
 	// given
-	p := experience.Progress{Level: 1}
+	p := progression.Progress{Level: 1}
 	// when
-	got := experience.AddExperience(p, experience.Award{Experience: 50, Alive: true}, testLadder,
+	got := experience.AddExperience(p, progression.Award{Experience: 50, Alive: true}, testLadder,
 		enums.SimFlags{}, nil)
 	// then
 	if got.Experience != 50 || got.Level != 1 {
@@ -64,9 +65,9 @@ func TestAddExperienceLevelDeltaScaling(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			a := experience.Award{Experience: 100, LevelDelta: tt.levelDelta, Alive: true}
+			a := progression.Award{Experience: 100, LevelDelta: tt.levelDelta, Alive: true}
 			// when
-			got := experience.AddExperience(experience.Progress{Level: 1}, a, testLadder, enums.SimFlags{}, nil)
+			got := experience.AddExperience(progression.Progress{Level: 1}, a, testLadder, enums.SimFlags{}, nil)
 			// then
 			if got.Experience != tt.want {
 				t.Fatalf("experience = %d, want %d", got.Experience, tt.want)
@@ -78,8 +79,8 @@ func TestAddExperienceLevelDeltaScaling(t *testing.T) {
 // A dead player gains nothing (player.cpp:2409-2410).
 func TestAddExperienceDeadPlayer(t *testing.T) {
 	// when
-	got := experience.AddExperience(experience.Progress{Experience: 10, Level: 1},
-		experience.Award{Experience: 100}, testLadder, enums.SimFlags{}, nil)
+	got := experience.AddExperience(progression.Progress{Experience: 10, Level: 1},
+		progression.Award{Experience: 100}, testLadder, enums.SimFlags{}, nil)
 	// then
 	if got.Experience != 10 {
 		t.Fatalf("experience = %d, want unchanged 10", got.Experience)
@@ -103,9 +104,9 @@ func TestAddExperienceMultiplayerCap(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			a := experience.Award{Experience: 5000, Alive: true}
+			a := progression.Award{Experience: 5000, Alive: true}
 			// when
-			got := experience.AddExperience(experience.Progress{Level: tt.level}, a, longLadder,
+			got := experience.AddExperience(progression.Progress{Level: tt.level}, a, longLadder,
 				enums.SimFlags{Multiplayer: true}, nil)
 			// then
 			if got.Experience != tt.want {
@@ -122,8 +123,8 @@ func TestAddExperienceLevelsUpRepeatedly(t *testing.T) {
 	var seen []int
 	levelUp := func(level int) { seen = append(seen, level) }
 	// when
-	got := experience.AddExperience(experience.Progress{Level: 1},
-		experience.Award{Experience: 1200, Alive: true}, testLadder, enums.SimFlags{}, levelUp)
+	got := experience.AddExperience(progression.Progress{Level: 1},
+		progression.Award{Experience: 1200, Alive: true}, testLadder, enums.SimFlags{}, levelUp)
 	// then
 	if got.Level != 5 {
 		t.Fatalf("level = %d, want 5", got.Level)
@@ -144,8 +145,8 @@ func TestAddExperienceLevelsUpRepeatedly(t *testing.T) {
 // A character at the maximum level earns nothing more (player.cpp:2412-2414).
 func TestAddExperienceAtMaxLevel(t *testing.T) {
 	// when
-	got := experience.AddExperience(experience.Progress{Experience: 1500, Level: 5},
-		experience.Award{Experience: 1000, Alive: true}, testLadder, enums.SimFlags{}, nil)
+	got := experience.AddExperience(progression.Progress{Experience: 1500, Level: 5},
+		progression.Award{Experience: 1000, Alive: true}, testLadder, enums.SimFlags{}, nil)
 	// then
 	if got.Experience != 1500 || got.Level != 5 {
 		t.Fatalf("progress = %d/%d, want unchanged 1500/5", got.Experience, got.Level)
@@ -155,8 +156,8 @@ func TestAddExperienceAtMaxLevel(t *testing.T) {
 // The stored experience never passes the top threshold (player.cpp:2428-2431).
 func TestAddExperienceStopsAtTopThreshold(t *testing.T) {
 	// when
-	got := experience.AddExperience(experience.Progress{Experience: 900, Level: 4},
-		experience.Award{Experience: 10000, Alive: true}, testLadder, enums.SimFlags{}, nil)
+	got := experience.AddExperience(progression.Progress{Experience: 900, Level: 4},
+		progression.Award{Experience: 10000, Alive: true}, testLadder, enums.SimFlags{}, nil)
 	// then
 	if got.Experience != 1500 || got.Level != 5 {
 		t.Fatalf("progress = %d/%d, want 1500/5", got.Experience, got.Level)

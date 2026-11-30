@@ -115,8 +115,8 @@ func assertTownSpawnAtEntry(t *testing.T, golden *townGolden, spawn world.Tile) 
 func checkTownLayoutShape(t *testing.T, layout *world.LevelLayout) {
 	t.Helper()
 
-	if len(layout.Piece) != world.MAXDUNX*world.MAXDUNY {
-		t.Fatalf("layout holds %d pieces, want %d", len(layout.Piece), world.MAXDUNX*world.MAXDUNY)
+	if len(layout.Piece) != world.SizeX*world.SizeY {
+		t.Fatalf("layout holds %d pieces, want %d", len(layout.Piece), world.SizeX*world.SizeY)
 	}
 
 	if len(layout.SOL) != len(layout.Piece) {
@@ -131,7 +131,7 @@ func checkTownLayoutPieces(t *testing.T, layout *world.LevelLayout, golden *town
 
 	for x := range levels.MAXDUNX {
 		for y := range levels.MAXDUNY {
-			if got, want := layout.Piece[x*world.MAXDUNY+y], int(golden.piece[x][y]); got != want {
+			if got, want := layout.Piece[x*world.SizeY+y], int(golden.piece[x][y]); got != want {
 				t.Fatalf("piece[%d][%d] = %d, want %d", x, y, got, want)
 			}
 		}
@@ -187,7 +187,7 @@ func checkSpawnPieceSOL(t *testing.T, ctx string, layout *world.LevelLayout, gol
 	t.Helper()
 
 	spawnIndex := golden.entryView(levels.NewDungeon(levels.Town, 0))
-	spawnPiece := layout.Piece[spawnIndex.X*world.MAXDUNY+spawnIndex.Y]
+	spawnPiece := layout.Piece[spawnIndex.X*world.SizeY+spawnIndex.Y]
 	if spawnPiece > maxPiece {
 		t.Fatalf("%s: spawn piece %d exceeds max piece id %d"+
 			", the layout never serves the spawn tile", ctx, spawnPiece, maxPiece)
@@ -203,7 +203,7 @@ func checkSpawnPieceSOL(t *testing.T, ctx string, layout *world.LevelLayout, gol
 func assertTownSpawnWalkable(t *testing.T, layout *world.LevelLayout, spawn world.Tile) {
 	t.Helper()
 
-	index := spawn.X*world.MAXDUNY + spawn.Y
+	index := spawn.X*world.SizeY + spawn.Y
 	if world.SOLTileProperties(layout.SOL[layout.Piece[index]])&world.TileSolid != 0 {
 		t.Fatalf("spawn tile %v piece %d is solid, want a walkable town floor", spawn, layout.Piece[index])
 	}

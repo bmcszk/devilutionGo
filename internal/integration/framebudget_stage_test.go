@@ -202,8 +202,8 @@ func readFramePieces(tb testing.TB) []int {
 	}
 
 	fields := records[1]
-	if len(fields) != world.MAXDUNX*world.MAXDUNY {
-		tb.Fatalf("%s: %d pieces, want %d", path, len(fields), world.MAXDUNX*world.MAXDUNY)
+	if len(fields) != world.SizeX*world.SizeY {
+		tb.Fatalf("%s: %d pieces, want %d", path, len(fields), world.SizeX*world.SizeY)
 	}
 
 	pieces := make([]int, len(fields))
@@ -468,7 +468,7 @@ func framePieceLookup(pieces []int) func(render.TilePos) int {
 			return 0
 		}
 
-		return pieces[p.X*world.MAXDUNY+p.Y]
+		return pieces[p.X*world.SizeY+p.Y]
 	}
 }
 
@@ -515,7 +515,7 @@ func framePlayer(hero render.TilePos) func(render.TilePos) (render.Occupant, boo
 
 // inFrameBounds is InDungeonBounds over the level grid.
 func inFrameBounds(p render.TilePos) bool {
-	return p.X >= 0 && p.Y >= 0 && p.X < world.MAXDUNX && p.Y < world.MAXDUNY
+	return p.X >= 0 && p.Y >= 0 && p.X < world.SizeX && p.Y < world.SizeY
 }
 
 // frameView is the frame's tile walk: the 640x480 viewport geometry

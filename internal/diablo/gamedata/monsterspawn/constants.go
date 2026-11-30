@@ -1,4 +1,17 @@
+// Package monsterspawn holds Diablo's CONTENT for pack placement: the SpawnProfile
+// the generic algorithm in internal/game/monsters/spawn runs with, and the
+// spawn-availability gate IsMonsterAvailable reads off a monstdat row
+// (ADR-022, monster.cpp at commit e1ad0c2b6).
+//
+// The ALGORITHM is generic and lives in game/monsters/spawn. What lives here is the
+// data: Diablo's band, its retry and scatter budgets, its leash radius and minion
+// hit-point factor, the Skeleton King's pack size, and the one vanilla quirk this
+// game keeps (the `deltaX on both axes` scatter bug, monster.cpp:341).
 package monsterspawn
+
+import (
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
+)
 
 // PlaceGroup's own limits, each the literal of the upstream expression at
 // devilutionX monster.cpp (commit e1ad0c2b6).
@@ -38,4 +51,26 @@ const (
 	PlaceSpecial
 	// PlaceUnique marks a unique monster's type (PLACE_UNIQUE, 1 << 2).
 	PlaceUnique
+	// PlaceBanished marks a type removed from the level (PLACE_BANISHED,
+	// 1 << 3).
+	PlaceBanished
 )
+
+// Profile is Diablo's placement tuning: the algorithm's parameters with the
+// vanilla cross-step bug kept, because the retail build has it (monster.cpp:341).
+func Profile() spawn.Profile {
+	return spawn.Profile{
+		BandOrigin:           BandOrigin,
+		BandSpan:             BandSpan,
+		Retries:              PackRetries,
+		ScatterIterations:    ScatterIterations,
+		LeashRadius:          LeashRadius,
+		MinionHitPointFactor: MinionHitPointFactor,
+		VanillaCrossStep:     true,
+	}
+}
+
+// PlaceGroup runs the generic algorithm with Diablo's profile.
+func PlaceGroup(world spawn.PlacementWorld, rnd spawn.Rnd, req spawn.GroupRequest) spawn.Placement {
+	return spawn.PlaceGroup(world, rnd, Profile(), req)
+}

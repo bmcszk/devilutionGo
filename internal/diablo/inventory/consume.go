@@ -1,6 +1,6 @@
 package inventory
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // This file ports inventory-side consumption: what a belt hotkey uses up, how
 // an inventory item is removed, and how the executed spell finds and consumes

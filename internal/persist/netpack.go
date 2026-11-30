@@ -1,8 +1,8 @@
 package persist
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // Net-pack record sizes from Source/pack.h:84-146 under #pragma pack(push,1):

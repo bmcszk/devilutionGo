@@ -131,7 +131,7 @@ func TestCheckMissileColOutOfBounds(t *testing.T) {
 	m := colMissile()
 
 	// when
-	res := missiles.CheckMissileCol(w, &m, missiles.TilePosition{X: world.MAXDUNX, Y: probeY}, missiles.MissileColProbe{
+	res := missiles.CheckMissileCol(w, &m, missiles.TilePosition{X: world.SizeX, Y: probeY}, missiles.MissileColProbe{
 		DamageType:     missiles.DamagePhysical,
 		MinDamage:      testMinDamage,
 		MaxDamage:      testMaxDamage,
@@ -300,13 +300,13 @@ func placePlayer(w *missiles.HitWorld, id int16) {
 func setTileProps(w *missiles.HitWorld, props world.TileProperties) {
 	const scriptedPiece = 1378 // top SOL slot of the LoadLevelSOLData range
 
-	w.Grid.DPiece[probeY][probeX] = scriptedPiece
+	w.Grid.Piece[probeY][probeX] = scriptedPiece
 	w.Grid.SOLData[scriptedPiece] = props
 }
 
 func placeObject(w *missiles.HitWorld, obj world.WorldObject) {
 	w.Grid.Objects = append(w.Grid.Objects, obj)
-	w.Grid.DObject[probeY][probeX] = len(w.Grid.Objects)
+	w.Grid.Occupancy.Object[probeY][probeX] = len(w.Grid.Objects)
 }
 
 func fixedRoll() rollCall {

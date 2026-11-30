@@ -1,6 +1,6 @@
 package inventory
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // This file ports the gold half of inv.cpp: stack sizing, room accounting,
 // topping-off and the cell-filling order used when gold lands in the grid.

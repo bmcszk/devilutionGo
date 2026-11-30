@@ -139,7 +139,7 @@ func infernoControlWorld(tape *rndTape, tc infernoControlCase) *missiles.HitWorl
 		ProcessCallbacks: cb,
 	}
 	if tc.blockTile {
-		w.Grid.DPiece[5][5] = 1378
+		w.Grid.Piece[5][5] = 1378
 		w.Grid.SOLData[1378] = world.TileBlockMissile
 	}
 

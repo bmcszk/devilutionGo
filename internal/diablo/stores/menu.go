@@ -1,8 +1,8 @@
 package stores
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // The page builders: one function per Start* in stores.cpp. Each writes the

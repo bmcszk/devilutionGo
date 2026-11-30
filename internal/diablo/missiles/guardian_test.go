@@ -188,7 +188,7 @@ func guardianWorld(tape *rndTape, fx guardianFixture) (*missiles.HitWorld, *guar
 	if fx.blocked { // every neighbour of the aim tile blocks the search
 		for y := range 12 {
 			for x := range 12 {
-				w.Grid.DPiece[y][x] = 1378
+				w.Grid.Piece[y][x] = 1378
 				w.Grid.SOLData[1378] = world.TileSolid | world.TileBlockMissile
 			}
 		}

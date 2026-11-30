@@ -1,8 +1,8 @@
 package entities
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/animation"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 )
 
 const (
@@ -89,6 +89,10 @@ type Monster struct {
 	ReducePlayerVitality  uint8
 	ReducePlayerMaxHP     uint8
 	ReducePlayerMaxMana   uint8
+	// Summoned reports that the monster was summoned by a player: a summon awards
+	// no experience when it dies (Diablo sets it from MFLAG_GOLEM). Every ARPG has
+	// summons, so the flag is generic; the Diablo bit lives with the ability flags.
+	Summoned bool
 	// Leader: NoLeader == 0xFF sentinel (monster.h:286-287).
 	Leader         uint8
 	LeaderRelation uint8

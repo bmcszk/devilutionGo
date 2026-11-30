@@ -7,7 +7,8 @@ import (
 )
 
 // TestEntitiesImportLaw makes the layer law machine-checked (AGENTS.md): the
-// entity data port may not reach into internal/game or the renderer, which are
+// entity data port lives in the generic layer now, so it may reach neither
+// internal/diablo (game ↛ diablo) nor the renderer. Diablo and the renderer are
 // allowed to import entities, never the other way round.
 func TestEntitiesImportLaw(t *testing.T) {
 	// given the entities package as the compiler sees it
@@ -17,7 +18,7 @@ func TestEntitiesImportLaw(t *testing.T) {
 	}
 
 	// when its production imports are inspected
-	forbidden := []string{"internal/game", "internal/engine/render", "/render"}
+	forbidden := []string{"internal/diablo", "internal/engine/render", "/render"}
 
 	// then none of them belongs to a forbidden layer
 	for _, path := range pkg.Imports {

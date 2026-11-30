@@ -1,0 +1,112 @@
+package monsters
+
+import (
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+)
+
+const (
+	// StreamCombat is the RNG stream the combat roll pipeline draws from: the hit
+	// roll, the damage roll and the critical roll.
+	StreamCombat = "combat"
+	// VerbIDAttack is the plain monster-id row of the attack command's B word: 0
+	// is the id, 1 the tile and 2 the talk row.
+	VerbIDAttack = 0
+	// MyPlayerID is the local hero's id: the single entry in the player list for a
+	// single-player game, which is also the bit Monster::tag sets. A multiplayer
+	// pack supplies the caller's own id instead.
+	MyPlayerID = 0
+)
+
+// AttackConfig carries the hero-side and stream inputs the attack handler cannot
+// read off the entities: everything a fresh hero has zeroed, plus where the rolls
+// come from.
+type AttackConfig struct {
+	// Stream is the RNG stream name the rolls are drawn from (StreamCombat).
+	Stream string
+	// Rnd overrides the roll source; nil means "draw from Stream".
+	Rnd kernel.RndSource
+}
+
+// RegisterAttack wires the kill path on k: a KindMouseAttack command resolves the
+// monster id, asks the content's Resolve for the damage word, applies it and
+// announces a death (ADR-018 laws 2 and 3).
+//
+// The resolution itself is content (ADR-022's Resolver seam): Diablo's
+// PlrHitMonstCore lives in internal/diablo/combat and the diablo pack injects it.
+func RegisterAttack(k *kernel.Kernel, reg *Registry, hero *entities.Player, cfg AttackConfig) {
+	k.Register(kernel.KindMouseAttack, attackHandler(reg, hero, cfg))
+}
+
+// attackHandler applies one KindMouseAttack command: A is the ranged flag (unused
+// here), B the verb word and C the monster id.
+func attackHandler(reg *Registry, hero *entities.Player, cfg AttackConfig) kernel.Handler {
+	draw := attackRnd(cfg)
+
+	return func(c kernel.Command, streams *kernel.Streams) []kernel.Event {
+		monster, spec, ok := attackTarget(reg, c)
+		if !ok {
+			return nil
+		}
+
+		return settleAttack(reg, c, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw(streams))
+	}
+}
+
+// attackRnd resolves the handler's roll source: the configured override, or the
+// named kernel stream.
+func attackRnd(cfg AttackConfig) kernel.RndSource {
+	if cfg.Rnd != nil {
+		return cfg.Rnd
+	}
+
+	stream := cfg.Stream
+
+	return func(streams *kernel.Streams) kernel.Rnd { return kernel.StreamRnd(streams, stream) }
+}
+
+// attackTarget resolves one command's target: only the plain id verb addresses a
+// monster, and only a monster that is possible to hit can be attacked — a
+// content clause runs before ANY roll, so a corpse consumes no draw.
+func attackTarget(reg *Registry, c kernel.Command) (*entities.Monster, Type, bool) {
+	if c.B != VerbIDAttack {
+		return nil, Type{}, false
+	}
+
+	monster, spec, ok := reg.Target(int(c.C))
+	if !ok || reg.hasNoLife(monster) {
+		return nil, Type{}, false
+	}
+
+	if hittable := reg.opts.Content.Hittable; hittable != nil && !hittable(monster) {
+		return nil, Type{}, false
+	}
+
+	return monster, spec, true
+}
+
+// settleAttack rolls the content's damage formula, applies its word and announces
+// the death a lethal blow leaves.
+func settleAttack(
+	reg *Registry, c kernel.Command, in AttackInput, rnd kernel.Rnd,
+) []kernel.Event {
+	hit, damage := reg.opts.Content.Resolve(in, rnd)
+	if !hit {
+		return nil
+	}
+
+	in.Target.HitPoints -= int(damage)
+	tagMonster(in.Target)
+
+	if !reg.hasNoLife(in.Target) {
+		return nil
+	}
+
+	return killMonster(reg, int(c.C), in.Target, StreamCombat, damage)
+}
+
+// tagMonster is Monster::tag (monster.cpp:4981-4983): the kill mask records which
+// player hit the monster, which is who shares the experience.
+func tagMonster(monster *entities.Monster) {
+	monster.WhoHit |= int8(1 << MyPlayerID)
+}

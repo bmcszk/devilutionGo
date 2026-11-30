@@ -152,8 +152,8 @@ type MovementDistribution uint8
 // Cell layout follows the repo grid convention dPiece[dunY][dunX].
 type HitWorld struct {
 	Grid       *world.Grid
-	DMonster   [world.MAXDUNY][world.MAXDUNX]int16
-	DPlayer    [world.MAXDUNY][world.MAXDUNX]int16
+	DMonster   [world.SizeY][world.SizeX]int16
+	DPlayer    [world.SizeY][world.SizeX]int16
 	IsHellfire bool
 	// Rnd mirrors GenerateRnd for the hellfire
 	// blocked-shot draw PickRandomlyAmong({-1, 1})

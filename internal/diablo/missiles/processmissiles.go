@@ -56,6 +56,6 @@ func (c *MissileCollection) ProcessMissiles(w *HitWorld) {
 // (missiles.cpp:4222-4223): the row no longer blocks its tile as a missile,
 // firewall or lightning wall. PutMissile raises the same three bits.
 func clearMissileTileFlags(w *HitWorld, m *Missile) {
-	flags := &w.Grid.DFlags[m.Position.Tile.Y][m.Position.Tile.X]
+	flags := &w.Grid.Flags[m.Position.Tile.Y][m.Position.Tile.X]
 	*flags &= ^(world.FlagMissile | world.FlagMissileFire | world.FlagMissileLight)
 }

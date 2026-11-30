@@ -66,7 +66,7 @@ func arrowTick1(t *testing.T, spies *colSpies, w *missiles.HitWorld, m missiles.
 		t.Fatalf("tick 1: roll = %+v, want %+v", roll, wantRoll)
 	}
 
-	if w.Grid.DFlags[63][65]&world.FlagMissile == 0 {
+	if w.Grid.Flags[63][65]&world.FlagMissile == 0 {
 		t.Fatal("tick 1: FlagMissile missing at (65, 63)")
 	}
 }
@@ -102,7 +102,7 @@ func arrowTick3(t *testing.T, spies *colSpies, w *missiles.HitWorld, m missiles.
 		t.Fatalf("tick 3: roll = %+v, want %+v", roll, wantRoll)
 	}
 
-	if w.Grid.DFlags[62][66]&world.FlagMissile != 0 {
+	if w.Grid.Flags[62][66]&world.FlagMissile != 0 {
 		t.Fatal("tick 3: deleted missile registered in dFlags")
 	}
 }
@@ -143,7 +143,7 @@ func projTapeTick2(t *testing.T, light *lightSpies, w *missiles.HitWorld, m *mis
 		t.Fatalf("tick 2: unlights = %v, want [7]", light.unlights)
 	}
 
-	if w.Grid.DFlags[64][68]&world.FlagMissile != 0 {
+	if w.Grid.Flags[64][68]&world.FlagMissile != 0 {
 		t.Fatal("tick 2: deleted missile registered in dFlags")
 	}
 
@@ -273,7 +273,7 @@ func (s *lightSpies) wire(w *missiles.HitWorld) func() {
 func expectFlagMissileAt(t *testing.T, g *world.Grid, x, y int) {
 	t.Helper()
 
-	if g.DFlags[y][x]&world.FlagMissile == 0 {
+	if g.Flags[y][x]&world.FlagMissile == 0 {
 		t.Fatalf("FlagMissile missing at (%d, %d)", x, y)
 	}
 }

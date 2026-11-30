@@ -123,7 +123,7 @@ func registerNovaHit(w *missiles.HitWorld) {
 // putShrine registers one shrine object on a tile.
 func putShrine(w *missiles.HitWorld, x, y int) {
 	w.Grid.Objects = append(w.Grid.Objects, world.WorldObject{Shrine: true})
-	w.Grid.DObject[y][x] = len(w.Grid.Objects)
+	w.Grid.Occupancy.Object[y][x] = len(w.Grid.Objects)
 }
 
 // assertNovaBallTick checks one post-tick state.

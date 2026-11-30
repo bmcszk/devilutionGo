@@ -1,0 +1,120 @@
+package world
+
+// MonsterView answers whether the monster the grid stores on a tile is still
+// alive. It is a consumer-defined seam: the diablo layer fills it with its
+// monster registry, so this layer learns liveness without importing the entity
+// (ADR-008).
+type MonsterView interface {
+	// MonsterAt reports the monster's liveness, ok=false for an id the view
+	// does not know.
+	MonsterAt(id int) (alive, ok bool)
+}
+
+// OccupyMonster writes one monster's occupancy onto the tile it stands on —
+// Monster::occupyTile (monster.cpp:5045-5050). Upstream stores the id + 1 in
+// dMonster so 0 means "no monster"; a negative value marks a monster in flight
+// (isMoving), which this slice does not carry yet. It reports false when the
+// tile is outside the dungeon or already holds a monster, so a placement can
+// never overwrite another monster the way `dMonster[tile] = id` would.
+func (g *Grid) OccupyMonster(id int, tile Tile) bool {
+	if !InDungeonBounds(tile.X, tile.Y) || g.Occupancy.Monster[tile.Y][tile.X] != 0 {
+		return false
+	}
+
+	g.Occupancy.Monster[tile.Y][tile.X] = int32(id + 1)
+
+	return true
+}
+
+// ReleaseMonster clears the occupancy M_ClearSquares clears (monster.cpp:3948-3955):
+// the cell holds this monster's id + 1, so a release of an id that stands
+// elsewhere changes nothing. It reports whether a cell was cleared.
+func (g *Grid) ReleaseMonster(id int, tile Tile) bool {
+	if !InDungeonBounds(tile.X, tile.Y) || g.Occupancy.Monster[tile.Y][tile.X] != int32(id+1) {
+		return false
+	}
+
+	g.Occupancy.Monster[tile.Y][tile.X] = 0
+
+	return true
+}
+
+// OccupyMonster writes one monster's occupancy through the session grid, so the
+// diablo layer's registry needs no grid handle of its own.
+func (s *State) OccupyMonster(id int, tile Tile) bool { return s.grid.OccupyMonster(id, tile) }
+
+// ReleaseMonster clears one monster's occupancy through the session grid
+// (M_ClearSquares, monster.cpp:3948-3955).
+func (s *State) ReleaseMonster(id int, tile Tile) bool { return s.grid.ReleaseMonster(id, tile) }
+
+// MonsterIDAt resolves dMonster at a tile to the 0-based monster id, ok=false
+// when the tile holds no monster (dMonster == 0) or lies outside the dungeon.
+func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return 0, false
+	}
+
+	cell := g.Occupancy.Monster[tile.Y][tile.X]
+	if cell <= 0 {
+		// 0 is empty; a negative cell is a monster in flight, which reports no
+		// standing occupant here (the moving flag lands with monster movement).
+		return 0, false
+	}
+
+	return int(cell) - 1, true
+}
+
+// CanPlaceMonster ports CanPlaceMonster (monster.cpp:282-290): the tile is
+// inside the dungeon, holds no monster, holds no player, is not visible, is not
+// a set piece and is not otherwise occupied (solid or object-bearing).
+//
+// Recorded deviation: upstream reads dTransVal for the region check that
+// PlaceGroup applies separately, and TileContainsSetPiece reads the Populated
+// flag, which this slice carries — dTransVal has no grid field yet, so the
+// region check is the pure function's own tile comparison only.
+func (s *State) CanPlaceMonster(tile Tile) bool {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return false
+	}
+
+	if s.grid.Occupancy.Monster[tile.Y][tile.X] != 0 {
+		return false
+	}
+
+	// dPlayer holds the hero's tile (setHero mirrors it): monster.cpp:285
+	// refuses a tile a player stands on.
+	if s.grid.Occupancy.Player[tile.Y][tile.X] != 0 {
+		return false
+	}
+
+	flags := s.grid.Flags[tile.Y][tile.X]
+	if flags&FlagVisible != 0 || flags&FlagPopulated != 0 {
+		return false
+	}
+
+	return !s.grid.tileOccupied(tile)
+}
+
+// tileOccupied ports IsTileOccupied's tile half (tile_properties.cpp:44-60): a
+// solid tile or one an object stands on is occupied.
+func (g *Grid) tileOccupied(tile Tile) bool {
+	return g.IsTileSolid(tile.X, tile.Y) || g.FindObjectAtPosition(tile.X, tile.Y) != nil
+}
+
+// monsterAlive reports whether the monster standing on tile still has life. A
+// session with no MonsterView wired cannot prove a monster dead, so it answers
+// false: the tile stays blocked (player.cpp:3106).
+func (s *State) monsterAlive(tile Tile) bool {
+	id, ok := s.grid.MonsterIDAt(tile)
+	if !ok {
+		return false
+	}
+
+	if s.monsters == nil {
+		return false
+	}
+
+	alive, known := s.monsters.MonsterAt(id)
+
+	return known && alive
+}

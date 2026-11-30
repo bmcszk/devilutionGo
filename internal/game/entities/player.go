@@ -1,12 +1,12 @@
 package entities
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/animation"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 )
 
 const (
-	ModeStand PlrMode = iota
+	ModeStand Mode = iota
 	ModeWalk
 	ModeAttack
 	ModeHitRecovery
@@ -70,10 +70,10 @@ type Player struct {
 	ILMinDam     int
 	ILMaxDam     int
 	Experience   uint32
-	Mode         PlrMode
+	Mode         Mode
 	// Walkpath[MaxPathLengthPlayer] (player.h:261).
-	Walkpath  [MaxPathLengthPlayer]int8
-	PlrActive bool
+	Walkpath [MaxPathLengthPlayer]int8
+	Active   bool
 	// DestAction (player.h:263, action_id).
 	DestAction int8
 	DestParam1 int
@@ -90,8 +90,8 @@ type Player struct {
 	// InvGrid[InventoryGridCells] (player.h:298).
 	InvGrid [InventoryGridCells]int8
 
-	PlrLevel        uint8
-	PlrIsOnSetLevel bool
+	Level      uint8
+	OnSetLevel bool
 	// Position (player.h:302, ActorPosition, engine/actor_position.hpp:11).
 	Position ActorPosition
 	// Direction faced by player (player.h:303, direction enum).
@@ -168,5 +168,5 @@ type SpellCastInfo struct {
 	SpellLevel int
 }
 
-// PlrMode mirrors enum PLR_MODE (player.h:109).
-type PlrMode uint8
+// Mode mirrors enum PLR_MODE (player.h:109).
+type Mode uint8

@@ -3,9 +3,9 @@ package stores_test
 import (
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
 	"github.com/bmcszk/devilutionGo/internal/diablo/stores"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // TestSmithSellHolds pins Griswold's buy-from-player list: inventory then belt,

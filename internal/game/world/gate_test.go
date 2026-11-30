@@ -106,7 +106,7 @@ func TestGate_DropsDeadTargetClickBeforeAnyHandler(t *testing.T) {
 		t.Fatalf("dropped click moved the player to %v, want %v", hero, world.Tile{X: heroX, Y: heroY})
 	}
 
-	if flags := view.state.Grid().DFlags[heroY][heroX]; flags != world.FlagNone {
+	if flags := view.state.Grid().Flags[heroY][heroX]; flags != world.FlagNone {
 		t.Fatalf("dropped click wrote grid flags %d, want none", flags)
 	}
 }

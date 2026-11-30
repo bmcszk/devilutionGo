@@ -1,6 +1,6 @@
 package persist
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // remapSearchLimit bounds reverseRemap: the full itemdat row count.
 const remapSearchLimit = 200

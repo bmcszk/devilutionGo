@@ -229,12 +229,12 @@ func newRuneFixture(t *testing.T, tc runeCase) *addFixture {
 			return pos == dst
 		}
 	case runeSolid:
-		fx.world.Grid.DPiece[dst.Y][dst.X] = 1
+		fx.world.Grid.Piece[dst.Y][dst.X] = 1
 		fx.world.Grid.SOLData[1] = world.TileSolid
 	case runeMissileBlocked:
 		// The walk tests the tiles after the launch tile, so the block sits
 		// midway to the aim (monster.cpp:1633, 1666 skip startPoint).
-		fx.world.Grid.DPiece[dst.Y][dst.X-2] = 2
+		fx.world.Grid.Piece[dst.Y][dst.X-2] = 2
 		fx.world.Grid.SOLData[2] = world.TileBlockMissile
 	default: // runeFree: every predicate accepts the aim tile
 	}

@@ -34,7 +34,7 @@ func TestRegisterMovement_StepMarksTheTileExploredAndEmitsPlayerMoved(t *testing
 		t.Fatalf("player tile after the step = %v, want %v", hero, world.Tile{X: heroX + 1, Y: heroY})
 	}
 
-	if flags := state.Grid().DFlags[heroY][heroX+1]; flags&world.FlagExplored == 0 {
+	if flags := state.Grid().Flags[heroY][heroX+1]; flags&world.FlagExplored == 0 {
 		t.Fatalf("stepped tile flags = %d, want %d set", flags, world.FlagExplored)
 	}
 

@@ -77,7 +77,8 @@ func (r *DebugRouter) spawnMonster(name string, count int) (string, error) {
 		return "Monster not found", nil
 	}
 
-	free := MaxMonsters - env.ActiveMonsters()
+	// monsters.cpp:149: the free slots are MaxMonsters - ActiveMonsterCount.
+	free := env.MonsterCapacity() - env.ActiveMonsters()
 	if free <= 0 {
 		return "Can't spawn any monsters", nil
 	}
@@ -99,7 +100,7 @@ func (r *DebugRouter) spawnMonster(name string, count int) (string, error) {
 func (env DebugEnv) spawnHooksReady() error {
 	if env.LevelType == nil || env.PlayerTile == nil || env.PlayerDir == nil ||
 		env.Occupied == nil || env.Walkable == nil || env.ActiveMonsters == nil ||
-		env.MonsterTypeID == nil || env.SpawnMonster == nil {
+		env.MonsterCapacity == nil || env.MonsterTypeID == nil || env.SpawnMonster == nil {
 		return ErrDebugDisabled
 	}
 

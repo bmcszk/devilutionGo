@@ -113,8 +113,8 @@ func TestLoadL1Layout_WallsBlockAStepOnTheRealGrid(t *testing.T) {
 func walkableWithSolidNeighbour(t *testing.T, image *world.LevelLayout) (origin, target world.Tile) {
 	t.Helper()
 
-	for y := 1; y < world.MAXDUNY-1; y++ {
-		for x := 1; x < world.MAXDUNX-1; x++ {
+	for y := 1; y < world.SizeY-1; y++ {
+		for x := 1; x < world.SizeX-1; x++ {
 			if origin, target, ok := wallPairAt(image, x, y); ok {
 				return origin, target
 			}
@@ -145,15 +145,15 @@ func wallPairAt(image *world.LevelLayout, x, y int) (origin, target world.Tile, 
 
 // solid classifies one tile through the image's own SOL record.
 func solid(image *world.LevelLayout, tile world.Tile) bool {
-	piece := image.Piece[tile.X*world.MAXDUNY+tile.Y]
+	piece := image.Piece[tile.X*world.SizeY+tile.Y]
 
 	return world.SOLTileProperties(image.SOL[piece])&world.TileSolid != 0
 }
 
 // countClasses counts the image's tiles by classification, both in tile order.
 func countClasses(image *world.LevelLayout) (solidCount, walkable int) {
-	for y := range world.MAXDUNY {
-		for x := range world.MAXDUNX {
+	for y := range world.SizeY {
+		for x := range world.SizeX {
 			if solid(image, world.Tile{X: x, Y: y}) {
 				solidCount++
 

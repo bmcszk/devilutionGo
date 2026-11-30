@@ -73,9 +73,9 @@ func TestLineClear(t *testing.T) {
 func TestLineClearMissile(t *testing.T) {
 	// given
 	w := newSilentWorld()
-	w.Grid.DPiece[0][2] = 1378
+	w.Grid.Piece[0][2] = 1378
 	w.Grid.SOLData[1378] = world.TileSolid
-	w.Grid.DPiece[2][2] = 1377
+	w.Grid.Piece[2][2] = 1377
 	w.Grid.SOLData[1377] = world.TileBlockMissile | world.TileSolid
 	start := missiles.TilePosition{X: 0, Y: 0}
 

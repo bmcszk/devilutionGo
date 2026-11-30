@@ -1,6 +1,6 @@
 package inventory
 
-import "github.com/bmcszk/devilutionGo/internal/diablo/entities"
+import "github.com/bmcszk/devilutionGo/internal/game/entities"
 
 // This file ports the belt half of inv.cpp: which items fit a 1x1 belt slot,
 // the placement sink used by pickup and stash-close, and slot removal.

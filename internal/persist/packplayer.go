@@ -1,9 +1,9 @@
 package persist
 
 import (
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // PackPlayer minifies a player into the hero-file record
@@ -33,7 +33,7 @@ func UnpackPlayer(packed PlayerPack, env PackEnv) entities.Player {
 	player.HitPoints = player.HPBase
 	player.Position.Tile = engine.Point{X: int(packed.Px), Y: int(packed.Py)}
 	player.Position.Future = player.Position.Tile
-	player.PlrLevel = packed.PlrLevel
+	player.Level = packed.PlrLevel
 	player.Class = packed.Class
 	copy(player.Name[:], packed.Name[:])
 	player.BaseStr = int(packed.BaseStr)
@@ -60,7 +60,7 @@ func packPlayerHead(packed *PlayerPack, player entities.Player, env PackEnv) {
 	packed.DestAction = player.DestAction
 	packed.DestParam1 = int8(player.DestParam1)
 	packed.DestParam2 = int8(player.DestParam2)
-	packed.PlrLevel = player.PlrLevel
+	packed.PlrLevel = player.Level
 	packed.Px = uint8(player.Position.Tile.X)
 	packed.Py = uint8(player.Position.Tile.Y)
 

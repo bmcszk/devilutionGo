@@ -20,7 +20,7 @@ func TestSmokeFrameHeroClampedNearWorldEdge(t *testing.T) {
 		hero world.Tile
 	}{
 		{name: "deep off-viewport spawn", hero: world.Tile{X: 100, Y: 100}},
-		{name: "last world tile", hero: world.Tile{X: world.MAXDUNX - 1, Y: world.MAXDUNY - 1}},
+		{name: "last world tile", hero: world.Tile{X: world.SizeX - 1, Y: world.SizeY - 1}},
 	}
 
 	for _, tt := range tests {

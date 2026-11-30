@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 )
 
 func TestPlaceGroupScriptedTapes(t *testing.T) {
@@ -36,7 +37,7 @@ func TestPlaceGroupScatterKeepsTheVanillaDeltaXBug(t *testing.T) {
 
 	// given a pack whose scatter direction is West, where the two deltas differ
 	// (deltaX -1, deltaY +1)
-	req := monsterspawn.GroupRequest{Num: 2, Total: 200, Base: monsterspawn.Stats{HitPoints: 10, MaxHitPoints: 10}}
+	req := spawn.GroupRequest{Num: 2, Total: 200, Base: spawn.Stats{HitPoints: 10, MaxHitPoints: 10}}
 
 	// when it runs on a tape whose scatter rolls West twice
 	placement := monsterspawn.PlaceGroup(openWorld(), scriptedRnd(t, []int32{0, 1, 2, 2, 2, 3, 2, 2}), req)
@@ -57,7 +58,7 @@ func TestPlaceGroupBudgetClampTruncates(t *testing.T) {
 	t.Parallel()
 
 	// given a level holding 199 of its 200 monsters and a pack of five
-	req := monsterspawn.GroupRequest{Num: 5, Active: 199, Total: 200, Base: monsterspawn.Stats{}}
+	req := spawn.GroupRequest{Num: 5, Active: 199, Total: 200, Base: spawn.Stats{}}
 
 	// when the pack is placed
 	placement := monsterspawn.PlaceGroup(openWorld(), scriptedRnd(t, []int32{0, 1, 2, 0, 0}), req)
@@ -76,7 +77,7 @@ func TestPlaceGroupBudgetBoundaryPlacesNothing(t *testing.T) {
 	t.Parallel()
 
 	// given a level already at its monster budget
-	req := monsterspawn.GroupRequest{Num: 5, Active: 200, Total: 200, Base: monsterspawn.Stats{}}
+	req := spawn.GroupRequest{Num: 5, Active: 200, Total: 200, Base: spawn.Stats{}}
 
 	// when the pack is placed
 	placement := monsterspawn.PlaceGroup(openWorld(), scriptedRnd(t, []int32{0, 1}), req)
@@ -98,11 +99,11 @@ func TestPlaceGroupLeashRejectsAtRadiusFour(t *testing.T) {
 	// given a leashed pack whose anchor is blocked, and a world where the only
 	// other placeable tile sits four steps away — exactly on the leash limit
 	world := tileWorld([][2]int{{17, 18}, {21, 22}})
-	req := monsterspawn.GroupRequest{
+	req := spawn.GroupRequest{
 		Num:     1,
 		Total:   200,
-		Base:    monsterspawn.Stats{MaxHitPoints: 10, HitPoints: 10, Gargoyle: true},
-		Leader:  &monsterspawn.Leader{X: 16, Y: 17, Intelligence: 7},
+		Base:    spawn.Stats{MaxHitPoints: 10, HitPoints: 10, KeepsAnimation: true},
+		Leader:  &spawn.Leader{X: 16, Y: 17, Intelligence: 7},
 		Leashed: true,
 	}
 
@@ -128,7 +129,7 @@ func TestPlaceGroupRewindRetriesTheWholeAttempt(t *testing.T) {
 	// where the pack asks for two: every attempt places one and then exhausts
 	// its scatter budget
 	world := tileWorld([][2]int{{16, 16}})
-	req := monsterspawn.GroupRequest{Num: 2, Total: 200, Base: monsterspawn.Stats{}}
+	req := spawn.GroupRequest{Num: 2, Total: 200, Base: spawn.Stats{}}
 
 	// when the call runs out of retries
 	placement := monsterspawn.PlaceGroup(world, constRnd(0), req)

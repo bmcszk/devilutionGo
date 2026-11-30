@@ -3,10 +3,10 @@ package stores_test
 import (
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/entities"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inventory"
 	"github.com/bmcszk/devilutionGo/internal/diablo/stores"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
 // holdCases is the pinned hold-acceptance table (stores.cpp:610-626,

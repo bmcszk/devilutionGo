@@ -4,6 +4,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/experience"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/quests"
+	"github.com/bmcszk/devilutionGo/internal/game/progression"
 )
 
 // Quest and experience entry points the bean contract names for this tree. The
@@ -62,7 +63,7 @@ var (
 )
 
 // Experience entry points, re-exported from
-// internal/diablo/gamedata/experience.
+// internal/diablo/gamedata/experience and the generic flow it runs.
 var (
 	// AddExperience is Player::_addExperience (player.cpp:2407-2445).
 	AddExperience = experience.AddExperience
@@ -113,9 +114,9 @@ type (
 	// Thresholds is the Experience.tsv level ladder.
 	Thresholds = experience.Thresholds
 	// Progress is the local player's experience state.
-	Progress = experience.Progress
+	Progress = progression.Progress
 	// Award is one addExperience call.
-	Award = experience.Award
+	Award = progression.Award
 )
 
 // SimFlags is the game-mode gate set (gbIsSpawn/gbIsHellfire/gbIsMultiplayer).

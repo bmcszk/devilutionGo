@@ -3,9 +3,11 @@ package main
 import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
+	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -60,8 +62,11 @@ type outcomeFlow struct {
 type deviceLane struct {
 	game  *game.Game
 	state *world.State
-	input *inputbridge.Session
-	clock *frameClock
+	// monsters is the lane's live monster registry: the placement verb fills it
+	// and later slices' attack/experience handlers resolve ids through it.
+	monsters *gamemonsters.Registry
+	input    *inputbridge.Session
+	clock    *frameClock
 
 	// tracedNext is the next tick whose events the hooks have not yet read:
 	// the kernel's pass records events under the tick it ran as, which is
@@ -129,12 +134,28 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
 	state.CreateFromPack(world.StartingPack{Class: 0}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
-	k := kernel.New(world.NewSessionGate(state, state, 0), kernel.NewStreams(kernelSeed, movementStream))
+	// The lane's monster layer: the registry the placement verb fills, over the
+	// empty type table the boot has no asset source for yet (the dungeon's
+	// monster types load with the level-generation wiring). The registry is still
+	// the object the gate and the handlers resolve through, so the verb is live.
+	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, monsters.Options(monsters.AttackConfig{}))
+	state.SetMonsterView(registry)
+
+	gate := world.NewSessionGate(state, state, 0)
+	gate.SetPlacementView(registry)
+
+	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
+	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
 	g.Kernel = k
 
-	return &deviceLane{game: g, state: state, input: inputbridge.NewSession(k), clock: newFrameClock(src, g)}
+	lane := &deviceLane{
+		game: g, state: state, monsters: registry,
+		input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
+	}
+
+	return lane
 }
 
 // PushStick hands one classified left-stick decision to the submit site and

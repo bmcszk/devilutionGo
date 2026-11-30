@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/animation"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 )
 
 // attackSwordWarriorSteps is the single-swing table: frames=16, delay=1,

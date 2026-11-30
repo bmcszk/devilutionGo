@@ -392,7 +392,7 @@ func TestM1ScriptedSessionStateHashFoldsTheLayout(t *testing.T) {
 
 	// when one piece of the loaded grid changes class
 	grid := run.sim.grid.Grid()
-	grid.SOLData[grid.DPiece[run.sim.levels.layout.Entry.Y][run.sim.levels.layout.Entry.X]] |= world.TileSolid
+	grid.SOLData[grid.Piece[run.sim.levels.layout.Entry.Y][run.sim.levels.layout.Entry.X]] |= world.TileSolid
 	after := testsupport.StateHash(walkAdapter{state: run.sim.walk})
 
 	// then the hash moved with it
@@ -438,8 +438,8 @@ func assertSlotEvent(t *testing.T, log []persist.TickRecord, kind kernel.Kind, l
 
 // countGridClasses counts the loaded grid's tiles by classification.
 func countGridClasses(grid *world.Grid) (solid, walkable int) {
-	for y := range world.MAXDUNY {
-		for x := range world.MAXDUNX {
+	for y := range world.SizeY {
+		for x := range world.SizeX {
 			if grid.IsTileSolid(x, y) {
 				solid++
 
@@ -455,12 +455,15 @@ func countGridClasses(grid *world.Grid) (solid, walkable int) {
 
 // assertRingOnWalkableTiles pins that every monster of the kill ring stands on a
 // tile the loaded layout calls walkable.
+// assertRingOnWalkableTiles pins that the monster ring the walk places from comes
+// out of the committed layout's floors: the ring is a candidate pool (with slack
+// for tiles the level cannot host), so it never holds fewer than the ten kills.
 func assertRingOnWalkableTiles(t *testing.T, run *scriptedRun) {
 	t.Helper()
 
 	ring := run.sim.levels.ring
-	if len(ring) != monsterCount {
-		t.Fatalf("kill ring holds %d tiles, want %d", len(ring), monsterCount)
+	if len(ring) < monsterCount {
+		t.Fatalf("kill ring holds %d tiles, want at least %d", len(ring), monsterCount)
 	}
 
 	grid := run.sim.grid.Grid()
@@ -523,11 +526,12 @@ func (r *scriptedRun) enterTown() {
 	r.sim.clickWalk(r.nextTick(), nextSpawnTile)
 }
 
-// descendDungeon submits the descend verb: the gate lets it through, the world
-// slice loads the committed cathedral layout, and the walk's dungeon state moves
-// only when the KindDescended event arrives.
+// descendDungeon submits the descend verb and then places the level's monster
+// ring: the gate lets both through, the world slice loads the committed cathedral
+// layout, and the ring monsters arrive only from the placement verb's own events.
 func (r *scriptedRun) descendDungeon() {
 	r.sim.descend(r.nextTick())
+	r.sim.placeRing(r.nextTick())
 }
 
 // killFirst kills the monster the ring starts with; freeze at kill#1 names that

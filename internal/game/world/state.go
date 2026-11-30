@@ -10,19 +10,28 @@ type State struct {
 	grid  *Grid
 	hero  Tile
 	level int
-	kind  int
+	// levelKind is the dungeon_type the loaded level reports (State.Level).
+	levelKind LevelKind
 	// loaded records that a dungeon level has been loaded, so the gate can
 	// tell the first descend from a reload of the same level.
 	loaded bool
 	// pack is the hero the session raised, zero until CreateFromPack runs.
 	pack       StartingPack
 	packRaised bool
+	// monsters is the liveness view the diablo layer injects: the grid stores
+	// monster ids, the registry knows which are alive (ADR-008).
+	monsters MonsterView
 }
 
 // NewState builds the slice on a fresh grid with the player at origin.
 func NewState() *State {
 	return &State{grid: NewGrid()}
 }
+
+// SetMonsterView wires the liveness view the target predicate and the placement
+// rules read. A session with no view reports every occupied tile as blocked,
+// which is the honest answer for a registry it cannot see.
+func (s *State) SetMonsterView(view MonsterView) { s.monsters = view }
 
 // Grid returns the grid the slice owns (read access for the tile predicates
 // and for the SOL data loader).
@@ -33,7 +42,9 @@ func (s *State) Hero() Tile { return s.hero }
 
 // Level implements kernel.LevelView: the level number and dungeon_type the
 // session loaded, and ok=false in town and before the first descend.
-func (s *State) Level() (level, levelType int, ok bool) { return s.level, s.kind, s.loaded }
+func (s *State) Level() (level, levelType int, ok bool) {
+	return s.level, int(s.levelKind), s.loaded
+}
 
 // CreateFromPack raises the hero the pack describes onto tile — the state half
 // of CreatePlayer (player.cpp:2283-2330): the class, its starting stats and its
@@ -44,7 +55,7 @@ func (s *State) CreateFromPack(pack StartingPack, tile Tile) bool {
 		return false
 	}
 
-	s.hero = tile
+	s.setHero(tile)
 	s.pack = pack
 	s.packRaised = true
 
@@ -79,8 +90,8 @@ func (s *State) StepTo(tile Tile) bool {
 		return false
 	}
 
-	s.hero = tile
-	s.grid.DFlags[tile.Y][tile.X] |= FlagExplored
+	s.setHero(tile)
+	s.grid.Flags[tile.Y][tile.X] |= FlagExplored
 
 	return true
 }
@@ -96,10 +107,24 @@ func (s *State) Range(tile Tile) int {
 	return max(dx, dy)
 }
 
-// TargetAt reports whether the tile holds a live target. The grid slice holds
-// no monsters yet (they land with the entity wave), so no tile has one; the
-// movement slice answers honestly instead of inventing an occupant.
-func (*State) TargetAt(Tile) (alive, ok bool) { return false, false }
+// TargetAt reports whether the tile holds a live target: the grid's dMonster
+// names the monster and the injected view says whether it still has life, so an
+// empty tile is (false, false) and a corpse is (false, true) — the pair the
+// click gate's dead-target rule reads.
+func (s *State) TargetAt(tile Tile) (alive, ok bool) {
+	id, occupied := s.grid.MonsterIDAt(tile)
+	if !occupied {
+		return false, false
+	}
+
+	if s.monsters == nil {
+		return false, true
+	}
+
+	alive, _ = s.monsters.MonsterAt(id)
+
+	return alive, true
+}
 
 // sessionRecord freezes the session into the value a save slot carries: the
 // hero's tile, the loaded level's identity and the pack the hero was raised
@@ -111,7 +136,7 @@ func (s *State) sessionRecord() (SessionRecord, bool) {
 	}
 
 	return SessionRecord{
-		Level: s.level, LevelType: s.kind, Loaded: s.loaded, Hero: s.hero, Pack: s.pack,
+		Level: s.level, LevelType: int(s.levelKind), Loaded: s.loaded, Hero: s.hero, Pack: s.pack,
 	}, true
 }
 
@@ -122,7 +147,8 @@ func (s *State) sessionRecord() (SessionRecord, bool) {
 // level to load, so only the hero and the pack move; ok=false changes nothing.
 func (s *State) restoreSession(record SessionRecord, source LevelSource) (Place, bool) {
 	if !record.Loaded {
-		s.hero, s.pack, s.packRaised = record.Hero, record.Pack, true
+		s.setHero(record.Hero)
+		s.pack, s.packRaised = record.Pack, true
 
 		return Place{}, true
 	}
@@ -140,6 +166,21 @@ func (s *State) restoreSession(record SessionRecord, source LevelSource) (Place,
 	s.pack, s.packRaised = record.Pack, true
 
 	return place, true
+}
+
+// setHero moves the hero onto tile and mirrors the tile into the grid's
+// Occupancy.Player (dPlayer, gendung.h: the cell holds the player id + 1), so
+// the hero field and the grid can never disagree.
+func (s *State) setHero(tile Tile) {
+	if InDungeonBounds(s.hero.X, s.hero.Y) {
+		s.grid.Occupancy.Player[s.hero.Y][s.hero.X] = 0
+	}
+
+	s.hero = tile
+
+	if InDungeonBounds(tile.X, tile.Y) {
+		s.grid.Occupancy.Player[tile.Y][tile.X] = 1
+	}
 }
 
 func absInt(v int) int {

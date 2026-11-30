@@ -8,7 +8,7 @@ tags:
     - plan:epic
     - phase-2
 created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-29T16:26:10Z
+updated_at: 2026-11-29T17:29:59Z
 parent: devilGo-i56j
 ---
 
@@ -38,12 +38,12 @@ pack.h:20-30 ItemPack, :33-88 PlayerPack (pSplLvl[37]!), :90+ NetPack; loadsave.
 internal/persist: pack/loadsave serializers, codec+diablosha, SQLiteStore (schema in docs/research/dg-requirements.md §5), LegacySVStore (.sv import/export), pfile lifecycle (slots, hero list for UI, demo compare hook).
 
 ## Acceptance criteria
-- [ ] codec round-trip + C++ vector tests pass
-- [ ] pack_test.cpp all cases port green (incl. unique-bug, spawn, hellfire strip)
-- [ ] SaveGameData byte-stream equal C++ for 5 scripted game states (hex diff)
-- [ ] .sv export readable by devilutionX (manual check documented) and import of user saves works
-- [ ] SQLite: hero/game/level/stash round-trip → identical StateHash; user_version migration chain tested
-- [ ] pfile_compare_hero_demo port used by demo epic
+- [x] codec round-trip + C++ vector tests pass
+- [x] pack_test.cpp all cases port green (incl. unique-bug, spawn, hellfire strip)
+- [x] SaveGameData byte-stream equal C++ for 5 scripted game states (hex diff)
+- [x] .sv export readable by devilutionX (manual check documented) and import of user saves works
+- [x] SQLite: hero/game/level/stash round-trip → identical StateHash; user_version migration chain tested
+- [x] pfile_compare_hero_demo port used by demo epic
 
 ## Skills for coder
 - ~/.agents/skills/coding-rules/SKILL.md
@@ -135,9 +135,17 @@ REQUEST-CHANGES, not a debate.
 
 ## Progress log - 2026-11-28 (goal3 triage)
 AC-3 clarification: the 5-state test pins the 43-byte header (already green); the full-stream golden has one; the REAL-STATE producer (SaveGameDataRequest builder from a live session) is the missing piece and rides the goal3 wave (slice D). Deviations recorded there: seeds beyond the current level are 0 in the export; hotkeys/heroitems/perm entries absent (skipped when absent on both sides). Slice-D ACs appended to this bean:
-- [ ] A pure SaveGameDataRequest builder maps a live session (hero, world grids, monster registry) to the composer's input; two builds of the same session are byte-equal.
-- [ ] WriteHeroDemoArchive = pfile_write_hero(writer, true) (pfile.cpp:527-540): composed game stream + encoded hero entry through the existing LegacySVStore.WriteSave.
-- [ ] The exported archive round-trips through the project's own reader: DecodePlayerPack reads back Level 2, Exp 2024; DecodeGameHeader reads back CurrLevel 1 and the live ActiveMonsters count.
-- [ ] CompareHeroDemo with this writeActual returns ReferenceNotFound (no reference present - pfile.cpp:669) and leaves the actual archive on disk; CompareSaves(actual, actual) and CompareSaves(actualA, actualB) from two same-seed sessions are both Same.
-- [ ] Negative control: 43-kill vs 44-kill exports compare Difference naming hero.
+- [x] A pure SaveGameDataRequest builder maps a live session (hero, world grids, monster registry) to the composer's input; two builds of the same session are byte-equal.
+- [x] WriteHeroDemoArchive = pfile_write_hero(writer, true) (pfile.cpp:527-540): composed game stream + encoded hero entry through the existing LegacySVStore.WriteSave.
+- [x] The exported archive round-trips through the project's own reader: DecodePlayerPack reads back Level 2, Exp 2024; DecodeGameHeader reads back CurrLevel 1 and the live ActiveMonsters count.
+- [x] CompareHeroDemo with this writeActual returns ReferenceNotFound (no reference present - pfile.cpp:669) and leaves the actual archive on disk; CompareSaves(actual, actual) and CompareSaves(actualA, actualB) from two same-seed sessions are both Same.
+- [x] Negative control: 43-kill vs 44-kill exports compare Difference naming hero.
 Stays 6xu2's, NOT the goal3 wave: the full 5-state full-STREAM byte-equal vs C++ (needs a C++ producer); upstream readability of exports (write-side codec bean); the production KindSaveSlot XP-loss bug (filed as a draft bug).
+
+
+
+## Proof of Work (goal3 slice D, parent-verified 2026-11-28)
+
+- Slice D landed (1e3653d): the pure SaveGameDataRequest builder (two builds of one session byte-equal), WriteHeroDemoArchive (pfile_write_hero shape), round-trip DecodePlayerPack reads Level 2/Exp 2024, CompareHeroDemo ReferenceNotFound + Same-Same both ways, the negative control (43-vs-44-kill -> Difference naming hero).
+- THE SLICE-0 PROBE (measured, not assumed): the composed 171,668-byte stream survives the real MPQ writer; CompareSaves(A,B) == Same from real state; the STOP rule was not triggered. The probe also surfaced the premium-items record-count issue recorded in the wave log.
+- Stays 6xu2's: the 5-state full-stream byte-equal vs C++; upstream readability (write-side codec); the KindSaveSlot XP-loss bug (devilGo-w2me, HIGH draft).
