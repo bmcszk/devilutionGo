@@ -78,7 +78,6 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
-	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -305,9 +304,4 @@ func monsterClass(t monsters.Type) combat.MonsterClass {
 	}
 
 	return payload.Class
-}
-
-// spawnRnd adapts a bound random source to PlaceGroup's int32 source.
-func spawnRnd(rnd kernel.Rnd) spawn.Rnd {
-	return spawn.Rnd{GenerateRnd: func(bound int32) int32 { return int32(rnd(int(bound))) }}
 }
