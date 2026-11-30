@@ -25,13 +25,24 @@ type laneAIWorld struct {
 	state *world.State
 }
 
-// MonsterStep implements ai.World.
+// MonsterStep implements ai.World: IsTileAvailable's occupied half plus the tile's
+// solidity (monster.cpp:1794-1801, :3125-3155).
+//
+// It refuses on the RAW dMonster cell, not on a resolved occupant: the cell is
+// NON-ZERO for a standing monster (id + 1) AND for one in flight into the tile
+// (the negated id WalkInDirection writes, monster.cpp:5045-5050), and upstream
+// refuses both. It also refuses a dPlayer cell, which is the hero's own tile.
 func (w laneAIWorld) MonsterStep(tile world.Tile) bool {
-	if _, ok := w.state.MonsterIDAt(tile); ok {
+	if !world.InDungeonBounds(tile.X, tile.Y) {
 		return false
 	}
 
-	return w.state.Grid().IsTileWalkable(tile.X, tile.Y)
+	grid := w.state.Grid()
+	if grid.Occupancy.Monster[tile.Y][tile.X] != 0 || grid.Occupancy.Player[tile.Y][tile.X] != 0 {
+		return false
+	}
+
+	return grid.IsTileWalkable(tile.X, tile.Y)
 }
 
 // Solid implements ai.World.

@@ -45,7 +45,7 @@ func (s *State) OccupyMonsterCellMoving(id int, tile Tile) {
 // OccupyMonster writes one monster's occupancy onto the tile it stands on —
 // Monster::occupyTile (monster.cpp:5045-5050). Upstream stores the id + 1 in
 // dMonster so 0 means "no monster"; a negative value marks a monster in flight
-// (isMoving), which this slice does not carry yet. It reports false when the
+// (isMoving), written by OccupyMonsterCellMoving. It reports false when the
 // tile is outside the dungeon or already holds a monster, so a placement can
 // never overwrite another monster the way `dMonster[tile] = id` would.
 func (g *Grid) OccupyMonster(id int, tile Tile) bool {
@@ -91,8 +91,9 @@ func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
 
 	cell := g.Occupancy.Monster[tile.Y][tile.X]
 	if cell <= 0 {
-		// 0 is empty; a negative cell is a monster in flight, which reports no
-		// standing occupant here (the moving flag lands with monster movement).
+		// 0 is empty; a negative cell is a monster IN FLIGHT into this tile (the
+		// marker WalkInDirection writes, monster.cpp:5045-5050), which has no
+		// standing occupant here — the walk's arrival promotes it to positive.
 		return 0, false
 	}
 
