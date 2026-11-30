@@ -164,6 +164,27 @@ const (
 	// the session now holds, C the dungeon_type and the hero tile packed as
 	// levelType<<16 | Y*SizeX+X (the tile packing Descended already uses).
 	KindLoadedSlot Kind = "LoadedSlot"
+
+	// KindProcessMonsters runs the monster AI's one ordered per-tick pass
+	// (ProcessMonsters, monster.cpp:4266-4349). It is a command with no
+	// payload because it acts on the whole registry, not on one monster; the
+	// AI driver runs INSIDE the pass so its per-monster order and its rolls
+	// are part of the trace like any other handler (ADR-018 laws 1 and 3).
+	KindProcessMonsters Kind = "ProcessMonsters"
+	// KindMonsterMoved announces one monster's arrival on a new tile
+	// (MonsterWalk's `monster.position.tile += (var1, var2)`,
+	// monster.cpp:1099-1104); A is the monster id, B and C the tile packed as
+	// Y*SizeX+X (the packing MonsterDied already uses).
+	KindMonsterMoved Kind = "MonsterMoved"
+	// KindMonsterModeChanged announces one monster's stance transition
+	// (Monster.mode, monster.h:77-99); A is the monster id and B the new mode
+	// word. The mode gates every behaviour, so the trace records it.
+	KindMonsterModeChanged Kind = "MonsterModeChanged"
+	// KindMonsterAttacked announces a monster's blow landing on the hero
+	// (MonsterAttackPlayer, monster.cpp:1176-1262); A is the attacking
+	// monster's id and B the damage word the hero took, in the game's own
+	// hit-point scale.
+	KindMonsterAttacked Kind = "MonsterAttacked"
 )
 
 // Kind identifies a command or an event type by domain name. The literal

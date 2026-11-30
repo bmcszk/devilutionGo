@@ -10,6 +10,38 @@ type MonsterView interface {
 	MonsterAt(id int) (alive, ok bool)
 }
 
+// OccupyMonsterCell writes one tile's monster cell the way Monster::occupyTile
+// does for a STANDING monster (monster.cpp:5045-5050, isMoving = false): the
+// monster's id + 1, positive.
+func (g *Grid) OccupyMonsterCell(id int, tile Tile) {
+	g.writeMonsterCell(id, tile, 1)
+}
+
+// OccupyMonsterCellMoving writes one tile's monster cell the way Monster::occupyTile
+// does for a monster IN FLIGHT (monster.cpp:5045-5050, isMoving = true): the
+// monster's id + 1, NEGATED — upstream's "crossing this tile right now" marker.
+func (g *Grid) OccupyMonsterCellMoving(id int, tile Tile) {
+	g.writeMonsterCell(id, tile, -1)
+}
+
+// writeMonsterCell is the shared cell write; sign is +1 standing, -1 in flight.
+func (g *Grid) writeMonsterCell(id int, tile Tile, sign int32) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return
+	}
+
+	g.Occupancy.Monster[tile.Y][tile.X] = sign * int32(id+1)
+}
+
+// OccupyMonsterCell writes one tile's monster cell through the session grid.
+func (s *State) OccupyMonsterCell(id int, tile Tile) { s.grid.OccupyMonsterCell(id, tile) }
+
+// OccupyMonsterCellMoving writes one tile's in-flight monster cell through the
+// session grid.
+func (s *State) OccupyMonsterCellMoving(id int, tile Tile) {
+	s.grid.OccupyMonsterCellMoving(id, tile)
+}
+
 // OccupyMonster writes one monster's occupancy onto the tile it stands on —
 // Monster::occupyTile (monster.cpp:5045-5050). Upstream stores the id + 1 in
 // dMonster so 0 means "no monster"; a negative value marks a monster in flight
@@ -46,6 +78,9 @@ func (s *State) OccupyMonster(id int, tile Tile) bool { return s.grid.OccupyMons
 // ReleaseMonster clears one monster's occupancy through the session grid
 // (M_ClearSquares, monster.cpp:3948-3955).
 func (s *State) ReleaseMonster(id int, tile Tile) bool { return s.grid.ReleaseMonster(id, tile) }
+
+// MonsterIDAt implements the registry's tile query through the session grid.
+func (s *State) MonsterIDAt(tile Tile) (id int, ok bool) { return s.grid.MonsterIDAt(tile) }
 
 // MonsterIDAt resolves dMonster at a tile to the 0-based monster id, ok=false
 // when the tile holds no monster (dMonster == 0) or lies outside the dungeon.

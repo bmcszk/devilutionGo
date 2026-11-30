@@ -65,6 +65,9 @@ type Type struct {
 	Armour int
 	// Intelligence is the aggression driver copied onto the monster.
 	Intelligence int
+	// ToHit is the monster's own chance to hit at Normal difficulty (Diablo: the
+	// monstdat toHit column, Monster::toHit monster.cpp:5010-5027).
+	ToHit int
 	// Frames is the stand animation's frame count.
 	Frames int
 	// Animation is the row's six animation sequences' frame counts, their tick

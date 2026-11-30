@@ -83,11 +83,13 @@ type monstdatColumnIndexes struct {
 	minDamage, maxDamage, minDamageSpecial, maxDamageSpecial      int
 	armorClass, monsterClass, exp                                 int
 	animFrameNum, selectionRegion, minDunLvl, maxDunLvl, avail    int
+	toHit                                                         int
 }
 
 // monstdatNumbers is one row's numeric columns, parsed together.
 type monstdatNumbers struct {
 	level, exp, hpMin, hpMax, intelligence int
+	toHit                                  int
 	minDamage, maxDamage                   int
 	minDamageSpecial, maxDamageSpecial     int
 	armorClass                             int
@@ -169,6 +171,7 @@ func monstdatColumns(t *enginetxtdata.Table) (monstdatColumnIndexes, error) {
 		{"frames[6]", &columns.frames},
 		{"rate[6]", &columns.rate},
 		{"animFrameNum", &columns.animFrameNum},
+		{"toHit", &columns.toHit},
 		{"selectionRegion", &columns.selectionRegion},
 		{"minDunLvl", &columns.minDunLvl},
 		{"maxDunLvl", &columns.maxDunLvl},
@@ -239,6 +242,7 @@ func parseMonstdatRow(row []string, columns monstdatColumnIndexes) (monsters.Typ
 		MaxDamageSpecial: numbers.maxDamageSpecial,
 		Armour:           numbers.armorClass,
 		Intelligence:     numbers.intelligence,
+		ToHit:            numbers.toHit,
 		Frames:           int(animation.Frames[monsterGraphicStand]),
 		Animation:        animation,
 		SelectionRegion:  band.region,
@@ -262,6 +266,7 @@ func parseMonstdatNumbers(row []string, columns monstdatColumnIndexes, id string
 		{columns.hpMin, "hitPointsMinimum", &numbers.hpMin},
 		{columns.hpMax, "hitPointsMaximum", &numbers.hpMax},
 		{columns.intelligence, "intelligence", &numbers.intelligence},
+		{columns.toHit, "toHit", &numbers.toHit},
 		{columns.minDamage, "minDamage", &numbers.minDamage},
 		{columns.maxDamage, "maxDamage", &numbers.maxDamage},
 		{columns.minDamageSpecial, "minDamageSpecial", &numbers.minDamageSpecial},
