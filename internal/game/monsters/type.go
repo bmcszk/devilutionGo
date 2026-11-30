@@ -1,12 +1,34 @@
-// Package monsters is the generic ARPG monster mechanism: a registry of placed
-// monsters with stable ids, their tile occupancy, the placement verb, the kill
-// path and the death flow — all over an injected world, an injected random
-// source and an injected content seam (ADR-022).
+// Package monsters is the generic ARPG monster mechanism (ADR-022): the monster
+// registry with stable ids, their tile occupancy, the placement verb, the pack
+// placement wiring, the kill path and the death flow — and the SHAPES a content
+// pack parameterises, all over an injected world, an injected random source and an
+// injected content seam.
 //
-// What is NOT here: any game's monster data. A content pack supplies its type
-// rows, its hit-point rule, its damage formula and the two content state hooks
-// through Options; internal/diablo/monsters is the first such pack (Diablo's
-// monstdat rows, the 1/64 hit-point scale, PlrHitMonst and the PLR_MODE ordinals).
+// The generic MEAT:
+//
+//   - registry.go: the slot array, the budget guard, the occupancy writes, the kill
+//     counts and the died queue;
+//   - attack.go, death.go: the kill path (resolve the target, ask the content's
+//     Resolve, apply the word, tag, announce) and the death flow;
+//   - place.go: the placement verb and the pack placement wiring (StatePlacement
+//     adapts a session grid to the pure spawn algorithm);
+//   - spawn.go: what every ARPG writes when it puts a monster on a tile;
+//   - hitpoints.go, stagger.go, modes.go, melee.go, placement.go: the SHAPES — the
+//     hit-point roll, the melee-stagger threshold, the death state, the hero-side
+//     melee inputs, and the stat words a placed monster copies;
+//   - types.go, type.go: the nil-safe type table, its row readers, and the Type row
+//     every pack emits;
+//   - ai/: the behaviour kernel the content pack's strategies plug into.
+//
+// What is NOT here: any game's monster DATA. A content pack supplies its type rows,
+// the numbers the shapes are configured with, its damage formula and its state hooks
+// through Options; internal/diablo/monsters is the first such pack.
+//
+// PLACEMENT LAW (binding, from the owner's 2026-11-29 directive): a function that
+// would be true of every ARPG lives in internal/game. internal/diablo keeps only what
+// is true of Diablo — its corpus schema, the constants fed into these shapes, and the
+// monster families that exist only there. cmd assembles and supplies data; it
+// implements no mechanism.
 //
 // The kernel vocabulary (KindPlaceMonster, KindMonsterPlaced, KindMonsterDied)
 // lives in game/kernel and does not change here, so no trace hash moves.

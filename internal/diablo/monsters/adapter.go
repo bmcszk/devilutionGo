@@ -20,6 +20,20 @@
 // FLOW (registry, placement verb, kill path, death flow) lives there too and is not
 // duplicated here.
 //
+// CHARTER (binding, owner directive 2026-11-29): this package holds SCHEMA +
+// CONSTANTS + EXCEPTIONS and nothing else —
+//
+//   - SCHEMA: the monstdat column mapping by header name (inittypes.go), its
+//     enum-name tables, and the Payload it emits;
+//   - CONSTANTS: the 1/64 scale, InitMonster's halving, the melee-stagger margin, the
+//     mode/goal ordinals, the monster budget, the class vitals and the experience
+//     numbers (adapter.go, levelup.go, progression.go, place.go);
+//   - EXCEPTIONS: the families that exist only in this game — the Sneak family's
+//     always-hard blows, the Gargoyle's kept animation, the Golem's summon row.
+//
+// A function that would be true of every ARPG does not belong here: it belongs in
+// internal/game/monsters (PLACEMENT LAW). cmd assembles; it implements nothing.
+//
 // Recorded deviations from monster.cpp, each with its home:
 //
 //   - InitMonster's animation draws: upstream rolls
