@@ -77,7 +77,7 @@ func TestFallenFearIsBoundedByTheNineByNineSquare(t *testing.T) {
 // (monster.cpp:2337-2366). A TAIL coin does nothing and spends exactly one draw.
 func TestFallenRallyRaisesThePack(t *testing.T) {
 	// given a Fallen at intelligence 1 with a pack mate two tiles away
-	h := newHarness(t, []int{0}, rowWithIntelligence(ai.BehaviourFallen, 1))
+	h := newHarness(t, []int{0}, fallenRowAt(1))
 	caller := h.spawn(world.Tile{X: 40, Y: 40})
 	packMate := h.spawnAt(0, world.Tile{X: 42, Y: 40})
 	lastFrame(&caller.AnimInfo)
@@ -103,7 +103,7 @@ func TestFallenRallyRaisesThePack(t *testing.T) {
 // coin leaves the monster alone after exactly ONE draw.
 func TestFallenRallySpendsOneCoinAndDoesNothingOnATail(t *testing.T) {
 	// given
-	h := newHarness(t, []int{1}, rowWithIntelligence(ai.BehaviourFallen, 1))
+	h := newHarness(t, []int{1}, fallenRowAt(1))
 	caller := h.spawn(world.Tile{X: 40, Y: 40})
 	packMate := h.spawnAt(0, world.Tile{X: 42, Y: 40})
 	lastFrame(&caller.AnimInfo)

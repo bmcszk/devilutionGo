@@ -99,14 +99,35 @@ func settleAttack(
 	tagMonster(in.Target)
 
 	if !reg.hasNoLife(in.Target) {
-		if onHit := reg.opts.Content.OnHit; onHit != nil {
-			onHit(reg, int(c.C), int(damage))
-		}
-
-		return nil
+		return hitEvents(reg, c, in.Target, int(damage))
 	}
 
 	return killMonster(reg, int(c.C), in.Target, StreamCombat, damage)
+}
+
+// hitEvents runs the content's non-lethal-hit hook and announces the stance the
+// hook moved the monster into. The transition is a real state change, so ADR-018 law
+// 2 makes it an event: KindMonsterModeChanged, in the shape the AI driver's own mode
+// announcements use, so a presentation consumer sees a hit reaction the same way it
+// sees any other stance change.
+func hitEvents(reg *Registry, c kernel.Command, monster *entities.Monster, damage int) []kernel.Event {
+	onHit := reg.opts.Content.OnHit
+	if onHit == nil {
+		return nil
+	}
+
+	before := monster.Mode
+	onHit(reg, int(c.C), damage)
+
+	if monster.Mode == before {
+		return nil
+	}
+
+	return []kernel.Event{{
+		Kind: kernel.KindMonsterModeChanged,
+		A:    int32(c.C),
+		B:    int32(monster.Mode),
+	}}
 }
 
 // tagMonster is Monster::tag (monster.cpp:4981-4983): the kill mask records which

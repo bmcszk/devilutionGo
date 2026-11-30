@@ -58,7 +58,7 @@ func TestTheDriverRunsTheFourLevelOneBehaviours(t *testing.T) {
 func newFallenSim(t *testing.T) *fallenSim {
 	t.Helper()
 
-	h := newHarness(t, []int{1}, withLevel(rowWithIntelligence(ai.BehaviourFallen, 0), 1))
+	h := newHarness(t, []int{1}, withLevel(fallenRowAt(0), 1))
 
 	for _, tile := range []world.Tile{{X: 40, Y: 40}, {X: 43, Y: 41}, {X: 46, Y: 43}} {
 		h.spawnAt(0, tile)

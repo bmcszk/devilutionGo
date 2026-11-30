@@ -267,10 +267,10 @@ func rowWithLevel(behaviour string, level int) gamemonsters.Type {
 	return row
 }
 
-// rowWithIntelligence is the plain behaviour row at a given intelligence, which the
-// rally radius and the attack-goal length derive from.
-func rowWithIntelligence(behaviour string, intelligence int) gamemonsters.Type {
-	return rowBase(behaviour, intelligence)
+// fallenRowAt is a Fallen row at a given intelligence, which the rally radius and
+// the attack-goal length derive from.
+func fallenRowAt(intelligence int) gamemonsters.Type {
+	return rowBase(ai.BehaviourFallen, intelligence)
 }
 
 // placeRow is the content Place hook the behaviour tests need: the stat words

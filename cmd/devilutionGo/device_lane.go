@@ -7,7 +7,6 @@ import (
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
-	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
@@ -141,7 +140,13 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// empty type table the boot has no asset source for yet (the dungeon's
 	// monster types load with the level-generation wiring). The registry is still
 	// the object the gate and the handlers resolve through, so the verb is live.
-	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, monsters.Options(monsters.AttackConfig{}))
+	//
+	// The content hooks are the AI pack's: a hard hit interrupts a monster
+	// (OnHit -> M_StartHit's Scavenger reset + StartMonsterGotHitIfHard) and a
+	// Fallen's death scatters its pack (OnDeathArea -> M_FallenFear). Both are
+	// passed IN because the pack imports this package's Type rows, not the other
+	// way round.
+	registry := gamemonsters.NewRegistry(monsters.NewTypeTable(nil), state, laneMonsterOptions(state))
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)
@@ -299,34 +304,28 @@ func eventOfKind(events []kernel.Event, kind kernel.Kind) kernel.Event {
 	return kernel.Event{}
 }
 
-// laneAIState builds the AI kernel state over the lane's registry and grid: the
-// world surface the behaviours read, the Diablo profile (the leash radius and the
-// hard-hit policy) and the registry. The roll source comes from the kernel's
-// "monsters" stream, which ai.Register binds.
-func laneAIState(state *world.State, registry *gamemonsters.Registry) *coreai.State {
-	return &coreai.State{
-		World:    laneAIWorld{state: state},
-		Registry: registry,
-		Profile: coreai.Profile{
-			// The leash radius is DirOK's `< 4` (monster.cpp:4372-4376).
-			LeashRadius: 4,
-			HardHit:     laneHardHit(registry),
-		},
-	}
+// laneMonsterOptions is the Diablo content pack's options over the lane's grid: the
+// 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI hooks the pack
+// cannot wire itself (it imports this package's Type rows, not the other way round).
+func laneMonsterOptions(state *world.State) gamemonsters.Options {
+	aiWorld := laneAIWorld{state: state}
+
+	return monsters.Options(monsters.AttackConfig{
+		OnHit:       monsterai.HitHook(aiWorld),
+		OnDeathArea: monsterai.DeathHook(aiWorld),
+	})
 }
 
-// laneHardHit closes IsHardHit over the registry so the policy can resolve the
-// monster's own level from its type row (monsters.HardHit).
-func laneHardHit(registry *gamemonsters.Registry) func(*entities.Monster, int) bool {
-	return func(m *entities.Monster, damage int) bool {
-		level := 0
+// laneAIState builds the AI kernel state over the lane's registry and grid: the
+// world surface the behaviours read, Diablo's profile (the leash radius, the
+// hard-hit policy and the per-tick regeneration) and the registry. The roll source
+// comes from the kernel's "monsters" stream, which ai.Register binds.
+func laneAIState(state *world.State, registry *gamemonsters.Registry) *coreai.State {
+	aiWorld := laneAIWorld{state: state}
 
-		if id, ok := registry.OccupantAt(world.Tile{X: m.Position.Tile.X, Y: m.Position.Tile.Y}); ok {
-			if spec, found := registry.Type(id); found {
-				level = spec.Level
-			}
-		}
-
-		return monsters.HardHit(level, m, damage)
+	return &coreai.State{
+		World:    aiWorld,
+		Registry: registry,
+		Profile:  monsterai.Profile(registry),
 	}
 }

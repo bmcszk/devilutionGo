@@ -42,20 +42,23 @@
 //     Doppelganger, Jesters, Peril, life/mana steal, knockback) is not ported:
 //     every branch reads _pIFlags / pDamAcFlags, which are zero for an unequipped
 //     hero, so the word is identical. Home: the item-effect bean.
-//   - M_StartHit's knockback, and the animation frames its StartMonsterGotHit
-//     reaches, are AI state: the hit's STANCE transition IS wired (Content.OnHit
-//     calls the AI kernel's StartMonsterGotHitIfHard with this package's HardHit
-//     policy), while the knockback needs the hero-side item flags. Home: the
-//     item-effect bean.
+//   - M_StartHit's KNOCKBACK is not ported: it needs the hero-side item flags
+//     (ISPLKNOCK / pDamAcFlags), which are zero for an unequipped hero. Home: the
+//     item-effect bean. The hit's STANCE transition IS wired, through
+//     AttackConfig.OnHit: the composition root passes the AI pack's hook
+//     (diablo/monsters/ai's HitHook, which runs M_StartHit's Scavenger-goal reset and
+//     StartMonsterGotHitIfHard with THIS package's HardHit policy). A registry built
+//     without a hook simply never interrupts a monster.
 //   - IsPlayerMinion reads the AI id instead of the MFLAG_GOLEM bit, because the
 //     monstdat ability-flag packing is deferred.
 //   - SpawnLoot, the death sound, NewMonsterAnim, CheckQuestKill and the acid
 //     puddle are deferrals; none of them changes the hit points, the death or the
 //     experience award.
-//   - M_FallenFear IS wired (Content.OnDeathArea) but the hook it calls lives in
-//     internal/diablo/monsters/ai, which imports this package's Type rows rather
-//     than the other way round — so the composition root (cmd) passes it in. A
-//     registry built without it simply has no death-flow area effect.
+//   - M_FallenFear is NOT this package's to wire: the hook lives in
+//     internal/diablo/monsters/ai, which imports this package's Type rows rather than
+//     the other way round, so the composition root (cmd) passes it in through
+//     AttackConfig.OnDeathArea. A registry built without a hook has no death-flow area
+//     effect at all.
 //   - IsHardHit's `(dam>>6) >= level + 3` and the Sneak family's always-true rows
 //     ride the generic Profile.HardHit policy, which the composition root injects;
 //     it is not a constant of this package because it reads the monster's level.
@@ -106,6 +109,11 @@ type AttackConfig struct {
 	// Weapon is the equipped weapon type PlrHitMonst's class modifiers branch on;
 	// an unequipped hero has WeaponNone.
 	Weapon combat.WeaponType
+	// OnHit is the non-lethal-hit hook: it runs after a damage word lands on a
+	// monster that still has life (Diablo: M_StartHit's Scavenger-goal reset plus
+	// StartMonsterGotHit on a hard hit, monster.cpp:3970-3986). nil leaves the hit
+	// with no stance transition.
+	OnHit func(reg *monsters.Registry, id, damage int)
 	// OnDeathArea is the death-flow area hook; nil leaves it unwired.
 	OnDeathArea func(reg *monsters.Registry, tile world.Tile)
 }
@@ -146,6 +154,7 @@ func Options(cfg AttackConfig) monsters.Options {
 			Hittable:    PossibleToHit,
 			Resolve:     Resolver(cfg),
 			OnDeath:     monsterDeathState,
+			OnHit:       cfg.OnHit,
 			OnDeathArea: cfg.OnDeathArea,
 		},
 	}
