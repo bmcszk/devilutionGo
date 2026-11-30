@@ -4,15 +4,21 @@
 //   - the monstdat.tsv type table, read by header name, emitted as generic
 //     game/monsters.Type rows with Diablo's own payload (the MonsterAIID ordinal
 //     and the undead/demon/animal class);
-//   - InitMonster's single-player hit-point rule (the halving, monster.cpp:207-211)
-//     and the stat block monster.cpp:195-278 writes;
+//   - the constants the generic SHAPES take as configuration: the 1/64 hit-point
+//     scale, InitMonster's single-player halving, the melee-stagger margin, the
+//     monster-mode ordinals, the damage formula's weapon and class terms;
+//   - the monster-family EXCEPTIONS: the Sneak family's always-hard blows and the
+//     Gargoyle's kept animation;
 //   - the damage formula: combat.PlrHitMonstCore, fed through the generic
 //     mechanism's Resolve seam;
-//   - the PLR_MODE / MonsterGoal ordinals the death state writes;
-//   - the experience ladder policy and the level-up rule.
+//   - the experience ladder's numbers and the class vitals (levelup.go,
+//     progression.go).
 //
-// The generic flow (registry, placement verb, kill path, death flow) lives in
-// internal/game/monsters and is not duplicated here.
+// The generic shapes themselves (the hit-point roll, the stagger threshold, the
+// death state, the melee input derivation, the placed stat words) live in
+// internal/game/monsters and take this package's constants as config. The generic
+// FLOW (registry, placement verb, kill path, death flow) lives there too and is not
+// duplicated here.
 //
 // Recorded deviations from monster.cpp, each with its home:
 //
@@ -49,8 +55,11 @@
 //     (diablo/monsters/ai's HitHook, which runs M_StartHit's Scavenger-goal reset and
 //     StartMonsterGotHitIfHard with THIS package's HardHit policy). A registry built
 //     without a hook simply never interrupts a monster.
-//   - IsPlayerMinion reads the AI id instead of the MFLAG_GOLEM bit, because the
-//     monstdat ability-flag packing is deferred.
+//   - The summon flag is recognised by AI id instead of the MFLAG_GOLEM bit, because
+//     the monstdat ability-flag packing is deferred: a golem monster is created from
+//     the Golem row alone, so placeMonster sets the generic Summoned flag from that
+//     row's AI. The generic mechanism (and game/monsters/ai) reads the flag, never
+//     the AI ordinal.
 //   - SpawnLoot, the death sound, NewMonsterAnim, CheckQuestKill and the acid
 //     puddle are deferrals; none of them changes the hit points, the death or the
 //     experience award.
@@ -59,9 +68,9 @@
 //     the other way round, so the composition root (cmd) passes it in through
 //     AttackConfig.OnDeathArea. A registry built without a hook has no death-flow area
 //     effect at all.
-//   - IsHardHit's `(dam>>6) >= level + 3` and the Sneak family's always-true rows
-//     ride the generic Profile.HardHit policy, which the composition root injects;
-//     it is not a constant of this package because it reads the monster's level.
+//   - IsHardHit's `(dam>>6) >= level + 3` rides the generic HardHitRule, and the Sneak
+//     family's always-true rows are this package's exception in front of it; the AI
+//     pack injects the composition as the generic Profile.HardHit policy.
 package monsters
 
 import (
@@ -90,6 +99,8 @@ const (
 	// maxMonsters is MaxMonsters (monster.h:38), the fixed monster array size: the
 	// capacity the Diablo game hands the generic registry.
 	maxMonsters = 200
+	// hardHitMargin is IsHardHit's `level + 3` headroom (monster.cpp:986-998).
+	hardHitMargin = 3
 )
 
 // The FEAR_AURA rows' type indices (monster.h's _monster_id order, monstdat.cpp).
@@ -98,6 +109,23 @@ const (
 	mtStalker = 30
 	mtUnseen  = 31
 	mtIllweav = 32
+)
+
+// The Diablo constants, shaped for the generic mechanism's seams: every number lives
+// in the const block above and every shape in internal/game/monsters.
+var (
+	// singlePlayerHitPoints is InitMonster's hit-point rule: the 1/64 scale and the
+	// single-player halving (monster.cpp:207-211).
+	singlePlayerHitPoints = monsters.HitPointRule{Shift: fixedPointShift, Halve: true}
+	// multiPlayerHitPoints is InitMonsterMultiplayer's rule: the same roll without
+	// the halving (monster.cpp:210-211).
+	multiPlayerHitPoints = monsters.HitPointRule{Shift: fixedPointShift}
+	// modeState is the kill flow's state shape as Diablo writes it (monster.h:77-121).
+	modeState = monsters.ModeState{
+		Death: monsterModeDeath, Petrified: monsterModePetrified, NoGoal: monsterGoalNone,
+	}
+	// hardHit is IsHardHit's threshold (monster.cpp:986-998).
+	hardHit = monsters.HardHitRule{Shift: fixedPointShift, Margin: hardHitMargin}
 )
 
 // AttackConfig carries the hero-side inputs Diablo's damage formula needs: the
@@ -128,7 +156,8 @@ type Payload struct {
 }
 
 // HardHit is IsHardHit (monster.cpp:986-998): the Sneak family always takes a hard
-// hit, and every other monster does when `(damage >> 6) >= level + 3`.
+// hit, and every other monster does when `(damage >> 6) >= level + 3` — the generic
+// stagger shape, fed this pack's scale and margin.
 //
 // The monster's own level is the content's to resolve, so the policy takes it as a
 // parameter: the kernel's Profile.HardHit signature is `(m, damage)`, and the
@@ -138,7 +167,7 @@ func HardHit(level int, monster *entities.Monster, damage int) bool {
 		return true
 	}
 
-	return damage>>fixedPointShift >= level+3
+	return hardHit.Hits(level, damage)
 }
 
 // Options builds the generic mechanism's options for the Diablo game: the monster
@@ -167,15 +196,13 @@ func Options(cfg AttackConfig) monsters.Options {
 // RollHitPointsMultiplayer is the variant that skips the halving; the multiplayer
 // wave picks it via monsters.Options.RollHP.
 func RollHitPoints(t monsters.Type, rnd kernel.Rnd) int {
-	rolled := (t.MinHP + rnd(t.MaxHP-t.MinHP+1)) << fixedPointShift
-
-	return max(rolled/2, 1<<fixedPointShift)
+	return singlePlayerHitPoints.Roll(t, rnd)
 }
 
 // RollHitPointsMultiplayer is InitMonsterMultiplayer's rule: the same roll without
 // the single-player halving (monster.cpp:210-211).
 func RollHitPointsMultiplayer(t monsters.Type, rnd kernel.Rnd) int {
-	return (t.MinHP + rnd(t.MaxHP-t.MinHP+1)) << fixedPointShift
+	return multiPlayerHitPoints.Roll(t, rnd)
 }
 
 // PossibleToHit is Monster::isPossibleToHit (monster.cpp:4972-4979) for the
@@ -186,24 +213,16 @@ func RollHitPointsMultiplayer(t monsters.Type, rnd kernel.Rnd) int {
 // state that is not wired yet, so they are recorded deviations; none of them can be
 // true for a freshly placed dungeon monster.
 func PossibleToHit(monster *entities.Monster) bool {
-	return monster.Mode != monsterModeDeath
+	return modeState.Hittable(monster)
 }
 
 // Resolver adapts Diablo's damage formula to the generic mechanism's Resolve seam:
-// it derives combat.Ref from the attacker and the target and runs the landed 1:1
-// PlrHitMonstCore pipeline.
+// it derives the hero-side words off the attacker and the target (the generic melee
+// shape) and runs the landed 1:1 PlrHitMonstCore pipeline.
 func Resolver(cfg AttackConfig) func(monsters.AttackInput, kernel.Rnd) (hit bool, damage int64) {
 	return func(in monsters.AttackInput, rnd kernel.Rnd) (bool, int64) {
 		return combat.PlrHitMonstCore(combatRef(in, cfg), rnd)
 	}
-}
-
-// IsPlayerMinion is Monster::isPlayerMinion (monster.cpp:4967-4970) reduced to the
-// check this slice can make: upstream tests the MFLAG_GOLEM bit with MFLAG_BERSERK
-// clear, and the ability-flag packing is deferred, so a player-summoned golem is
-// recognised by its AI id — a golem monster is created from the Golem row alone.
-func IsPlayerMinion(monster *entities.Monster) bool {
-	return monster.AI == AIGolem
 }
 
 // sneakFamily reports the four FEAR_AURA rows IsHardHit short-circuits
@@ -217,13 +236,15 @@ func sneakFamily(monster *entities.Monster) bool {
 	}
 }
 
-// placeMonster writes the stat block monster.cpp:195-278 leaves on the monster:
-// the fields only Diablo's monster kinds carry.
+// placeMonster writes the stat block monster.cpp:195-278 leaves on the monster: the
+// generic type words first, then the fields only Diablo's monster kinds carry.
 func placeMonster(monster *entities.Monster, t monsters.Type) {
 	payload, ok := t.Payload.(Payload)
 	if !ok {
 		return
 	}
+
+	monsters.PlaceTypeWords(monster, t)
 
 	monster.AI = payload.AI
 	// Diablo has no summon bit until the ability-flag packing lands, so the one
@@ -231,67 +252,47 @@ func placeMonster(monster *entities.Monster, t monsters.Type) {
 	// alone) is recognised by its AI id. The generic flow reads the flag, never
 	// the AI ordinal (ADR-022, taxonomy row 26).
 	monster.Summoned = payload.AI == AIGolem
-	monster.Intelligence = uint8(t.Intelligence)
 	monster.Goal = uint8(entities.GoalNormal)
 	monster.GoalVar1, monster.GoalVar2, monster.GoalVar3 = 0, 0, 0
 	monster.UniqueType = entities.UniqueMonsterNone
 	monster.TalkMsg = textNone
 	monster.LightID = noLight
-	monster.MinDamage = uint8(t.MinDamage)
-	monster.MaxDamage = uint8(t.MaxDamage)
-	monster.MinDamageSpecial = uint8(t.MinDamageSpecial)
-	monster.MaxDamageSpecial = uint8(t.MaxDamageSpecial)
-	monster.ArmorClass = uint8(t.Armour)
 }
 
 // monsterDeathState is the state half of MonsterDeath (monster.cpp:4008-4037): a
 // non-petrified monster enters the death animation with no goal.
 func monsterDeathState(monster *entities.Monster) {
-	if monster.Mode != monsterModePetrified {
-		monster.Mode = monsterModeDeath
-	}
-
-	monster.Goal = monsterGoalNone
-	monster.Var1 = 0
+	modeState.SetDeathState(monster)
 }
 
-// combatRef derives PlrHitMonst's inputs from the hero and the placed monster
-// (player.cpp:529-600): the hero's melee to-hit (GetMeleePiercingToHit,
-// player.h:571-590), the monster's armor through CalculateArmorPierce
-// (player.h:655-676), the hero's damage words and the monster's class.
+// combatRef derives PlrHitMonst's inputs from the hero-side words the generic melee
+// shape derives (player.cpp:529-600) and the Diablo-specific terms: the equipped
+// weapon and the monster's undead/demon/animal class.
 func combatRef(in monsters.AttackInput, cfg AttackConfig) combat.Ref {
-	hero, monster := in.Attacker, in.Target
+	words := meleeShape(cfg).Words(in.Attacker, in.Target)
 
 	return combat.Ref{
-		Class:       combat.Class(hero.Class),
-		Level:       int(hero.Level),
+		Class:       combat.Class(words.Class),
+		Level:       words.Level,
 		Adjacent:    false,
-		Petrified:   monster.Mode == monsterModePetrified,
-		ToHitBonus:  meleePiercingToHit(hero, cfg.BaseMeleeToHit),
-		ArmorPierce: calculateArmorPierce(int(monster.ArmorClass)),
-		MinDam:      hero.IMinDam,
-		MaxDam:      hero.IMaxDam,
-		BonusDamPct: hero.IBonusDam,
-		BonusDamMod: hero.IBonusDamMod,
-		DamageMod:   hero.DamageMod,
+		Petrified:   words.Petrified,
+		ToHitBonus:  words.ToHitBonus,
+		ArmorPierce: words.ArmorPierce,
+		MinDam:      words.MinDam,
+		MaxDam:      words.MaxDam,
+		BonusDamPct: words.BonusDamPct,
+		BonusDamMod: words.BonusDamMod,
+		DamageMod:   words.DamageMod,
 		Weapon:      cfg.Weapon,
 		MClass:      monsterClass(in.Type),
 		TripleDemon: false,
 	}
 }
 
-// meleePiercingToHit is GetMeleePiercingToHit (player.h:583-590): the melee to-hit
-// (level + dexterity/2 + item bonus + the class's baseMeleeToHit) plus the armor
-// pierce bonus, which applies outside Hellfire only.
-func meleePiercingToHit(hero *entities.Player, baseMeleeToHit int) int {
-	return int(hero.Level) + hero.Dexterity/2 + hero.IBonusToHit + baseMeleeToHit + hero.IEnAc
-}
-
-// calculateArmorPierce is CalculateArmorPierce for melee (player.h:655-676): the
-// monster's armor, floored at zero. The two reductions upstream applies need the
-// Hellfire flag and the Barbarian class, neither of which this build carries yet.
-func calculateArmorPierce(monsterArmor int) int {
-	return max(monsterArmor, 0)
+// meleeShape is this pack's configuration of the generic melee input shape: the
+// class's base to-hit and MonsterMode::Petrified.
+func meleeShape(cfg AttackConfig) monsters.MeleeShape {
+	return monsters.MeleeShape{BaseToHit: cfg.BaseMeleeToHit, Petrified: monsterModePetrified}
 }
 
 // monsterClass reads the undead/demon/animal class off the type payload, the triad
