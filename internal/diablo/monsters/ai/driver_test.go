@@ -34,7 +34,8 @@ func TestTheDriverRunsTheFourLevelOneBehaviours(t *testing.T) {
 	// given two independent sims at the same seed with three Fallen in a room
 	first, second := newFallenSim(t), newFallenSim(t)
 
-	// when both run 200 ticks of KindProcessMonsters
+	// when both run 200 ticks of the kernel driver (ProcessMonsters directly: this
+	// sim exercises the driver, register_test.go the kernel command that wraps it)
 	firstEvents, secondEvents := first.run(200), second.run(200)
 
 	// then the traces agree

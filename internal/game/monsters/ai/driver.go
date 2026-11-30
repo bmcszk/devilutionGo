@@ -19,6 +19,12 @@ type Step func(*State, uint32) []kernel.Event
 // the pass tick, INSIDE the kernel's ordered pass, so the monsters' decisions and
 // rolls are part of the trace like any other handler (ADR-018 laws 1 and 3).
 //
+// The handler BINDS the state's roll source from the kernel's own StreamName stream
+// before the pass runs. A state handed over with no Rnd is what production builds
+// (the composition root owns the streams, not the AI), and upstream's alternative —
+// a game-wide LCG — is the recorded RNG deviation, so the draw order stays the
+// kernel's.
+//
 // The strategies are the content pack's table: one Strategy per behaviour tag the
 // registry's type rows carry. A type whose tag has no strategy does nothing, which
 // is honest — upstream's AiProc table has a row for every AI ordinal, and a missing
@@ -26,7 +32,9 @@ type Step func(*State, uint32) []kernel.Event
 // with a default behaviour.
 func Register(k *kernel.Kernel, s *State, strategies map[string]Strategy) {
 	step := DefaultStep(strategies)
-	k.Register(kernel.KindProcessMonsters, func(kernel.Command, *kernel.Streams) []kernel.Event {
+	k.Register(kernel.KindProcessMonsters, func(_ kernel.Command, streams *kernel.Streams) []kernel.Event {
+		s.Rnd = kernel.StreamRnd(streams, StreamName)
+
 		return step(s, 0)
 	})
 }
