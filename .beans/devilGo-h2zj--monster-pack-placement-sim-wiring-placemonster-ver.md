@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T14:32:05Z
-updated_at: 2026-11-29T17:29:59Z
+updated_at: 2026-11-29T17:54:12Z
 parent: devilGo-97mn
 ---
 
@@ -62,3 +62,6 @@ Claimed 2026-11-28: in-progress as the goal3 level-up-chain wave anchor (triage 
 - RED-1..5 verbatim in the wave log; the compile REDs are paired with behavioural REDs; slice A's behavioural RED caught the worker's own `if s.monsterAlive` shortcut before GREEN (the wave log records it).
 - Review (task-g3-review-brainer): **APPROVE** - layer law verified BOTH directions (zero diablo imports under internal/game; zero entities under world), sim purity clean.
 - Stays open: unique-monster placement (quest state), deferred InitMonster draws, Normal-only difficulty (deviations recorded with homes).
+
+## Findings 2026-11-29 (goal4 audit)
+The dMonster field name in this bean's title and AC 5 is ruled a Diablo-vocabulary leak in the GENERIC layer (goal4 audit L1): W1 (ARPG seam W1 bean) renames it Occupancy.Monster - the AC's BEHAVIOUR stands, only the identifier changes. The registry home is ruled GENERIC (internal/game/monsters, W2); unique placement (the open half) is blocked-by W2/W3 so it lands in the generic home, not diablo/monsters. ADR-022 rules the seam: mechanism generic in game, content + overrides in diablo.
