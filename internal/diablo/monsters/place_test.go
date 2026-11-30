@@ -4,11 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -27,7 +27,7 @@ type placementSim struct {
 func TestPlacePackSettlesThroughKernelInOnePass(t *testing.T) {
 	// given a fresh placement sim and a three-monster pack request
 	sim := newPlacementSim(t, 7)
-	request := monsterspawn.GroupRequest{Num: 3, Active: 0, Total: 200, Base: monsters.PlacementStats(fallenOne())}
+	request := spawn.GroupRequest{Num: 3, Active: 0, Total: 200, Base: monsters.PlacementStats(fallenOne())}
 
 	// when the pack is scattered and the tick runs
 	tiles := monsters.PlacePack(sim.state, zeroRnd, 0, request, sim.kernel.Submit)
@@ -179,7 +179,7 @@ func newPlacementSim(t *testing.T, seed uint32) *placementSim {
 func placePackOn(t *testing.T, sim *placementSim) {
 	t.Helper()
 
-	request := monsterspawn.GroupRequest{Num: 3, Active: 0, Total: 200, Base: monsters.PlacementStats(fallenOne())}
+	request := spawn.GroupRequest{Num: 3, Active: 0, Total: 200, Base: monsters.PlacementStats(fallenOne())}
 	monsters.PlacePack(sim.state, zeroRnd, 0, request, sim.kernel.Submit)
 	sim.kernel.Pass(1)
 }

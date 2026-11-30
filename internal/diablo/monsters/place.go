@@ -4,6 +4,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -28,7 +29,7 @@ type placeWorld struct {
 // monsterspawn.PlaceGroup (the pure diablo/gamedata function) and moves to the
 // generic layer in its own wave (goal4 W3).
 func PlacePack(
-	state *world.State, rnd kernel.Rnd, typeIndex int, req monsterspawn.GroupRequest,
+	state *world.State, rnd kernel.Rnd, typeIndex int, req spawn.GroupRequest,
 	submit func(kernel.Command) bool,
 ) []world.Tile {
 	placement := monsterspawn.PlaceGroup(placeWorld{tiles: state}, spawnRnd(rnd), req)
@@ -61,15 +62,15 @@ func (placeWorld) TransAt(int, int) int8 { return 0 }
 // single-player halved), because each placed monster's own hit points are rolled
 // when its placement command settles; PlaceGroup uses the block only for a
 // leader's minion doubling and for the Gargoyle/frames decision.
-func PlacementStats(spec monsters.Type) monsterspawn.Stats {
+func PlacementStats(spec monsters.Type) spawn.Stats {
 	hitPoints := RollHitPoints(monsters.Type{MinHP: spec.MinHP, MaxHP: spec.MinHP}, zeroRnd)
 
-	return monsterspawn.Stats{
-		MaxHitPoints: hitPoints,
-		HitPoints:    hitPoints,
-		Intelligence: spec.Intelligence,
-		Frames:       spec.Frames,
-		Gargoyle:     gargoyle(spec),
+	return spawn.Stats{
+		MaxHitPoints:   hitPoints,
+		HitPoints:      hitPoints,
+		Intelligence:   spec.Intelligence,
+		Frames:         spec.Frames,
+		KeepsAnimation: gargoyle(spec),
 	}
 }
 

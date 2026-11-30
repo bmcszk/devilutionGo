@@ -52,10 +52,10 @@ package monsters
 
 import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/combat"
-	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/monsterspawn"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/monsters/spawn"
 )
 
 const (
@@ -245,6 +245,6 @@ func monsterClass(t monsters.Type) combat.MonsterClass {
 }
 
 // spawnRnd adapts a bound random source to PlaceGroup's int32 source.
-func spawnRnd(rnd kernel.Rnd) monsterspawn.Rnd {
-	return monsterspawn.Rnd{GenerateRnd: func(bound int32) int32 { return int32(rnd(int(bound))) }}
+func spawnRnd(rnd kernel.Rnd) spawn.Rnd {
+	return spawn.Rnd{GenerateRnd: func(bound int32) int32 { return int32(rnd(int(bound))) }}
 }
