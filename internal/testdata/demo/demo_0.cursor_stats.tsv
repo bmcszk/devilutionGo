@@ -1,0 +1,17 @@
+# Cursor resolution histogram of the committed demo tape of timerun demo 0
+# (internal/testdata/demo/demo_0.dmo.hex, pin e1ad0c2b6).
+#
+# SELF-CONSISTENCY PIN OF THE RESOLVER, NOT A PARITY CLAIM. The monster positions
+# are SCRIPTED (a fixed patch of six monsters, scriptedProbe in support_test.go),
+# because the tape's real positions need level generation plus the monster AI. What
+# this file pins is that the resolver's own outcome over the real tape's 329 button
+# records does not drift: regenerate it only when the RESOLVER's behaviour changes
+# on purpose.
+#
+# button_downs_resolved = every recorded button-down the resolver saw; it must equal
+# the tape's records_mouse_button_down. monster_selected = how many of them selected
+# a monster through the seven-offset probe. cursor_signature = FNV-1a over every
+# resolved Cursor's (tile, monster, flip), low 31 bits.
+button_downs_resolved	329
+monster_selected	1
+cursor_signature	1524254447
