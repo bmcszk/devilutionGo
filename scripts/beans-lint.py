@@ -3,8 +3,11 @@
 Checks: PyYAML is mandatory and frontmatter must parse (an unquoted colon in title fails the parse);
 status must be draft|todo|in-progress|completed|scrapped; duplicate bean ids across .beans/ and
 .beans/archive/ are reported and the sorted-last file wins; structure law on non-archive beans
-(milestone/epic are roots with empty parent; feature's parent must be an epic; task/bug's parent must
-be feature/task/epic; parents must exist); blocked_by ids exist; skills paths exist on disk;
+(OWNER law 2026-11-29: one milestone at the root, every epic parented under a milestone and carrying
+exactly one kind tag goal|bugs|tooling, every feature under a milestone|epic, every task/bug under a
+milestone|epic|feature; a milestone is the only root; parents must exist; terminal — completed/
+scrapped — beans report violations as warnings so history never blocks a push); blocked_by ids
+exist; skills paths exist on disk;
 Libraries section on todo task/bug/feature beans; no legacy dg-task-NNN prose in todo bodies;
 status state machine (draft: no Proof of Work; in-progress: claim evidence; completed: Proof of Work;
 todo: Triage-brainer evidence + Acceptance criteria with checkboxes — skills paths on todo bodies are
@@ -35,8 +38,13 @@ SKILLS_ROOTS = ["/home/blaze/.agents/skills", os.path.expanduser("~/.hermes/skil
 LEGACY = re.compile(r"\bdg-task-\d+\b")
 errors = []
 
+warnings = []
+
 def err(bean, msg):
     errors.append(f"{bean}: {msg}")
+
+def warn(bean, msg):
+    warnings.append(f"{bean}: {msg}")
 
 def strip_frontmatter(text):
     m = re.match(r"^---\n.*?\n---\n", text, re.S)
@@ -100,15 +108,55 @@ def check_status_state_machine(bid, status, body):
         check_todo_acceptance(bid, body)
 
 STATUSES = {"draft", "todo", "in-progress", "completed", "scrapped"}
+TERMINAL_STATUSES = {"completed", "scrapped"}
+# OWNER law 2026-11-29: ONE milestone at the root -> epics (one kind tag each) -> features -> tasks/bugs.
+# An empty allowed-set means "root only": that type may not carry a parent at all.
 PARENT_TYPES = {
-    "feature": {"epic"},
-    "task": {"feature", "task", "epic"},
-    "bug": {"feature", "task", "epic"},
+    "milestone": set(),
+    "epic": {"milestone"},
+    "feature": {"milestone", "epic"},
+    "task": {"milestone", "epic", "feature"},
+    "bug": {"milestone", "epic", "feature"},
 }
+EPIC_KIND_TAGS = ("goal", "bugs", "tooling")
 type_of = {}
 
+def allowed_parents(btype):
+    return "/".join(sorted(PARENT_TYPES[btype]))
+
+def parent_problem(btype, parent, parent_type):
+    """Structure-law violation for one bean's parent, or None when the pairing is legal."""
+    if parent and parent_type is None:
+        return f"parent does not exist: {parent}"
+    if btype not in PARENT_TYPES:
+        return None
+    if not PARENT_TYPES[btype]:
+        return f"root bean ({btype}) must have empty parent" if parent else None
+    if not parent:
+        return f"{btype} must be parented under {allowed_parents(btype)} (parent is empty)"
+    if parent_type not in PARENT_TYPES[btype]:
+        return (f"{btype} parent must be {allowed_parents(btype)} "
+                f"(parent {parent} is {parent_type or 'untyped'})")
+    return None
+
+def epic_kind_problem(fm):
+    """An epic carries exactly one kind tag so the goal/bugs/tooling split stays readable."""
+    tags = fm.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tags]
+    kinds = [t.strip() for t in tags if isinstance(t, str) and t.strip() in EPIC_KIND_TAGS]
+    if not kinds:
+        return f"epic must carry one kind tag ({'/'.join(EPIC_KIND_TAGS)})"
+    if len(kinds) > 1:
+        return f"epic must carry exactly one kind tag, found {kinds}"
+    return None
+
 def check_status_and_parent(bid, fm, archived):
-    """Status whitelist for every bean; parent/type structure law for non-archive beans only."""
+    """Status whitelist for every bean; milestone->epic->feature->task law for non-archive beans.
+
+    Terminal (completed/scrapped) beans surface violations as warnings: the law must not
+    block a push over already-shipped history, it governs live work.
+    """
     status = fm.get("status", "")
     if status not in STATUSES:
         err(bid, f"unknown status: {status}")
@@ -118,16 +166,13 @@ def check_status_and_parent(bid, fm, archived):
     parent = fm.get("parent") or ""
     if isinstance(parent, str):
         parent = parent.strip()
-    if not parent:
-        return
-    if parent not in type_of:
-        err(bid, f"parent does not exist: {parent}")
-    elif btype in ("milestone", "epic"):
-        err(bid, f"root bean ({btype}) must have empty parent")
-    elif btype == "feature" and type_of[parent] not in PARENT_TYPES["feature"]:
-        err(bid, f"feature must be parented under an epic (parent is {type_of[parent]})")
-    elif btype in ("task", "bug") and type_of[parent] not in PARENT_TYPES[btype]:
-        err(bid, f"task must be parented under feature/task/epic (parent is {type_of[parent]})")
+    problems = [parent_problem(btype, parent, type_of.get(parent) if parent else None)]
+    if btype == "epic":
+        problems.append(epic_kind_problem(fm))
+    record = warn if status in TERMINAL_STATUSES else err
+    for problem in problems:
+        if problem:
+            record(bid, problem)
 
 def read_epic_status(bean_id):
     matches = sorted(glob.glob(os.path.join(BEANS, bean_id + "*.md")))
@@ -278,6 +323,10 @@ if any(os.path.isdir(os.path.expanduser(root)) for root in SKILLS_ROOTS):
             if not (os.path.isdir(p) or os.path.isfile(p + ".md") or os.path.isfile(p + "/SKILL.md")):
                 err(bid, f"skills path missing on disk: {sp}")
 
+if warnings:
+    print(f"beans-lint: {len(warnings)} warning(s) (terminal beans, non-blocking)")
+    for w in warnings:
+        print("  " + w)
 if errors:
     print(f"beans-lint: {len(errors)} error(s)")
     for e in errors:
