@@ -335,6 +335,7 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 		DroppedItems:   &persist.DroppedItems{},
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 		Quests:         chainQuests(t),
+		Player:         persist.ComposePlayerBlock(*c.hero, persist.PlayerBlockEnv{}),
 	})
 	if err != nil {
 		return persist.SaveGameDataRequest{}, fmt.Errorf("build save request: %w", err)

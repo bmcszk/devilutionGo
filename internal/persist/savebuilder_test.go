@@ -192,6 +192,55 @@ func TestSaveRequestFromSessionCarriesTheFloorItems(t *testing.T) {
 	}
 }
 
+// TestSaveRequestFromSessionCarriesThePlayerBlock pins the writer's half of the
+// hero image: the game stream carries SavePlayer's own block, not the 1266-byte
+// hero pack (loadsave.cpp:2816), because only that block has the item arrays in
+// it.
+func TestSaveRequestFromSessionCarriesThePlayerBlock(t *testing.T) {
+	// given a session with a composed player block
+	player := entities.Player{NumInv: 0, Gold: 226}
+	session := builderSession(t)
+	session.Player = persist.ComposePlayerBlock(player, persist.PlayerBlockEnv{})
+
+	// when it is built
+	request, err := persist.SaveRequestFromSession(session)
+	if err != nil {
+		t.Fatalf("SaveRequestFromSession: %v", err)
+	}
+
+	// then the request carries the block and not the pack
+	if len(request.Player) != persist.SavePlayerSize {
+		t.Fatalf("player block = %d bytes, want %d", len(request.Player), persist.SavePlayerSize)
+	}
+
+	// and the composed stream writes it where SavePlayer goes
+	stream, err := persist.ComposeSaveGameData(request)
+	if err != nil {
+		t.Fatalf("ComposeSaveGameData: %v", err)
+	}
+
+	off := persist.GameHeaderSize + 17*8
+	if got := persist.ReadLE32(stream, off+460); got != 226 {
+		t.Fatalf("_pGold at the block's offset = %d, want 226", got)
+	}
+}
+
+// TestSaveRequestFromSessionRejectsAShortPlayerBlock pins the guard: a player
+// block that is not SavePlayer's own length cannot be frozen.
+func TestSaveRequestFromSessionRejectsAShortPlayerBlock(t *testing.T) {
+	// given a session whose player block is truncated
+	session := builderSession(t)
+	session.Player = make([]byte, persist.SavePlayerSize-1)
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a short player block, want an error")
+	}
+}
+
 // assertFixedCounts pins the sections the composer validates by count
 // (savegamedata.go:165-187).
 func assertFixedCounts(t *testing.T, request persist.SaveGameDataRequest) {

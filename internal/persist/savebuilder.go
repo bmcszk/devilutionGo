@@ -33,8 +33,15 @@ type SessionState struct {
 	Mode GameMode
 	// Header is the game header the caller froze (level, level type, view).
 	Header GameHeader
-	// Hero is the encoded PlayerPack image (PlayerPackSize bytes).
+	// Hero is the encoded PlayerPack image (PlayerPackSize bytes): the HERO
+	// ENTRY's record, written to the archive's "hero" entry.
 	Hero []byte
+	// Player is SavePlayer's own image (SavePlayerSize bytes), which is what the
+	// game stream carries a hero as (loadsave.cpp:2816). It is the block with the
+	// item arrays in it, so an export that leaves it empty exports a hero pack
+	// where the game expects a player — the fallback exists only for the compose
+	// golden, and every session supplies it.
+	Player []byte
 	// LevelSeed is the seed the frozen level was generated from.
 	LevelSeed uint32
 	// LevelType is the session's dungeon type, written for every level entry.
@@ -84,6 +91,11 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 			len(session.Hero), PlayerPackSize, ErrShortRecord)
 	}
 
+	if len(session.Player) != 0 && len(session.Player) != SavePlayerSize {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session player block is %d bytes, want %d: %w",
+			len(session.Player), SavePlayerSize, ErrShortRecord)
+	}
+
 	if session.DroppedItems == nil {
 		return SaveGameDataRequest{}, fmt.Errorf("persist: session carries no dropped items: %w", ErrShortRecord)
 	}
@@ -104,6 +116,7 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 		Mode:           session.Mode,
 		Header:         session.Header,
 		Hero:           session.Hero,
+		Player:         session.Player,
 		LevelSeeds:     levelSeeds(counts.Levels, session.LevelSeed),
 		LevelTypes:     levelTypes(counts.Levels, session.LevelType),
 		Quests:         session.Quests,

@@ -151,3 +151,13 @@ func (r *recordReader) take(n int) []byte {
 
 	return block
 }
+
+// ReadLE32 reads one little-endian uint32 at an offset, for tests and probes
+// that assert a fixed walk offset. An offset past the end answers 0.
+func ReadLE32(buf []byte, off int) uint32 {
+	if off < 0 || off+4 > len(buf) {
+		return 0
+	}
+
+	return binary.LittleEndian.Uint32(buf[off:])
+}
