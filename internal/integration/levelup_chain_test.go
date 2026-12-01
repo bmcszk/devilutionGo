@@ -12,8 +12,12 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
+	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/quests"
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/textdat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	disave "github.com/bmcszk/devilutionGo/internal/diablo/save"
 	"github.com/bmcszk/devilutionGo/internal/diablo/txtdata"
 	enginetxtdata "github.com/bmcszk/devilutionGo/internal/engine/txtdata"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
@@ -32,6 +36,10 @@ const (
 	chainLevel      = 2
 	// chainExperiencePath is the committed ladder the award reads.
 	chainExperiencePath = "../../internal/testdata/gamedata/experience/Experience.tsv"
+	// chainQuestdatPath and chainTextdatPath are the committed quest corpus and
+	// the speech-id catalog the quest records project.
+	chainQuestdatPath = "../../internal/testdata/gamedata/quests/questdat.tsv"
+	chainTextdatPath  = "../../internal/testdata/gamedata/textdat/textdat.tsv"
 )
 
 // chainSession is one end-to-end run: the world slice, the monster registry, the
@@ -326,6 +334,7 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 		Grid:           c.state.Grid(),
 		DroppedItems:   &persist.DroppedItems{},
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
+		Quests:         chainQuests(t),
 	})
 	if err != nil {
 		return persist.SaveGameDataRequest{}, fmt.Errorf("build save request: %w", err)
@@ -446,6 +455,42 @@ func chainVitals() monsters.ClassVitals {
 		LvlLife: 128, LvlMana: 64,
 		MaxStr: 250, MaxMag: 50, MaxDex: 60, MaxVit: 100,
 	}
+}
+
+// chainQuests is the shareware quest constant this session exports: the same
+// sixteen records the reference census measured (every quest QUEST_NOTAVAIL,
+// the two var2 = 2 marks on Q_ROCK and Q_SKELKING, var1 = 1 on Q_LTBANNER).
+func chainQuests(t *testing.T) []persist.QuestSave {
+	t.Helper()
+
+	rows, err := quests.ParseQuestdat(readChainFixture(t, chainQuestdatPath))
+	if err != nil {
+		t.Fatalf("ParseQuestdat: %v", err)
+	}
+
+	msg, err := textdat.ParseTextdat(readChainFixture(t, chainTextdatPath))
+	if err != nil {
+		t.Fatalf("ParseTextdat: %v", err)
+	}
+
+	records, err := disave.QuestRecords(enums.SimFlags{Spawn: true}, rows, msg, persist.QuestsDiablo)
+	if err != nil {
+		t.Fatalf("QuestRecords: %v", err)
+	}
+
+	return persist.QuestSavesFromRecords(records)
+}
+
+// readChainFixture reads one committed corpus file.
+func readChainFixture(t *testing.T, path string) []byte {
+	t.Helper()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read committed fixture %s: %v", path, err)
+	}
+
+	return data
 }
 
 // chainLethalRnd lands a lethal blow on every attack: hit roll 0, damage roll 2 of

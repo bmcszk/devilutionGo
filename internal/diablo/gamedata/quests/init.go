@@ -72,11 +72,16 @@ func InitQuestsWithPools(rows []QuestRow, flags enums.SimFlags, pools PoolOption
 		applyPools(out, pools)
 	}
 
-	applyInitialVars(out, flags)
-
+	// ORDER IS THE PARITY SURFACE: the shareware gate runs BEFORE the fixed
+	// starting variables (quests.cpp:105-118), so under gbIsSpawn every quest is
+	// already QUEST_NOTAVAIL when the two sentinel var2 = 2 marks are stamped.
+	// Stamping them first leaves a shareware save with var2 = 0 on Q_ROCK and
+	// Q_SKELKING, which the reference census measures as 2.
 	if !flags.QuestsEnabled() {
 		markAllUnavailable(out)
 	}
+
+	applyInitialVars(out, flags)
 
 	return out, nil
 }

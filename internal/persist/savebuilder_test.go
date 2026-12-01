@@ -123,6 +123,24 @@ func TestSaveRequestFromSessionRequiresTheDroppedItems(t *testing.T) {
 	}
 }
 
+// TestSaveRequestFromSessionRequiresTheQuests pins the third retired
+// synthesizer: the sixteen SaveQuest records are the session's constant, so a
+// nil set is an error rather than sixteen blank records that carry the wrong
+// _qlevel, _qlvltype, _qslvl and _qmsg (loadsave.cpp:2805-2807).
+func TestSaveRequestFromSessionRequiresTheQuests(t *testing.T) {
+	// given a session without a quest set
+	session := builderSession(t)
+	session.Quests = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses instead of inventing blanks
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no quests, want an error")
+	}
+}
+
 // TestSaveRequestFromSessionRequiresTheUniqueFlags pins the second retired
 // synthesizer: the 128-slot flag array is live state, so a nil array is an error
 // rather than 128 synthesized false bytes (loadsave.cpp:2868-2870).
@@ -244,5 +262,6 @@ func builderSession(t *testing.T) persist.SessionState {
 		Grid:           grid,
 		DroppedItems:   &persist.DroppedItems{},
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
+		Quests:         make([]persist.QuestSave, persist.QuestsDiablo),
 	}
 }

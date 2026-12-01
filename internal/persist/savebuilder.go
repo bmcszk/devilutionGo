@@ -55,6 +55,11 @@ type SessionState struct {
 	// UniqueItemFlag is the 128-slot unique-item flag array (loadsave.cpp:2868-2870).
 	// REQUIRED for the same reason: the flags are live state.
 	UniqueItemFlag []bool
+	// Quests is the SaveQuest set the session holds, one per giNumberQuests
+	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
+	// blank records, which is wrong in every field a shareware session fixes
+	// (_qlevel, _qlvltype, _qslvl, _qmsg and the two var2 marks).
+	Quests []QuestSave
 }
 
 // SaveRequestFromSession builds the composer's input from a live session — the
@@ -90,13 +95,18 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 
 	counts := LevelCountsFor(session.Mode)
 
+	if len(session.Quests) != counts.Quests {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session quests are %d records, want %d: %w",
+			len(session.Quests), counts.Quests, ErrShortRecord)
+	}
+
 	request := SaveGameDataRequest{
 		Mode:           session.Mode,
 		Header:         session.Header,
 		Hero:           session.Hero,
 		LevelSeeds:     levelSeeds(counts.Levels, session.LevelSeed),
 		LevelTypes:     levelTypes(counts.Levels, session.LevelType),
-		Quests:         make([]QuestSave, counts.Quests),
+		Quests:         session.Quests,
 		Portals:        make([]PortalRecord, MaxPortals),
 		KillCounts:     session.KillCounts,
 		UniqueItemFlag: session.UniqueItemFlag,

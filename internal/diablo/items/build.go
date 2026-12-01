@@ -112,7 +112,9 @@ func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed u
 		CreateInfo: uint16(setup.CreateInfo),
 		// dwBuff: :3155-3156 for Hellfire plus the plan's uid-offset stamp.
 		Buff: uint32(setup.Buff),
-		// IDidx: :3154.
+		// IDidx: :3154 — InitializeItem and GetItemAttrs both assign the
+		// enum value they were handed, which for a starting item is the
+		// row's own index in the corpus.
 		IDidx: int16(index),
 		// _iCharges / _iMaxCharges: :2950-2954 for staffs, then the staff
 		// walk's roll.
