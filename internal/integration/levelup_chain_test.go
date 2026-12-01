@@ -317,13 +317,15 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 			CurrLevel: dungeonLevel, LevelType: dungeonLevelType,
 			ViewX: int32(heroTile.X), ViewY: int32(heroTile.Y),
 		},
-		Hero:       persist.PackPlayer(*c.hero, c.hero.Level, persist.PackEnv{}).Encode(),
-		LevelSeed:  scenarioSeed,
-		LevelType:  dungeonLevelType,
-		HeroTile:   heroTile,
-		KillCounts: c.killCounts(),
-		Monsters:   live,
-		Grid:       c.state.Grid(),
+		Hero:           persist.PackPlayer(*c.hero, c.hero.Level, persist.PackEnv{}).Encode(),
+		LevelSeed:      scenarioSeed,
+		LevelType:      dungeonLevelType,
+		HeroTile:       heroTile,
+		KillCounts:     c.killCounts(),
+		Monsters:       live,
+		Grid:           c.state.Grid(),
+		DroppedItems:   &persist.DroppedItems{},
+		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 	})
 	if err != nil {
 		return persist.SaveGameDataRequest{}, fmt.Errorf("build save request: %w", err)

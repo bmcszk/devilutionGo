@@ -105,6 +105,75 @@ func TestSaveRequestFromSessionRejectsShortHero(t *testing.T) {
 	}
 }
 
+// TestSaveRequestFromSessionRequiresTheDroppedItems pins the retired synthesizer:
+// the floor's item set is the caller's, so an absent set is an error instead of
+// a silently blank block (the pre-wave builder wrote zero records for a level
+// that really had seventeen items on the floor).
+func TestSaveRequestFromSessionRequiresTheDroppedItems(t *testing.T) {
+	// given a session without a floor-item set
+	session := builderSession(t)
+	session.DroppedItems = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses instead of inventing a blank block
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no dropped items, want an error")
+	}
+}
+
+// TestSaveRequestFromSessionRequiresTheUniqueFlags pins the second retired
+// synthesizer: the 128-slot flag array is live state, so a nil array is an error
+// rather than 128 synthesized false bytes (loadsave.cpp:2868-2870).
+func TestSaveRequestFromSessionRequiresTheUniqueFlags(t *testing.T) {
+	// given a session without a unique-flag array
+	session := builderSession(t)
+	session.UniqueItemFlag = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no unique flags, want an error")
+	}
+}
+
+// TestSaveRequestFromSessionCarriesTheFloorItems pins the producing half: the
+// block the request carries is the registry's own Encode image, so the exporter
+// writes what the simulation placed.
+func TestSaveRequestFromSessionCarriesTheFloorItems(t *testing.T) {
+	// given a session holding one dropped item
+	session := builderSession(t)
+	record := make([]byte, persist.SaveItemSize(session.Mode))
+	record[0] = 7
+	session.DroppedItems = &persist.DroppedItems{ActiveCount: 1, Records: [][]byte{record}}
+
+	// when it is built
+	request, err := persist.SaveRequestFromSession(session)
+	if err != nil {
+		t.Fatalf("SaveRequestFromSession: %v", err)
+	}
+
+	// then the request carries that exact item and the header counts it
+	if request.DroppedItems.ActiveCount != 1 || request.Header.ActiveItems != 1 {
+		t.Fatalf("dropped items = %d / header %d, want 1 and 1",
+			request.DroppedItems.ActiveCount, request.Header.ActiveItems)
+	}
+
+	// and the composed stream carries the block at the encoded stride
+	stream, err := persist.ComposeSaveGameData(request)
+	if err != nil {
+		t.Fatalf("ComposeSaveGameData: %v", err)
+	}
+
+	want := 2*persist.MaxItems + persist.SaveItemSize(session.Mode)
+	if got := len(stream); got < want {
+		t.Fatalf("stream = %d bytes, want at least the dropped block's %d", got, want)
+	}
+}
+
 // assertFixedCounts pins the sections the composer validates by count
 // (savegamedata.go:165-187).
 func assertFixedCounts(t *testing.T, request persist.SaveGameDataRequest) {
@@ -170,8 +239,10 @@ func builderSession(t *testing.T) persist.SessionState {
 		Header:    persist.GameHeader{CurrLevel: 1, LevelType: 1, ViewX: 75, ViewY: 68},
 		Hero:      persist.PackPlayer(entities.Player{Class: 0, Level: 1}, 1, persist.PackEnv{}).Encode(),
 		LevelSeed: 2588, LevelType: 1, HeroTile: world.Tile{X: 75, Y: 68},
-		KillCounts: []int32{3},
-		Monsters:   []persist.SessionMonster{{ID: 0, Monster: monster}},
-		Grid:       grid,
+		KillCounts:     []int32{3},
+		Monsters:       []persist.SessionMonster{{ID: 0, Monster: monster}},
+		Grid:           grid,
+		DroppedItems:   &persist.DroppedItems{},
+		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 	}
 }

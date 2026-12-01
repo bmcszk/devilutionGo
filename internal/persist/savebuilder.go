@@ -47,8 +47,14 @@ type SessionState struct {
 	Monsters []SessionMonster
 	// Grid is the world grid the common-section grids and dMonster come from.
 	Grid *world.Grid
-	// DroppedItems is the floor item set the caller already encoded.
-	DroppedItems DroppedItems
+	// DroppedItems is the floor item set the caller encoded from the live
+	// registry. It is REQUIRED: a nil pointer is an error, never a synthesized
+	// blank block, because a level with seventeen items on the floor and a block
+	// of zero records compare as a difference nobody can attribute.
+	DroppedItems *DroppedItems
+	// UniqueItemFlag is the 128-slot unique-item flag array (loadsave.cpp:2868-2870).
+	// REQUIRED for the same reason: the flags are live state.
+	UniqueItemFlag []bool
 }
 
 // SaveRequestFromSession builds the composer's input from a live session — the
@@ -73,6 +79,15 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 			len(session.Hero), PlayerPackSize, ErrShortRecord)
 	}
 
+	if session.DroppedItems == nil {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session carries no dropped items: %w", ErrShortRecord)
+	}
+
+	if len(session.UniqueItemFlag) != UniqueItemFlagSlots {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session unique flags are %d slots, want %d: %w",
+			len(session.UniqueItemFlag), UniqueItemFlagSlots, ErrShortRecord)
+	}
+
 	counts := LevelCountsFor(session.Mode)
 
 	request := SaveGameDataRequest{
@@ -84,8 +99,8 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 		Quests:         make([]QuestSave, counts.Quests),
 		Portals:        make([]PortalRecord, MaxPortals),
 		KillCounts:     session.KillCounts,
-		UniqueItemFlag: make([]bool, UniqueItemFlagSlots),
-		DroppedItems:   session.DroppedItems,
+		UniqueItemFlag: session.UniqueItemFlag,
+		DroppedItems:   *session.DroppedItems,
 		PremiumItems:   blankItemImages(counts.SmithPremium, ItemSizeFor(session.Mode)),
 	}
 
