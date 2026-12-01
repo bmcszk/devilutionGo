@@ -39,7 +39,7 @@ func initFuncFor(rollHP func(gamemonsters.Type, kernel.Rnd) int) initFunc {
 	opts.RollHP = rollHP
 
 	return func(m *entities.Monster, t gamemonsters.Type, dir uint8, at world.Tile, rnd kernel.Rnd) {
-		gamemonsters.Spawn(m, t, dir, at, rnd, opts)
+		gamemonsters.Spawn(m, t, dir, at, rnd, nil, opts)
 	}
 }
 

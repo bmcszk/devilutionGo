@@ -129,7 +129,14 @@ func (r *Registry) CanPlaceMonster(tile world.Tile) bool { return r.tiles.CanPla
 // first, then the tile occupancy, then the spawn. It reports false without
 // consuming a draw when the budget is full, the type is unknown or the tile is
 // taken.
-func (r *Registry) Add(typeIndex int, tile world.Tile, dir uint8, rnd kernel.Rnd) (int, bool) {
+//
+// next is the raw-word source the spawn takes InitMonster's two seeds from
+// (monster.cpp:227-228). It is separate from rnd because a seed is a generator
+// word, not a bounded draw (engine/random.cpp:83-94); a nil next leaves both
+// seeds zero.
+func (r *Registry) Add(
+	typeIndex int, tile world.Tile, dir uint8, rnd kernel.Rnd, next kernel.Next,
+) (int, bool) {
 	if r.Count() >= r.opts.Capacity {
 		return 0, false
 	}
@@ -144,7 +151,7 @@ func (r *Registry) Add(typeIndex int, tile world.Tile, dir uint8, rnd kernel.Rnd
 		return 0, false
 	}
 
-	r.spawn(&r.slots[id], spec, typeIndex, dir, tile, rnd)
+	r.spawn(&r.slots[id], spec, typeIndex, dir, tile, rnd, next)
 	r.active = append(r.active, id)
 
 	return id, true

@@ -7,6 +7,7 @@ import (
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
+	gameitems "github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
@@ -109,7 +110,7 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	gate.SetPlacementView(registry)
 
 	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
-		coreai.StreamName))
+		coreai.StreamName, gameitems.StreamLoot))
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
 	monsters.RegisterPlacement(k, registry)

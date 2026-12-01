@@ -26,8 +26,8 @@ func TestRegistryPlacesAndReportsLiveness(t *testing.T) {
 	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, tuning{capacity: 4}.options())
 
 	// when two monsters are placed
-	first, firstOK := reg.Add(0, world.Tile{X: 20, Y: 20}, 0, zeroRnd)
-	second, secondOK := reg.Add(1, world.Tile{X: 21, Y: 20}, 1, zeroRnd)
+	first, firstOK := reg.Add(0, world.Tile{X: 20, Y: 20}, 0, zeroRnd, nil)
+	second, secondOK := reg.Add(1, world.Tile{X: 21, Y: 20}, 1, zeroRnd, nil)
 
 	// then the ids are sequential and each tile answers its own monster
 	if !firstOK || !secondOK || first != 0 || second != 1 {
@@ -106,7 +106,7 @@ func TestSpawnWritesOnlyTheGenericFields(t *testing.T) {
 	opts := tuning{capacity: 1}.options()
 
 	// when the monster spawns
-	monsters.Spawn(&monster, twoTypes()[0], 3, world.Tile{X: 30, Y: 31}, zeroRnd, opts)
+	monsters.Spawn(&monster, twoTypes()[0], 3, world.Tile{X: 30, Y: 31}, zeroRnd, nil, opts)
 
 	// then the generic words landed and nothing content-specific did
 	if monster.Position.Tile.X != 30 || monster.Position.Tile.Y != 31 {
@@ -153,7 +153,7 @@ func twoTypes() []monsters.Type {
 
 // placeAt places one type-0 monster at x on row 20 and reports whether it landed.
 func placeAt(reg *monsters.Registry, x int) bool {
-	_, ok := reg.Add(0, world.Tile{X: x, Y: 20}, 0, zeroRnd)
+	_, ok := reg.Add(0, world.Tile{X: x, Y: 20}, 0, zeroRnd, nil)
 
 	return ok
 }

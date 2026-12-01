@@ -80,7 +80,7 @@ func TestPlaceMonsterRefusedPastMaxMonsters(t *testing.T) {
 	zero := func(int) int { return 0 }
 
 	for i := range entities.MaxMonsters {
-		if _, ok := sim.reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero); !ok {
+		if _, ok := sim.reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero, nil); !ok {
 			t.Fatalf("Add #%d refused before the budget", i)
 		}
 	}

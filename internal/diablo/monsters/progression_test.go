@@ -169,7 +169,7 @@ func (s *progressionSim) attack(id int) []kernel.Event {
 func placeOne(t *testing.T, sim *progressionSim, typeIndex int, at world.Tile) int {
 	t.Helper()
 
-	id, ok := sim.reg.Add(typeIndex, at, 0, func(int) int { return 0 })
+	id, ok := sim.reg.Add(typeIndex, at, 0, func(int) int { return 0 }, nil)
 	if !ok {
 		t.Fatalf("Add: no monster placed on %v", at)
 	}

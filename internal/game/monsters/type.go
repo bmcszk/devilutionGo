@@ -195,6 +195,15 @@ type Content struct {
 	// (Diablo: M_FallenFear scatters the Fallen around the death tile,
 	// monster.cpp:4459-4476). A nil hook reacts to nothing.
 	OnDeathArea func(reg *Registry, tile world.Tile)
+	// Loot is the death-flow LOOT hook (Diablo: SpawnLoot, monster.cpp:911-944): it
+	// runs AFTER the stream re-anchor, on the re-anchored stream, so the drop's
+	// rolls are a function of the dying monster's seed. A nil hook drops nothing.
+	// The stream name is the one the reseed re-anchored.
+	Loot func(reg *Registry, id int, tile world.Tile, stream string)
+	// QuestKill is the death-flow QUEST hook (Diablo: CheckQuestKill,
+	// quests.cpp:229-243): it runs after the loot and before the area reaction,
+	// the position upstream gives it (monster.cpp:4036). A nil hook is inert.
+	QuestKill func(reg *Registry, id int)
 }
 
 // Options carries the content pack's inputs to the mechanism. Nothing in it is a
@@ -210,6 +219,10 @@ type Options struct {
 	// RollHP is the content's hit-point rule: the monster's starting hit points in
 	// that scale, consuming exactly the draws the content declares.
 	RollHP func(t Type, rnd kernel.Rnd) int
+	// Reseed re-anchors the RNG stream a kill's drop roll reads
+	// (Diablo: SetRndSeed(monster.rndItemSeed), monster.cpp:4013). nil leaves the
+	// stream where it stood. The session supplies the kernel's Streams.Reseed.
+	Reseed func(stream string, seed uint32)
 	// Content is the content pack's half of the mechanism.
 	Content Content
 }

@@ -246,6 +246,11 @@ func (h *harness) withLeash(radius int) *harness {
 
 // spawn places one monster with a ready animation: the Stand sequence already on
 // its last frame, which is what the Fallen behaviour's rally gate reads.
+//
+// The placement's own InitMonster draws (spawn.go: the frame counter and the
+// current frame) would consume the scripted tape, so spawnWith re-records them
+// as no-draw zeroes: the tape then holds exactly the rolls the BEHAVIOUR spends,
+// which is what each of these tests pins.
 func (h *harness) spawn(tileToPlace world.Tile) *entities.Monster {
 	h.t.Helper()
 
@@ -254,10 +259,10 @@ func (h *harness) spawn(tileToPlace world.Tile) *entities.Monster {
 
 // spawnWith places one monster with an explicit roll source, so a determinism
 // harness can seed its placements from a stream instead of a scripted tape.
-func (h *harness) spawnWith(tileToPlace world.Tile, rnd kernel.Rnd) *entities.Monster {
+func (h *harness) spawnWith(tileToPlace world.Tile, _ kernel.Rnd) *entities.Monster {
 	h.t.Helper()
 
-	id, ok := h.reg.Add(0, tileToPlace, uint8(ai.DirSouth), rnd)
+	id, ok := h.reg.Add(0, tileToPlace, uint8(ai.DirSouth), placementRnd(), nil)
 	if !ok {
 		h.t.Fatalf("Add refused tile %v", tileToPlace)
 	}
@@ -269,6 +274,13 @@ func (h *harness) spawnWith(tileToPlace world.Tile, rnd kernel.Rnd) *entities.Mo
 	monster.Goal = ai.GoalNormal
 
 	return monster
+}
+
+// placementRnd zeroes the placement's own InitMonster frame draws so a scripted
+// tape holds exactly the rolls under test: the harness sets a ready animation
+// immediately after the placement, so the two frame draws are dead values.
+func placementRnd() kernel.Rnd {
+	return func(int) int { return 0 }
 }
 
 // kernelState is the kernel state over the harness.
