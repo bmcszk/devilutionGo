@@ -8,8 +8,8 @@ tags:
     - plan:epic
     - cross-cutting
 created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-28T12:34:53Z
-parent: devilGo-p1t8
+updated_at: 2026-12-01T20:50:25Z
+parent: devilGo-i56j
 ---
 
 # Parity harness

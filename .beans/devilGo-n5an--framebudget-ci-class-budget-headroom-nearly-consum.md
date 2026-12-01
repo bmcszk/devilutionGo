@@ -5,8 +5,8 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-11-26T00:36:31Z
-updated_at: 2026-11-26T19:14:09Z
-parent: devilGo-p1t8
+updated_at: 2026-12-01T20:50:24Z
+parent: devilGo-ok51
 ---
 
 # framebudget: the CI-class budget headroom is nearly consumed by runner wobble (town row spiked 27.195ms vs 26.672ms budget)

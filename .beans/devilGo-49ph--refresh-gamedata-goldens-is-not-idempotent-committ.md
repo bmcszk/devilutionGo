@@ -5,7 +5,8 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-11-05T23:21:53Z
-updated_at: 2026-11-05T23:54:17Z
+updated_at: 2026-12-01T20:50:24Z
+parent: devilGo-ok51
 ---
 
 ## Finding (lane dg-binaries s1, during the ADR-020 gamedatagoldens move)

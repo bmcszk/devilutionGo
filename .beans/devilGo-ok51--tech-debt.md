@@ -1,11 +1,15 @@
 ---
 # devilGo-ok51
 title: Tech debt
-status: in-progress
+status: todo
 type: epic
 priority: high
+tags:
+    - bugs
 created_at: 2026-11-12T23:56:03Z
 updated_at: 2026-11-30T19:54:00Z
+updated_at: 2026-12-01T20:50:58Z
+parent: devilGo-vinx
 ---
 
 ---
@@ -266,3 +270,9 @@ The Goal's machinery is BUILT: monsters spawn through the kernel verb on the dMo
 ## Progress log — goal5 AI + cursor wave (2026-11-29)
 
 Monsters ACT now: the ordered per-tick AI driver inside the kernel pass (id order, decide->stance->group re-entry, one processAnimation per monster per tick), the full 16-arm stance machine, walk/group/enemy laws (GroupUnity + FollowTheLeader + the DirOK leash — the audit's no-GroupMass correction), the L1 roster's four behaviours with exact upstream roll orders, M_FallenFear wired into the death flow, monster melee damage with the upstream roll, and the seven-offset cursor probe resolving tape clicks to monster ids on the demo path. The review earned its keep: round 1 REQUEST-CHANGES caught the production Rnd binding NIL + unwired hit/death-area hooks + a duplicate verb decision core + false doc claims; the fix round repaired all eight defect groups with red-when-reverted proofs and the re-review APPROVE. Census measured from the reference save (six eligible ids; the tape kills a level-2 zombie row). 62 pkgs, parity + audit green, beans-lint 252. Goal remainder (uc44 box 5): item drops (onlm), quests (xw8k), inventory (rfrj) IF the tape touches them, then the byte-equal attempt.
+## Acceptance criteria
+
+- [ ] Every open bug and tech-debt task filed here is triaged (root cause + ACs + skills) before claim.
+- [ ] No parentless bug/task exists in the ledger (structural law: milestone -> epic -> feature -> task).
+- [ ] The epic carries the bugs kind and holds no feature whose home is a domain epic.
+- [ ] New defects land here as drafts, are triaged, then claimed - never patched first.

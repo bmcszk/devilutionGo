@@ -2,12 +2,13 @@
 # devilGo-q5sv
 title: Port PlaceCaveLights — caves L3 static light pass
 status: completed
-type: feature
+type: task
 priority: normal
 tags:
     - phase-lighting
 created_at: 2026-11-07T12:22:58Z
-updated_at: 2026-11-07T12:39:23Z
+updated_at: 2026-12-01T20:50:58Z
+parent: devilGo-97mn
 ---
 
 ## Scope

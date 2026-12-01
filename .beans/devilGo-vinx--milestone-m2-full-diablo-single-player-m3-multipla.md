@@ -1,6 +1,6 @@
 ---
 # devilGo-vinx
-title: 'Milestone M2: Full Diablo single-player; M3: Multiplayer; M4: Hellfire'
+title: Deliver fully working Diablo game written in Go+Ebiten
 status: todo
 type: milestone
 priority: normal
@@ -10,7 +10,7 @@ tags:
     - phase-2
     - phase-3
 created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2026-12-01T20:50:25Z
 blocked_by:
     - devilGo-nxxo
     - devilGo-xih1

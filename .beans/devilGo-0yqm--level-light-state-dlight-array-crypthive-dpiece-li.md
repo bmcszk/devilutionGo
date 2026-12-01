@@ -5,7 +5,8 @@ status: completed
 type: task
 priority: high
 created_at: 2026-11-06T23:11:39Z
-updated_at: 2026-11-06T23:21:12Z
+updated_at: 2026-12-01T20:50:25Z
+parent: devilGo-97mn
 ---
 
 ## Goal

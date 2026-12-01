@@ -4,8 +4,11 @@ title: 'Support: quality waves, lints, tests, tools, CI — NOT game features'
 status: todo
 type: epic
 priority: normal
+tags:
+    - tooling
 created_at: 2026-10-29T16:04:42Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2026-12-01T20:50:15Z
+parent: devilGo-vinx
 ---
 
 ---

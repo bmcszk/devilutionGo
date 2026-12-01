@@ -4,8 +4,11 @@ title: 'First scene: Diablo 1 town in the ebiten window with the hero standing'
 status: completed
 type: epic
 priority: critical
+tags:
+    - goal
 created_at: 2026-11-14T12:33:20Z
-updated_at: 2026-11-14T23:46:51Z
+updated_at: 2026-12-01T20:50:15Z
+parent: devilGo-ftbu
 ---
 
 ## Goal

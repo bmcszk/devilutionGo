@@ -4,8 +4,11 @@ title: 'Runnable game smoke: boot with real ticks, injected input, logs, screens
 status: completed
 type: epic
 priority: critical
+tags:
+    - goal
 created_at: 2026-11-14T11:12:57Z
-updated_at: 2026-11-16T12:59:26Z
+updated_at: 2026-12-01T20:50:15Z
+parent: devilGo-ftbu
 ---
 
 ## Goal

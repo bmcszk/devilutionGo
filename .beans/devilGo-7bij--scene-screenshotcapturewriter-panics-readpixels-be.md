@@ -5,8 +5,8 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-11-25T13:04:19Z
-updated_at: 2026-11-26T12:15:57Z
-parent: devilGo-p1t8
+updated_at: 2026-12-01T20:50:24Z
+parent: devilGo-ok51
 ---
 
 # TestScreenshotCaptureWriter panics under `-tags windowed` with assets: ReadPixels before game start

@@ -5,8 +5,8 @@ status: scrapped
 type: bug
 priority: low
 created_at: 2026-11-13T18:45:37Z
-updated_at: 2026-11-14T11:16:58Z
-parent: devilGo-p1t8
+updated_at: 2026-12-01T20:50:24Z
+parent: devilGo-ok51
 ---
 
 The skills-path lint check caught ocl1's dead go-dev-notes ref (tilde form, hermes skills root) but misses the same dead path written absolute (/home/blaze/.hermes/skills/...). Four beans cited the dead path absolute (bh4m, dufb, qr5a, y1y9 - repointed to ~/.agents/skills/go-dev/SKILL.md by parent 2026-11-13); lint stayed OK both before and after, proving the blind spot. Fix: normalize ~ and absolute /home/blaze forms before the exists check, or match both. Evidence: postmerge676869 drill log + this fix diff.

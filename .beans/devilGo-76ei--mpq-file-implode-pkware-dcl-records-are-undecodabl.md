@@ -5,7 +5,8 @@ status: completed
 type: bug
 priority: high
 created_at: 2026-11-03T00:50:39Z
-updated_at: 2026-11-03T09:15:54Z
+updated_at: 2026-12-01T20:50:14Z
+parent: devilGo-ok51
 ---
 
 Discovered during the asset verification wave (devilGo-5wsb, findings F4/F5).

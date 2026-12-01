@@ -1,11 +1,14 @@
 ---
 # devilGo-i56j
 title: devilutionX → Go+Ebiten+SQLite whole-game conversion
-status: todo
+status: in-progress
 type: epic
 priority: normal
+tags:
+    - goal
 created_at: 2026-10-15T15:59:25Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2026-12-01T20:50:25Z
+parent: devilGo-vinx
 ---
 
 ---
@@ -93,3 +96,5 @@ REQUEST-CHANGES, not a debate.
    the pin. Deviations get recorded entries, never silent adjustments.
 2. Event sourcing (ADR-018) applies wherever the content touches sim state:
    commands in, events out, gate at the edge.
+
+## Progress log — ledger structural triage (2026-11-29)\n\nConformed under the owner directives (milestone -> epic(kind) -> feature -> task; ONE milestone: Deliver fully working Diablo game written in Go+Ebiten; ONE goal: this epic). Epic tagged goal, parented under the milestone, in-progress; Tech debt parked todo (bugs kind); Support stays todo (tooling kind); Testing & parity re-parented under this epic as the proof machine. All epics tagged + parented; parentless bugs/tasks re-homed. Residual: estimate lines missing ledger-wide (recorded as a rule going forward); legacy plan:* tags noted for optional sweep.
