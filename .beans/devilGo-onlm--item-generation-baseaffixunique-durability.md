@@ -9,7 +9,7 @@ tags:
     - phase-2
     - items
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2026-12-01T21:49:03Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -45,7 +45,22 @@ items.cpp:1048,1138,1218-1224,1475,3195,3422; itemdat.h:628-655; T_MASK treasure
 ## Scope
 internal/gameplay/itemgen.go + affix application + price calc + durability/break flow (player.cpp:505-522).
 
-## Acceptance criteria
+
+
+## Scope (goal6 re-scope 2026-12-01)
+Algorithms are DONE (affix/drop half completed; itemgen ported). THIS bean's remaining half: the kill-drop KERNEL wiring + the item byte image — the death->drop hook (KindMonsterDied -> loot), the per-kill GLOBAL LCG re-anchor (SetRndSeed(monster.rndItemSeed) BEFORE the drop roll, monster.cpp:4013-4015 — the reseed law), InitMonster's rndItemSeed = AdvanceRndSeed() (+ the 3 sibling draws, :203-204/:227-228), the item registry on the session (dItem occupancy, the 127 cap, KindItemDropped/KindItemPickedUp), SetupPlan -> entities.Item as a pure projection (diablo/items/build.go), and entities.Item <-> persist.ItemSave.
+
+## Acceptance criteria (replaces prior boxes)
+- [ ] TDD REDs first: the death->drop hook RED (a kill runs the loot step), the reseed RED (the drop roll draws from the monster's re-anchored stream — a scripted seed proves the stream jump), the registry RED (occupancy + the 127 cap refusal).
+- [ ] Kill flow order per upstream: XP -> KillCounts -> SetRndSeed(rndItemSeed) -> SpawnLoot, one pass (monster.cpp:4005-4015).
+- [ ] The drop DECISION calls the ported itemgen (RndItemForMonsterLevel > 40 => none, items.cpp:3258); no new algorithm code.
+- [ ] Spawn binds rndItemSeed (kernel stream) at InitMonster; SaveMonster writes it non-zero (loadsave.cpp:1571).
+- [ ] Trace-hash protocol: the goal3/goal5 oracles (44-kills literals, TestPlacePackTraceHashIsDeterministic, the AI stance REDs' GREENs, the CompareSaves capstone) — the trace hash WILL change where the new events land: the allowed-literal-change list is recorded in the wave log BEFORE the change (the hash-change protocol), everything else stays byte-equal.
+- [ ] Sim purity + import law (game does-not-import diablo; the drop decision reaches game ONLY through an injected interface).
+- [ ] Estimate: 6.5h human dev (A 2.5 + B 2 + C item share 1 + D 1).
+
+
+## Acceptance criteria (legacy boxes kept below for audit)
 - [ ] 10000-seed histogram parity (epic criterion) for 3 classes
 - [ ] Unique availability + min-level gates tested
 - [ ] Durability break removes equipment + CalcPlrInv call verified
@@ -111,3 +126,8 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+
+
+## Findings 2026-12-01 (goal6 triage)
+Reseed law: monster.cpp:4013-4015 (SetRndSeed BEFORE SpawnLoot — every later AI roll draws from the re-anchored stream). InitMonster draws: :203-204, :227-228. Census: dropped_items 17, 31 kills across 7 types, active_monsters 88 (each SaveMonster carries a 4-byte rndItemSeed). The compared surface table + trace-hash literal-change protocol in .hermes/lane/goal6/triage.md. Skills added: port-parity-testing, tdd.

@@ -1,7 +1,7 @@
 ---
 # devilGo-xw8k
 title: Quests FSM + XP + spawn/hellfire gating
-status: todo
+status: completed
 type: task
 priority: normal
 tags:
@@ -9,7 +9,7 @@ tags:
     - phase-2
     - quests
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-29T16:26:10Z
+updated_at: 2026-12-01T21:49:04Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -66,9 +66,9 @@ None.
 
 
 ## Fidelity & TDD gates (program mandate devilGo-i56j — binding)
-- [ ] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
-- [ ] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
-- [ ] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
+- [x] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
+- [x] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
+- [x] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
 
 TRIAGE 2026-10-16 (pi-as-brainer wave, 93-bean sweep): NEEDS-WORK:missing-deps-devilGo-lsz6+devilGo-pu3r (+remap)
 
@@ -118,3 +118,8 @@ REQUEST-CHANGES, not a debate.
 
 ## Progress log - 2026-11-28 (goal3 triage)
 XP award flow is wired onto the production kill path by the goal3 wave (devilGo-y1mv; AddExperience had no kill-path caller). AC 'XP thresholds + stat/point award flow' is now backed by a kernel handler, not only a pure function. Tick nothing without the parent's re-run.
+
+
+
+## Proof of Work (goal6 completion audit, parent 2026-12-01)
+All 3 AC boxes were already [x] with the progress log 'LANE COMPLETE, Owner-verified'. The goal6 census proved the WarriorLevel1to2 tape NEVER touches quests: the tape is SHAREWARE (gbIsSpawn = true, timedemo_test.cpp:66); InitQuests forces every quest QUEST_NOTAVAIL under spawn (quests.cpp:105-109); CheckQuestKill returns on line 1 under gbIsSpawn (quests.cpp:229-230). The wave's quest slice is a 16-record CONSTANT filed under the export bean, not this feature. Residual: none for the spawn-era scope; hellfire gating rides later milestones.

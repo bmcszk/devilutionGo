@@ -9,7 +9,7 @@ tags:
     - phase-2
     - inv
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2026-12-01T21:49:04Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -100,3 +100,8 @@ REQUEST-CHANGES, not a debate.
    the pin. Deviations get recorded entries, never silent adjustments.
 2. Event sourcing (ADR-018) applies wherever the content touches sim state:
    commands in, events out, gate at the edge.
+
+
+
+## Findings 2026-12-01 (goal6 triage)
+heroitems is NOT a compare target (pfile.cpp:473-484; comparedEntries drops it). The inventory reaches the comparison ONLY through SavePlayer's item block. The goal6 wave lands only the hero-block item IMAGE (InvBody/InvList/InvGrid/SpdList/HoldItem/_pGold via CreatePlrItems as data — replacing cmd's hand literal boot_pack.go); grid packing, belt hotkeys, gold stacks, cursor hold stay deferred with this bean as the named home. Estimate: 3h human dev. Skills: + port-parity-testing.
