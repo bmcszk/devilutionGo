@@ -16,6 +16,22 @@ type compareCounter struct {
 	actual    int
 }
 
+// EntryDetail is one archive entry's detail-diff inputs.
+type EntryDetail struct {
+	// Entry is the archive entry name, which is also its memory-map descriptor's
+	// name for the entries that have their own (hero, game, additionalMissiles).
+	// Upstream's per-level entries share the "level" descriptor through
+	// compareTarget.memoryMapFileName (pfile.cpp:466-471, :512-513); a caller
+	// diffing a level entry passes that name here.
+	Entry string
+	// MemMapDir holds the "<name>.txt" descriptors.
+	MemMapDir string
+	// Mode supplies gbIsHellfire (the _HF/_DA lines) for the walk.
+	Mode GameMode
+	// IsTownLevel is CompareInfo.isTownLevel: the town flag the _DL lines read.
+	IsTownLevel bool
+}
+
 // compareInfo is CompareInfo (Source/pfile.cpp:276-282): a cursor over one
 // archive entry plus the two flags the memory map toggles as it walks.
 type compareInfo struct {
@@ -54,6 +70,27 @@ func (c compareCounter) checkIfDataExists(count int, reference, actual *compareI
 	if c.actual == count {
 		actual.dataExists = false
 	}
+}
+
+// DetailDiffEntry runs CreateDetailDiffs (pfile.cpp:307-470) for ONE archive entry
+// and returns the fields that differ, keyed by their dotted path and counted.
+//
+// CompareSaves walks every entry a session writes, which a session that has not
+// written one of them (additionalMissiles, the perml level streams) cannot finish;
+// this entry-level instrument is what a parity pin reads when it owns one entry —
+// the same walk, the same keys, no whole-archive requirement.
+func DetailDiffEntry(detail EntryDetail, reference, actual []byte) (map[string]int, error) {
+	opts := CompareOptions{
+		LevelCount: LevelsDiablo, LogDetails: true,
+		MemMapDir: detail.MemMapDir, Hellfire: detail.Mode.Hellfire,
+	}
+
+	diffs, err := diffEntry(opts, detail.Entry, detail.IsTownLevel, reference, actual)
+	if err != nil {
+		return nil, fmt.Errorf("persist: detail diff %q: %w", detail.Entry, err)
+	}
+
+	return diffs, nil
 }
 
 // sortedDiffKeys returns the found-diff keys in the order the segmented map

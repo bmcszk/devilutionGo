@@ -24,6 +24,7 @@ var memMapContents = map[string]string{
 	"perml04.txt": "C 2 sub nested\n",
 	"perml05.txt": "R 8 a\n",
 	"perml06.txt": "R 8 a\nR 8 b\n",
+	"perml07.txt": "C 2 sub\n",
 	"sub.txt":     "R 8 x\n",
 }
 
@@ -209,6 +210,58 @@ func TestDiffEntryUncomparedBytes(t *testing.T) {
 	// then the walk reports the uncompared tail (pfile.cpp:520-523)
 	if err == nil {
 		t.Fatal("CompareSaves succeeded with an incomplete memory map")
+	}
+}
+
+// TestDiffEntryCompositeWithoutComment pins the descriptor form upstream's own
+// memory maps use for an item array: `C 7 item` — a count and a sub-descriptor
+// with no comment token (test/fixtures/memory_map/player.txt:139-144). Upstream
+// reads a fourth token there, which is past the end of its token list (pfile.cpp:
+// 471-474); the port names the nesting by the sub-descriptor, the only value the
+// script supplies.
+func TestDiffEntryCompositeWithoutComment(t *testing.T) {
+	t.Parallel()
+
+	// Descriptor perml07.txt nests two sub-descriptor passes with no comment
+	// (C 2 sub) into sub.txt (R 8 x).
+	caseData := memMapCase{
+		level:    7,
+		original: []byte{1, 2},
+		mutated:  []byte{1, 9},
+		// the diff key carries the dotted nesting path
+		want: `file "perml07" has different content.` + "\nDiff found in perml07.sub.x count: 1",
+	}
+
+	// when compared
+	result, err := memMapCompare(t, caseData)
+
+	// then the nested diff key is reported
+	requireDetailMessage(t, result, err, caseData.want)
+}
+
+// TestDetailDiffEntryReportsTheDifferingKey pins the entry-level instrument a
+// parity pin reads: one descriptor, one entry pair, the differing field's key.
+func TestDetailDiffEntryReportsTheDifferingKey(t *testing.T) {
+	t.Parallel()
+
+	// given a descriptor of two one-byte fields
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "pair.txt"), []byte("R 8 a\nR 8 b\n"), 0o600); err != nil {
+		t.Fatalf("write descriptor: %v", err)
+	}
+
+	// when the two entries differ in the second field
+	diffs, err := persist.DetailDiffEntry(
+		persist.EntryDetail{Entry: "pair", MemMapDir: dir},
+		[]byte{1, 2}, []byte{1, 9},
+	)
+	if err != nil {
+		t.Fatalf("DetailDiffEntry: %v", err)
+	}
+
+	// then exactly that field is named, once
+	if len(diffs) != 1 || diffs["pair.b"] != 1 {
+		t.Fatalf("diffs = %v, want pair.b counted once", diffs)
 	}
 }
 

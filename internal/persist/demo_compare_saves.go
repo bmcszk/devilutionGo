@@ -63,6 +63,15 @@ func CompareSaves(actual, reference LegacySVStore, opts CompareOptions) (HeroCom
 	return HeroCompareResult{Status: status, Message: strings.Join(append(message, details...), "\n")}, nil
 }
 
+// ReadArchiveEntry is ReadArchive (pfile.cpp:613-630) for one archive entry: the
+// codec decode with the archive's password, with the plaintext fallback this
+// store's write side needs (see readCompareEntry). A parity pin reads the
+// reference and its own export through this one function, so both sides arrive in
+// the form the memory map describes.
+func ReadArchiveEntry(store LegacySVStore, name string) ([]byte, error) {
+	return readCompareEntry(store, name)
+}
+
 // contentDiffs collects the per-entry size/content messages (pfile.cpp:495-508)
 // and reports whether every compared entry matched.
 func contentDiffs(targets []compareTarget, referenceEntries, actualEntries [][]byte) ([]string, bool) {
