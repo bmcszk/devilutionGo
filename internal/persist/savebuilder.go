@@ -62,6 +62,15 @@ type SessionState struct {
 	// UniqueItemFlag is the 128-slot unique-item flag array (loadsave.cpp:2868-2870).
 	// REQUIRED for the same reason: the flags are live state.
 	UniqueItemFlag []bool
+	// PremiumCount and PremiumLevel are the village smith's stock counters as the
+	// save carries them (loadsave.cpp:2918-2919, the reference census's 6/1). They
+	// are REQUIRED values, not blanks: they are compared bytes.
+	PremiumCount int32
+	PremiumLevel int32
+	// PremiumItems is the SmithPremium record set, one blank-or-live SaveItem image
+	// per slot (loadsave.cpp:2920-2924). nil writes the fixed blank slots the
+	// reference file carries; the stores feature owns generating a live stock.
+	PremiumItems [][]byte
 	// Quests is the SaveQuest set the session holds, one per giNumberQuests
 	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
 	// blank records, which is wrong in every field a shareware session fixes
@@ -107,6 +116,11 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 
 	counts := LevelCountsFor(session.Mode)
 
+	premium, err := premiumImages(session, counts.SmithPremium)
+	if err != nil {
+		return SaveGameDataRequest{}, err
+	}
+
 	if len(session.Quests) != counts.Quests {
 		return SaveGameDataRequest{}, fmt.Errorf("persist: session quests are %d records, want %d: %w",
 			len(session.Quests), counts.Quests, ErrShortRecord)
@@ -124,7 +138,9 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 		KillCounts:     session.KillCounts,
 		UniqueItemFlag: session.UniqueItemFlag,
 		DroppedItems:   *session.DroppedItems,
-		PremiumItems:   blankItemImages(counts.SmithPremium, ItemSizeFor(session.Mode)),
+		PremiumCount:   session.PremiumCount,
+		PremiumLevel:   session.PremiumLevel,
+		PremiumItems:   premium,
 	}
 
 	addMonsters(&request, session.Monsters)
@@ -241,6 +257,26 @@ func levelTypes(levels int, levelType int32) []int32 {
 	}
 
 	return types
+}
+
+// premiumImages is the walk tail's record set: the session's own images when it
+// supplies them, else the fixed blank slots (loadsave.cpp:2920-2924).
+//
+// Recorded deviation, home: the stores feature — a session that states no stock
+// writes blank records, and the reference census's premium 6/1 stock is the
+// store's to generate. The counters themselves are the session's (SessionState),
+// so a caller that knows them exports them.
+func premiumImages(session SessionState, count int) ([][]byte, error) {
+	if session.PremiumItems == nil {
+		return blankItemImages(count, ItemSizeFor(session.Mode)), nil
+	}
+
+	if len(session.PremiumItems) != count {
+		return nil, fmt.Errorf("persist: session premium items are %d records, want %d: %w",
+			len(session.PremiumItems), count, ErrShortRecord)
+	}
+
+	return session.PremiumItems, nil
 }
 
 // blankItemImages builds count blank SaveItem records of size bytes: the premium

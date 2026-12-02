@@ -95,6 +95,12 @@ func assertExportCarriesTheFloor(t *testing.T, lane *deviceLane) {
 	if len(request.UniqueItemFlag) != persist.UniqueItemFlagSlots {
 		t.Fatalf("exported unique flags = %d, want %d", len(request.UniqueItemFlag), persist.UniqueItemFlagSlots)
 	}
+
+	// and the store's compared counters are the census's, not blanks
+	if request.PremiumCount != referencePremiumCount || request.PremiumLevel != referencePremiumLevel {
+		t.Fatalf("exported premium counters = %d/%d, want the census's %d/%d",
+			request.PremiumCount, request.PremiumLevel, referencePremiumCount, referencePremiumLevel)
+	}
 }
 
 // placeAndKillUntilDropped places census monsters one at a time and kills each

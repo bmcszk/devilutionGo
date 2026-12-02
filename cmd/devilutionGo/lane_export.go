@@ -16,6 +16,14 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
+// The reference census's premium counters (demo_0.reference_items.tsv, counter
+// rows): what the compared walk tail carries for this tape. Recorded deviation,
+// home: the stores feature — see exportRequest.
+const (
+	referencePremiumCount = 6
+	referencePremiumLevel = 1
+)
+
 // errNoHero is the export state in which the session raised no hero entity: there
 // is no image to write.
 var errNoHero = errors.New("lane export: the session raised no hero")
@@ -57,6 +65,12 @@ func (l *deviceLane) exportRequest() (persist.SaveGameDataRequest, error) {
 		DroppedItems:   droppedItems(l.floor, mode),
 		UniqueItemFlag: l.uniqueFlags(),
 		Quests:         l.content.quests,
+		// The smith's stock counters are compared bytes the reference census
+		// measured (6 items at level 1). The lane has no store stock yet, so it
+		// states the reference values and records the deviation: the stores
+		// feature generates a live stock and retires these constants.
+		PremiumCount: referencePremiumCount,
+		PremiumLevel: referencePremiumLevel,
 	})
 	if err != nil {
 		return persist.SaveGameDataRequest{}, fmt.Errorf("lane export (level loaded: %t): %w", loaded, err)

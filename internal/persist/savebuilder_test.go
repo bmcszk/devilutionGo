@@ -2,6 +2,7 @@ package persist_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/engine"
@@ -238,6 +239,50 @@ func TestSaveRequestFromSessionRejectsAShortPlayerBlock(t *testing.T) {
 	// then the builder refuses
 	if err == nil {
 		t.Fatal("SaveRequestFromSession accepted a short player block, want an error")
+	}
+}
+
+// TestSaveRequestCarriesThePremiumCounters pins the store's two compared counters
+// (loadsave.cpp:2918-2921): the walk tail is the LAST block of the game stream, so
+// the counters sit at its head — the reference census's premium 6/1 is the value
+// the wave's exporter has to be able to state, and a composer that writes zeros
+// there exports a difference nobody can attribute.
+func TestSaveRequestCarriesThePremiumCounters(t *testing.T) {
+	// given a session that states the reference store's counters
+	const (
+		referencePremiumCount = 6
+		referencePremiumLevel = 1
+	)
+
+	session := builderSession(t)
+	session.PremiumCount, session.PremiumLevel = referencePremiumCount, referencePremiumLevel
+
+	// when it composes
+	stream := composeSession(t, session)
+
+	// then the tail's two counters are the session's, big-endian
+	tail := premiumTailOffset(session.Mode, len(stream))
+
+	assertPremiumCounter(t, "count", stream[tail:tail+4], referencePremiumCount)
+	assertPremiumCounter(t, "level", stream[tail+4:tail+8], referencePremiumLevel)
+}
+
+// premiumTailOffset is where the walk tail starts: two counters plus the mode's
+// fixed SmithPremium records, followed by the automap flag and scale the same
+// write closes with (loadsave.cpp:2918-2926).
+func premiumTailOffset(mode persist.GameMode, streamLen int) int {
+	records := persist.LevelCountsFor(mode).SmithPremium * persist.SaveItemSize(mode)
+	const automapTail = 1 + 4
+
+	return streamLen - (automapTail + 8 + records)
+}
+
+// assertPremiumCounter pins one big-endian counter word.
+func assertPremiumCounter(t *testing.T, field string, got []byte, want int) {
+	t.Helper()
+
+	if value := int(binary.BigEndian.Uint32(got)); value != want {
+		t.Fatalf("premium %s = %d, want %d", field, value, want)
 	}
 }
 
