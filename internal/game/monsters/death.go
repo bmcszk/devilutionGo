@@ -37,18 +37,18 @@ func killMonster(
 	monsterDeathState(reg, monster)
 	reg.countKill(id, int(monster.LevelType))
 	reseedForLoot(reg, monster, stream)
-	lootDeath(reg, id, tile, stream)
+	events := lootDeath(reg, id, tile, stream)
 	questKill(reg, id)
 
 	if onDeathArea := reg.opts.Content.OnDeathArea; onDeathArea != nil {
 		onDeathArea(reg, tile)
 	}
 
-	return []kernel.Event{{
+	return append(events, kernel.Event{
 		Kind: kernel.KindMonsterDied,
 		A:    int32(id), B: int32(tile.X), C: int32(tile.Y),
 		Stream: stream, Roll: uint32(damage),
-	}}
+	})
 }
 
 // reseedForLoot is SetRndSeed(monster.rndItemSeed) (monster.cpp:4013): the
@@ -65,11 +65,16 @@ func reseedForLoot(reg *Registry, monster *entities.Monster, stream string) {
 
 // lootDeath is SpawnLoot (monster.cpp:911-944) through the content's Loot seam:
 // it runs AFTER the reseed, on the re-anchored stream, so the drop's rolls are
-// a function of the monster's seed. A nil hook drops nothing.
-func lootDeath(reg *Registry, id int, tile world.Tile, stream string) {
+// a function of the monster's seed. A nil hook drops nothing and announces
+// nothing. The events a placement raises are RETURNED to the kill flow, which
+// carries them on the same pass: a drop the trace cannot see is a drop a replay
+// cannot reproduce (ADR-018 law 5).
+func lootDeath(reg *Registry, id int, tile world.Tile, stream string) []kernel.Event {
 	if loot := reg.opts.Content.Loot; loot != nil {
-		loot(reg, id, tile, stream)
+		return loot(reg, id, tile, stream)
 	}
+
+	return nil
 }
 
 // questKill is CheckQuestKill (quests.cpp:229-243): the quest FSM's chance to

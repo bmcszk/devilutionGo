@@ -199,7 +199,12 @@ type Content struct {
 	// runs AFTER the stream re-anchor, on the re-anchored stream, so the drop's
 	// rolls are a function of the dying monster's seed. A nil hook drops nothing.
 	// The stream name is the one the reseed re-anchored.
-	Loot func(reg *Registry, id int, tile world.Tile, stream string)
+	//
+	// The hook RETURNS the events its placement raises (Diablo: the drop's
+	// CMD_ITEM announcement), and the kill flow carries them on the same pass: a
+	// drop nobody announces is invisible to a replay and to every reader of the
+	// floor (ADR-018 law 5).
+	Loot func(reg *Registry, id int, tile world.Tile, stream string) []kernel.Event
 	// QuestKill is the death-flow QUEST hook (Diablo: CheckQuestKill,
 	// quests.cpp:229-243): it runs after the loot and before the area reaction,
 	// the position upstream gives it (monster.cpp:4036). A nil hook is inert.

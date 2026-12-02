@@ -162,8 +162,9 @@ type AttackConfig struct {
 	// it stood. The session supplies kernel.Streams.Reseed.
 	Reseed func(stream string, seed uint32)
 	// Loot is the death-flow loot hook (SpawnLoot, monster.cpp:911-944); nil
-	// drops nothing.
-	Loot func(reg *monsters.Registry, id int, tile world.Tile, stream string)
+	// drops nothing. It returns the events its placement raises, so the kill pass
+	// announces the drop.
+	Loot func(reg *monsters.Registry, id int, tile world.Tile, stream string) []kernel.Event
 	// QuestKill is the death-flow quest hook (CheckQuestKill, quests.cpp:229-243);
 	// nil is inert, which is the shareware answer.
 	QuestKill func(reg *monsters.Registry, id int)

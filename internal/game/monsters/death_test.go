@@ -10,6 +10,9 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+// deathTapeCapacity is the monster budget the death-flow tapes place within.
+const deathTapeCapacity = 4
+
 // deathTape records the death flow's steps in the order the mechanism runs them.
 type deathTape struct {
 	// steps is every hook's name, appended as it runs.
@@ -47,7 +50,7 @@ func TestKillReseedsBeforeItLoots(t *testing.T) {
 	// given a registry whose monster carries a known item seed
 	tape := &deathTape{}
 	state := openState(t)
-	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, tape.options(4))
+	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, tape.options())
 
 	id, ok := reg.Add(0, world.Tile{X: 20, Y: 20}, 0, zeroRnd, scriptedSeed(4242))
 	if !ok {
@@ -110,7 +113,7 @@ func TestKillCountsBeforeTheReseed(t *testing.T) {
 	tape := &deathTape{}
 	counter := &countTape{}
 
-	opts := tape.options(4)
+	opts := tape.options()
 	opts.Content.QuestKill = func(reg *monsters.Registry, _ int) { counter.observed = reg.KillCount(0) }
 
 	state := openState(t)
@@ -137,17 +140,8 @@ func TestKillLootHookPlacesOnTheFloor(t *testing.T) {
 	// given a floor registry wired into a registry's loot hook
 	floor := items.NewRegistry(openItemTiles{})
 	tape := &deathTape{}
-	opts := tape.options(4)
-	opts.Content.Loot = func(_ *monsters.Registry, id int, tile world.Tile, _ string) {
-		looter := items.Looter{Registry: floor, Rnd: zeroRnd}
-
-		index, placed, ok := looter.Loot(alwaysDrop, id, tile)
-		tape.steps = append(tape.steps, "loot")
-
-		if ok {
-			tape.drops = append(tape.drops, items.DropEvent(index, placed, tape.lootSeed))
-		}
-	}
+	opts := tape.options()
+	opts.Content.Loot = lootInto(floor, tape)
 
 	state := openState(t)
 	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, opts)
@@ -168,11 +162,67 @@ func TestKillLootHookPlacesOnTheFloor(t *testing.T) {
 	assertDropEvent(t, tape.drops)
 }
 
+// TestKillLootHookEventsLandInTheKillTrace pins the announcement half of the loot
+// seam: a hook that places a drop REPORTS it, so the kill pass carries
+// KindItemDropped on the trace — a drop nobody announces is invisible to a replay
+// (ADR-018 law 5) and to the exporter's own readers.
+func TestKillLootHookEventsLandInTheKillTrace(t *testing.T) {
+	// given a floor registry wired into a registry's loot hook
+	floor := items.NewRegistry(openItemTiles{})
+	tape := &deathTape{}
+	opts := tape.options()
+	opts.Content.Loot = lootInto(floor, tape)
+
+	state := openState(t)
+	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, opts)
+
+	id, ok := reg.Add(0, world.Tile{X: 45, Y: 45}, 0, zeroRnd, scriptedSeed(99))
+	if !ok {
+		t.Fatal("Add refused the tile")
+	}
+
+	// when the monster dies on its tile
+	events := killEvents(t, reg, id)
+
+	// then the drop the hook placed is on the trace, before the death
+	if len(events) != 2 {
+		t.Fatalf("events = %v, want the drop and the death", events)
+	}
+
+	if events[0].Kind != kernel.KindItemDropped || events[0].A != 0 || events[0].Roll != 99 {
+		t.Fatalf("event 0 = %+v, want ItemDropped{A:0, Roll:99}", events[0])
+	}
+
+	if events[1].Kind != kernel.KindMonsterDied {
+		t.Fatalf("event 1 = %+v, want the death", events[1])
+	}
+}
+
+// lootInto is the content loot hook a death-flow test wires: it runs the floor
+// registry's own Loot and returns the event the placement raises.
+func lootInto(floor *items.Registry, tape *deathTape) func(*monsters.Registry, int, world.Tile, string) []kernel.Event {
+	return func(_ *monsters.Registry, id int, tile world.Tile, _ string) []kernel.Event {
+		looter := items.Looter{Registry: floor, Rnd: zeroRnd}
+
+		index, placed, ok := looter.Loot(alwaysDrop, id, tile)
+		tape.steps = append(tape.steps, "loot")
+
+		if !ok {
+			return nil
+		}
+
+		event := items.DropEvent(index, placed, tape.lootSeed)
+		tape.drops = append(tape.drops, event)
+
+		return []kernel.Event{event}
+	}
+}
+
 // options is the content a death-flow test injects: every hook records its own
 // position.
-func (t *deathTape) options(capacity int) monsters.Options {
+func (t *deathTape) options() monsters.Options {
 	return monsters.Options{
-		Capacity: capacity, HitPointsShift: 6,
+		Capacity: deathTapeCapacity, HitPointsShift: 6,
 		RollHP: func(monsters.Type, kernel.Rnd) int { return 1 << 6 },
 		Reseed: func(stream string, seed uint32) {
 			t.steps = append(t.steps, "reseed")
@@ -180,9 +230,13 @@ func (t *deathTape) options(capacity int) monsters.Options {
 			t.lootSeed = seed
 		},
 		Content: monsters.Content{
-			Resolve:     func(monsters.AttackInput, kernel.Rnd) (bool, int64) { return true, 1 << 20 },
-			OnDeath:     func(*entities.Monster) { t.steps = append(t.steps, "death-state") },
-			Loot:        func(*monsters.Registry, int, world.Tile, string) { t.steps = append(t.steps, "loot") },
+			Resolve: func(monsters.AttackInput, kernel.Rnd) (bool, int64) { return true, 1 << 20 },
+			OnDeath: func(*entities.Monster) { t.steps = append(t.steps, "death-state") },
+			Loot: func(*monsters.Registry, int, world.Tile, string) []kernel.Event {
+				t.steps = append(t.steps, "loot")
+
+				return nil
+			},
 			QuestKill:   func(*monsters.Registry, int) { t.steps = append(t.steps, "quest-kill") },
 			OnDeathArea: func(*monsters.Registry, world.Tile) { t.steps = append(t.steps, "death-area") },
 		},
@@ -198,12 +252,21 @@ func alwaysDrop(*items.Registry, int, world.Tile, kernel.Rnd) items.Decision {
 func killOne(t *testing.T, reg *monsters.Registry, id int) {
 	t.Helper()
 
+	killEvents(t, reg, id)
+}
+
+// killEvents runs one lethal attack through the production handler and returns
+// the events its pass emitted.
+func killEvents(t *testing.T, reg *monsters.Registry, id int) []kernel.Event {
+	t.Helper()
+
 	k := kernel.New(nil, nil)
 	monsters.RegisterAttack(k, reg, &entities.Player{}, monsters.AttackConfig{
 		Rnd: func(*kernel.Streams) kernel.Rnd { return zeroRnd },
 	})
 	k.Submit(kernel.Command{Kind: kernel.KindMouseAttack, A: 0, B: 0, C: int32(id)})
-	k.Pass(1)
+
+	return k.Pass(1)
 }
 
 // scriptedSeed is a raw-word source that answers one word per call: enough for
