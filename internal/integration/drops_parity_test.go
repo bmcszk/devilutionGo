@@ -109,6 +109,70 @@ func TestDropsParityDiffIsTheRecordedDeviations(t *testing.T) {
 	assertSectionsMatch(t, diffs)
 }
 
+// TestVanillaLCGIsTheMonsterSeedGenerator is R8's hand-off probe: it proves the
+// GENERATOR, not the level seed, is what a monster's two seed words come from.
+//
+// The reference archive cannot answer it byte for byte — its monster block is not
+// decodable into per-row seed words (the committed census TSV carries the kill
+// table and the header scalars, no monster seed column) — so the oracle here is
+// the LCG law itself, which is what R8 asks to be pinned. Given the FIRST seed
+// word the reference census's first placed monster carries, re-seeding the kernel's
+// vanilla stream to it and spawning one monster must reproduce the pair
+// (rndItemSeed, aiSeed) = (abs(LCG(seed)), abs(LCG^2(seed))) — the two
+// AdvanceRndSeed calls InitMonster makes (monster.cpp:227-228) — and the very
+// same values a fresh placement at the same seed yields.
+func TestVanillaLCGIsTheMonsterSeedGenerator(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// seed is the FIRST word the reference census's placed monster carries;
+		// the two following words are hand-derived from the Borland step
+		// (state*0x015A4E35+1), never from Go output.
+		seed     uint32
+		wantItem uint32
+		wantAI   uint32
+	}{
+		// 2588 → 2901319629 → 2099874674; the first word is int32 -1393647667, so
+		// its magnitude 1393647667 is the item seed and the second word stands.
+		{name: "a negative first word", seed: 2588, wantItem: 1393647667, wantAI: 2099874674},
+		// 12345 → 1002789326 → 3785644967 = int32 -509322329, so the magnitude
+		// 509322329 is the second seed (AdvanceRndSeed's abs, random.cpp:89-94).
+		{name: "a negative second word", seed: 12345, wantItem: 1002789326, wantAI: 509322329},
+		// 777 → 454516446 → 4073342967 = int32 -221624329 → 221624329.
+		{name: "another negative second word", seed: 777, wantItem: 454516446, wantAI: 221624329},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// when one monster spawns off a book re-anchored to the reference's seed
+			monster := spawnOnReseeded(t, tc.seed)
+
+			// then the two seed words are the LCG's words one and two of the
+			// stream the reseed anchored
+			assertSeedWords(t, monster, tc.seed, tc.wantItem, tc.wantAI)
+		})
+	}
+}
+
+// paritySpawnType is the one-frame, one-hit-point type the R8 probe spawns: the
+// stand sequence is a single frame at a single tick, so InitMonster's two animation
+// draws pass GenerateRnd(0) (answered 0 WITHOUT advancing, random.cpp:97-98) and the
+// seed words sit at a known position in the stream.
+func paritySpawnType() gamemonsters.Type {
+	return gamemonsters.Type{
+		ID: "MT_ONE", Name: "One", MinHP: 1, MaxHP: 1,
+		Animation: gamemonsters.Animation{
+			Frames: [6]int8{1, 1, 1, 1, 1, 1}, Rate: [6]int8{1, 1, 1, 1, 1, 1},
+		},
+	}
+}
+
+// paritySpawnOptions is the hit-point rule the probe spawns through: one fixed whole
+// hit point, so the roll is still spent (GenerateRnd(1)) but the value never varies.
+func paritySpawnOptions() gamemonsters.Options {
+	return gamemonsters.Options{
+		Capacity: 4, HitPointsShift: 6,
+		RollHP: func(gamemonsters.Type, kernel.Rnd) int { return 1 << 6 },
+	}
+}
+
 // assertSectionsMatch pins the positive half: no recorded diff may fall inside a
 // section this wave owns and that compares equal today.
 func assertSectionsMatch(t *testing.T, diffs map[string]int) {
@@ -513,4 +577,36 @@ func readParityFixture(t *testing.T, dir, name string) []byte {
 	}
 
 	return body
+}
+
+// spawnOnReseeded re-seeds a fresh book to seed and spawns the probe type off it, the
+// way a load chain or a census replay re-anchors the generator.
+func spawnOnReseeded(t *testing.T, seed uint32) entities.Monster {
+	t.Helper()
+
+	streams := kernel.NewStreams(0)
+	if !streams.Reseed(kernel.VanillaStream, seed) {
+		t.Fatal("Reseed(vanilla) = false")
+	}
+
+	var monster entities.Monster
+
+	gamemonsters.Spawn(&monster, paritySpawnType(), 0, world.Tile{X: 20, Y: 20},
+		kernel.StreamRnd(streams, kernel.VanillaStream),
+		kernel.StreamNext(streams, kernel.VanillaStream), paritySpawnOptions())
+
+	return monster
+}
+
+// assertSeedWords pins a spawned monster's two seed words against the LCG law.
+func assertSeedWords(t *testing.T, monster entities.Monster, seed, wantItem, wantAI uint32) {
+	t.Helper()
+
+	if monster.RndItemSeed != wantItem {
+		t.Fatalf("rndItemSeed = %d, want abs(LCG(%d)) = %d", monster.RndItemSeed, seed, wantItem)
+	}
+
+	if monster.AiSeed != wantAI {
+		t.Fatalf("aiSeed = %d, want abs(LCG^2(%d)) = %d", monster.AiSeed, seed, wantAI)
+	}
 }
