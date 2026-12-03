@@ -29,6 +29,9 @@ const (
 	heroSpawnY = 68
 )
 
+// hydrateCommandSource is the HydrateSource the lane's demo replay boots from.
+type hydrateCommandSource struct{}
+
 // deviceLane is the device lane's boot: the kernel-wired game, the world slice
 // its movement verbs write, the one bridge session the window layer submits
 // through, and the frame clock that drives the game's settled ticks.
@@ -110,9 +113,22 @@ type deviceLane struct {
 // bootDeviceLane is the lane's ASSEMBLY: the world slice, the monster registry the
 // placement verb fills, the kernel over the session gate, and the verbs. Every
 // content decision it used to make is now one call into the pack that owns it.
+//
+// It raises a FRESH hero on the bootstrap tile — the from-scratch boot. The save
+// boot is bootDeviceLaneFromSave, and the two are exclusive by design (the
+// hydrate verb's gate rule, ADR-018 law 6).
 func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
+	lane := assembleDeviceLane(src, g)
+	lane.state.CreateFromPack(world.StartingPack{Class: bootClass}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
+
+	return lane
+}
+
+// assembleDeviceLane is the shared wiring both boots use: the world slice, the
+// registries, the kernel over the session gate and every verb, with NO hero
+// raised. Each caller raises (or hydrates) its own.
+func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
-	state.CreateFromPack(world.StartingPack{Class: bootClass}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
 	// The kernel's streams exist before the monster layer because a kill's re-anchor
 	// (kernel.Streams.Reseed) and the drop's draws both come from them. Every vanilla
@@ -125,8 +141,7 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// block).
 	floor := gameitems.NewRegistry(state)
 
-	pack, _, _ := state.RaisedPack()
-	content, contentErr := bootLaneContent(floor, streams, pack, stateLevel(state))
+	content, contentErr := bootLaneContent(floor, streams, world.StartingPack{Class: bootClass}, stateLevel(state))
 
 	// The monster layer over the committed monstdat types, with the kill path's
 	// content half wired: the stream re-anchor and the drop decision.
@@ -135,6 +150,9 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
+	// The hydrate verb's exclusivity rule: a session that raised a hero from a
+	// class pack cannot then be replaced by a save (ADR-018 law 6).
+	gate.SetHydrateView(state)
 
 	k := kernel.New(gate, streams)
 	world.RegisterMovement(k, state)
@@ -195,6 +213,34 @@ func (l *deviceLane) armOutcome(kind, eventKind kernel.Kind, hook func(kernel.Ev
 // this after the store opens without reordering bootDeviceLane.
 func (l *deviceLane) attachSaveLoad(archive world.SessionArchive, levels world.LevelSource) {
 	world.RegisterSaveLoad(l.game.Kernel, l.state, archive, levels)
+}
+
+// demoHydrate is the demo replay's hydrate source: the command that boots the
+// session from the save the tape starts from — upstream's gbLoadGame = true path
+// (timedemo_test.cpp:69-76). It exists so the headless lane can run a tape from
+// the committed reference instead of from a fresh warrior.
+//
+// The from-scratch lane raises a hero from a pack, so the gate refuses this
+// hydrate there: a lane that means to replay from a save must be built WITHOUT
+// the pack raise (bootDeviceLaneFromSave).
+func (*deviceLane) demoHydrate() game.HydrateSource {
+	return hydrateCommandSource{}
+}
+
+// HydrateCommand implements game.HydrateSource: the bare command, no payload —
+// the session's registered handler reads the save through its own source.
+func (hydrateCommandSource) HydrateCommand() (kernel.Command, bool) {
+	return kernel.Command{Kind: kernel.KindHydrateSession}, true
+}
+
+// bootDeviceLaneFromSave is the lane's SAVE boot: the same wiring as
+// bootDeviceLane with one difference, and it is the point of the function — the
+// hero is NOT raised from a class pack, so the hydrate verb's exclusivity rule
+// leaves the save room to boot (world.RuleAlreadyLoaded, ADR-018 law 6). This is
+// the entry a tape replay from the committed reference uses (gbLoadGame,
+// timedemo_test.cpp:69-76).
+func bootDeviceLaneFromSave(src *engine.MockTickSource, g *game.Game) *deviceLane {
+	return assembleDeviceLane(src, g)
 }
 
 // frame runs one window frame in the order the single pass driver requires:

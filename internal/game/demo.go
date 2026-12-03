@@ -8,6 +8,15 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
+// HydrateSource is the decoded save a replay boots from, when one is wired. It
+// lives here rather than in a session package so the demo adapter keeps its one
+// dependency (the kernel) and the caller states the boot explicitly.
+type HydrateSource interface {
+	// HydrateCommand returns the command that boots the session from the save,
+	// and ok=false when there is no save to boot from.
+	HydrateCommand() (kernel.Command, bool)
+}
+
 // DemoReplay turns a recorded demo stream into kernel commands, so a .dmo file
 // replays through the deterministic kernel (ADR-015 consequences). It is the
 // only place demo records become commands; the input direction stays
@@ -31,6 +40,13 @@ type DemoReplay struct {
 	// press ALSO submits the gameplay command the cursor probe + verb row mean, so
 	// the demo path replays the original's clicks instead of only its raw buttons.
 	router *ClickRouter
+	// hydrate is the save the replay boots FROM, when one is wired: the upstream
+	// tape's `gbLoadGame = true` path (timedemo_test.cpp:69-76 -> diablo.cpp:2712-2715),
+	// where the hero at tick 0 is the reference save's and not a fresh raise.
+	hydrate HydrateSource
+	// hydrated records that the hydrate command was submitted, so a second replay
+	// on the same adapter does not boot twice.
+	hydrated bool
 }
 
 // DemoReplayStats is the accounting of one replay: the record histogram, the
@@ -46,6 +62,9 @@ type DemoReplayStats struct {
 	Records DemoRecordCounts
 	// CommandsPerTick is the command count of every pass, in pass order.
 	CommandsPerTick []int
+	// Hydrated reports that the replay booted from a save before its first
+	// recorded input (the gbLoadGame path).
+	Hydrated bool
 }
 
 // DemoRecordCounts is the record-type histogram of a demo stream.
@@ -79,6 +98,16 @@ func NewDemoReplay(k *kernel.Kernel) *DemoReplay {
 // draft called "the click resolution does not exist".
 func (d *DemoReplay) WithClickRouter(router *ClickRouter) *DemoReplay {
 	d.router = router
+
+	return d
+}
+
+// WithHydrate wires the save the replay boots from: the demo path then submits
+// the hydrate command BEFORE the first recorded input, which is what makes a
+// tape replay from the reference session instead of from scratch
+// (timedemo_test.cpp:69-76). A nil source leaves the replay booting as before.
+func (d *DemoReplay) WithHydrate(source HydrateSource) *DemoReplay {
+	d.hydrate = source
 
 	return d
 }
@@ -181,14 +210,40 @@ func (d *DemoReplay) Quit() {
 }
 
 // drain consumes one stream with the given framing and reports the trace hash.
+// The hydrate command, when one is wired, is submitted FIRST: upstream sets
+// gbLoadGame before StartGame, so the save exists before the first record is
+// read (timedemo_test.cpp:69-76).
 func (d *DemoReplay) drain(stream io.Reader, framing demo.Framing) (uint64, error) {
 	d.stats = DemoReplayStats{}
+	d.bootFromSave()
 
 	if err := demo.NewPlaybackFramed(stream, d, framing).Run(); err != nil {
 		return 0, fmt.Errorf("game: demo replay: %w", err)
 	}
 
 	return d.kernel.TraceHash(), nil
+}
+
+// bootFromSave submits the hydrate command the wired source states, ONCE: the
+// pass that dispatches it is the tick the save's hero already exists on, and the
+// tape's own records follow it (ADR-018 laws 1 and 3).
+func (d *DemoReplay) bootFromSave() {
+	if d.hydrate == nil || d.hydrated {
+		return
+	}
+
+	command, ok := d.hydrate.HydrateCommand()
+	if !ok {
+		return
+	}
+
+	command.Tick = d.tick
+	d.hydrated = true
+	d.stats.Commands++
+
+	if d.kernel.Submit(command) {
+		d.stats.Hydrated = true
+	}
 }
 
 // pass submits the buffered inputs and runs one kernel pass.
