@@ -47,7 +47,7 @@ type referenceStream struct {
 func TestDecodePlayerBlockRoundTripsTheComposedBlock(t *testing.T) {
 	// given a hero carrying every field the block writes
 	player := scriptedBlockPlayer()
-	env := persist.PlayerBlockEnv{AnimWidth: 128, BaseToBlock: 5, NextExperience: 2000, Difficulty: 0}
+	env := persist.PlayerBlockEnv{AnimWidth: 128, BaseToBlock: 5, NextExperience: 2000, Difficulty: 1}
 	words := scriptedBlockWords()
 	block := persist.ComposePlayerBlockWithWords(player, env, words)
 
@@ -705,7 +705,7 @@ func scriptedBlockWords() persist.PlayerBlockWords {
 	return persist.PlayerBlockWords{
 		AFNum: 9, SFNum: 12, AnimWidth: 128, AnimWidth2: 32,
 		NWidth: 96, WWidth: 96, AWidth: 96, SWidth: 96, HWidth: 96, DWidth: 96, BWidth: 96,
-		BaseToBlock: 5,
+		BaseToBlock: 5, NextExperience: 2000, Difficulty: 1,
 	}
 }
 

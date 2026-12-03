@@ -325,7 +325,7 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 			CurrLevel: dungeonLevel, LevelType: dungeonLevelType,
 			ViewX: int32(heroTile.X), ViewY: int32(heroTile.Y),
 		},
-		Hero:           persist.PackPlayer(*c.hero, c.hero.Level, persist.PackEnv{}).Encode(),
+		Hero:           persist.PlayerRecord{Player: *c.hero, Mode: persist.GameMode{}},
 		LevelSeed:      scenarioSeed,
 		LevelType:      dungeonLevelType,
 		HeroTile:       heroTile,
@@ -335,7 +335,6 @@ func (c *chainSession) saveRequest(t *testing.T) (persist.SaveGameDataRequest, e
 		DroppedItems:   &persist.DroppedItems{},
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 		Quests:         chainQuests(t),
-		Player:         persist.ComposePlayerBlock(*c.hero, persist.PlayerBlockEnv{}),
 	})
 	if err != nil {
 		return persist.SaveGameDataRequest{}, fmt.Errorf("build save request: %w", err)

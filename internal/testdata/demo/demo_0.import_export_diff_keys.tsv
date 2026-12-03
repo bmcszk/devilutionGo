@@ -1,0 +1,106 @@
+# Wave 1's import pin: the memory-map fields that STILL differ between an export
+# of the REFERENCE-IMPORTED session and the reference archive of timerun demo 0
+# (internal/persist/testdata/demo_0_reference_spawn_0.sv.hex, pin e1ad0c2b6).
+#
+# Read by TestImportEqualsExportZeroTicks (internal/integration): the session is
+# decoded out of the reference stream, hydrated, and exported with ZERO ticks
+# played, so every row here is a field the IMPORT cannot supply — never a field
+# the wave's own plumbing wrote wrong. A row that DISAPPEARS means the import
+# closed it (update this list deliberately, naming the wave); a row that APPEARS
+# means a field moved (a regression, or a new deviation that must be recorded).
+#
+# This list is the slice-D pin's SIBLING, not a replacement: drops_parity_test.go
+# compares a FROM-SCRATCH session (a fresh warrior on a generated level), whose
+# diff is a different set. Two different questions, two committed lists.
+#
+# What this list no longer contains, by name: every game.player.* load-state row
+# (gold, level, experience, the nine items, InvGrid, the HP/mana words, the base
+# stats, _pLvlVisited, pDungMsgs, pOriginalCathedral, _pName, _pInvincible, the
+# spell and hotkey words) and every game.PremiumItems.*, game.AvailableItems,
+# game.ItemCount, game.UniqueItemFlags row — wave 1's own closures.
+#
+# What it still contains, by owner: every game.monsters.* row and
+# game.MonsterKillCounts (the RNG stream decision's residual: the reference's
+# monster CONTENT is not re-rollable without the level-generation wave's
+# population pass); every game.levelSeeds.* row (the level-generation wave);
+# dObject/dCorpse/objects/lights/AutomapView/Vision (the level-generation and
+# lighting waves); the game.items.* content rows (the item-generation wave); and
+# the game.player.* PLAY-state rows (_pmode, currentFrame, the dest/future/tile/
+# old/last words, walkpath, the five _*Frames words, _pLightRad, plractive,
+# pfxnum, _ptargx/_ptargy) — wave 2's.
+#
+# key	count
+game.ActiveLightCount	1
+game.ActiveLights	31
+game.ActiveMonsters	137
+game.ActiveObjects	75
+game.AutoMapScale	1
+game.AutomapActive	1
+game.AutomapView	530
+game.AvailableObjects	127
+game.MonsterKillCounts	10
+game.NumObjects	1
+game.VisionCount	1
+game.VisionId	1
+game.dCorpse	29
+game.dLight	25062
+game.dMonster	1
+game.dPreLight	12532
+game.items._iAC	1
+game.items._iCurs	17
+game.items._iIName	17
+game.items._iMaxDam	3
+game.items._iMinDam	3
+game.items._iMiscId	4
+game.items._iName	17
+game.items._iPrePower	17
+game.items._iSelFlag	17
+game.items._iStatFlag	1
+game.items._iSufPower	17
+game.items._ivalue	17
+game.items.currentFrame	17
+game.items.numberOfFrames	17
+game.levelSeeds.DungeonSeeds	16
+game.levelSeeds.gnLevelTypeTbl	13
+game.monsters.activeForTicks	88
+game.monsters.ai	76
+game.monsters.aiSeed	88
+game.monsters.armorClass	65
+game.monsters.currentFrame	88
+game.monsters.direction	74
+game.monsters.enemyPositionX	88
+game.monsters.enemyPositionY	88
+game.monsters.exp	84
+game.monsters.flags	4
+game.monsters.futureX	85
+game.monsters.futureY	81
+game.monsters.goal	88
+game.monsters.goalVar2	84
+game.monsters.hitPoints	88
+game.monsters.isInvalid	70
+game.monsters.lastX	77
+game.monsters.lastY	5
+game.monsters.leader	84
+game.monsters.leaderRelation	88
+game.monsters.level	88
+game.monsters.levelType	84
+game.monsters.maxDamage	88
+game.monsters.maxHitPoints	88
+game.monsters.minDamage	88
+game.monsters.mode	44
+game.monsters.numberOfFrames	88
+game.monsters.packSize	88
+game.monsters.resistance	44
+game.monsters.rndItemSeed	88
+game.monsters.talkMsg	88
+game.monsters.tempPositionY	7
+game.monsters.tickCounterOfCurrentFrame	70
+game.monsters.ticksPerFrame	82
+game.monsters.tileX	85
+game.monsters.tileY	81
+game.monsters.toHit	84
+game.monsters.uniqueType	1
+game.monsters.var1	88
+game.monsters.var2	88
+game.player.level	1
+game.player.pfxnum	1

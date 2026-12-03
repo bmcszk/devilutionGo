@@ -38,6 +38,15 @@ type PlayerBlockWords struct {
 	// BaseToBlock is _pBaseToBlk, the class's unarmed block chance
 	// (loadsave.cpp:1367).
 	BaseToBlock int32
+	// NextExperience is _pNextExper as the block carries it (loadsave.cpp:1382):
+	// upstream writes the level ladder's threshold for backwards compatibility,
+	// so a block read back must write the SAME word — recomputing it from the
+	// level would drop a word the save actually holds.
+	NextExperience uint32
+	// Difficulty is sgGameInitInfo.nDifficulty as the block carries it
+	// (loadsave.cpp:1501). It is an environment value, not hero state, so it
+	// lives here rather than on the entity.
+	Difficulty uint32
 }
 
 // DecodePlayerBlock is the exact inverse of ComposePlayerBlock: it reads
@@ -68,7 +77,7 @@ func DecodePlayerBlock(buf []byte, mode GameMode) (entities.Player, PlayerBlockW
 	decodePlayerSpells(&in, &player)
 	decodePlayerFlags(&in, &player)
 	decodePlayerStats(&in, &player, &words)
-	decodePlayerProgress(&in, &player)
+	decodePlayerProgress(&in, &player, &words)
 	decodePlayerMisc(&in, &player)
 	decodePlayerVisited(&in, &player)
 	decodePlayerAnimationCounts(&in, &player, &words)
@@ -78,7 +87,7 @@ func DecodePlayerBlock(buf []byte, mode GameMode) (entities.Player, PlayerBlockW
 	}
 
 	decodePlayerItemWords(&in, &player)
-	decodePlayerTail(&in, &player)
+	decodePlayerTail(&in, &player, &words)
 
 	if in.err != nil {
 		return entities.Player{}, PlayerBlockWords{}, in.err
@@ -257,13 +266,13 @@ func decodePlayerStats(in *recordReader, player *entities.Player, words *PlayerB
 
 // decodePlayerProgress reads the level, experience and gold block
 // (loadsave.cpp:1394-1400).
-func decodePlayerProgress(in *recordReader, player *entities.Player) {
+func decodePlayerProgress(in *recordReader, player *entities.Player, words *PlayerBlockWords) {
 	player.Level = in.u8()
 	in.skip(1) // Skip _pMaxLevel — uninitialised upstream
 	in.skip(2) // Alignment
 	player.Experience = in.le32()
 	in.skip(4) // Skip _pMaxExp
-	in.skip(4) // _pNextExper, the level ladder's derived threshold
+	words.NextExperience = in.le32()
 	player.ArmorClass = int8(in.u8())
 	player.MagResist = int8(in.u8())
 	player.FireResist = int8(in.u8())
@@ -406,7 +415,7 @@ func decodePlayerItemWords(in *recordReader, player *entities.Player) {
 }
 
 // decodePlayerTail reads the flags and difficulty tail (loadsave.cpp:1501-1504).
-func decodePlayerTail(in *recordReader, player *entities.Player) {
+func decodePlayerTail(in *recordReader, player *entities.Player, words *PlayerBlockWords) {
 	player.TownWarps = in.u8()
 	player.DungMsgs = in.u8()
 	player.LvlLoad = in.u8()
@@ -417,7 +426,7 @@ func decodePlayerTail(in *recordReader, player *entities.Player) {
 	player.Reflections = in.le16()
 	in.skip(14) // Available bytes
 	player.DiabloKillLevel = uint8(in.le32())
-	in.skip(4) // nDifficulty, an environment value
+	words.Difficulty = in.le32()
 	player.DamAcFlags = uint8(in.le32())
 	in.skip(savePlayerTrailing)
 }
@@ -543,6 +552,8 @@ func itemFromSave(save ItemSave) entities.Item {
 // three records' head block (loadsave.cpp:1176-1201).
 func itemFromSaveHead(item *entities.Item, save ItemSave) {
 	item.AnimFlag = save.AnimFlag != 0
+	item.AnimInfo.NumberOfFrames = int8(save.NumFrames)
+	item.AnimInfo.CurrentFrame = int8(save.CurFrame)
 	item.Position.X = int(save.PosX)
 	item.Position.Y = int(save.PosY)
 	item.SelectionRegion = save.Selection

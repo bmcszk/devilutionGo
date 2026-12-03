@@ -47,6 +47,11 @@ type PlayerBlockEnv struct {
 	NextExperience uint32
 	// Difficulty is sgGameInitInfo.nDifficulty (:1501).
 	Difficulty uint32
+	// Mode is the game mode the block's item records are encoded in (gbIsSpawn /
+	// gbIsHellfire gate SaveItem's index remaps and its record width,
+	// loadsave.cpp:1165-1176, :2114-2115). The zero value is retail Diablo, which
+	// is what an unsaved hero writes.
+	Mode GameMode
 }
 
 // ComposePlayerBlock writes SavePlayer's own image: the block SaveGameData
@@ -82,7 +87,7 @@ func ComposePlayerBlockWithWords(player entities.Player, env PlayerBlockEnv, wor
 	writePlayerMisc(&out, player)
 	writePlayerVisited(&out, player)
 	writePlayerAnimationCounts(&out, player, words)
-	writePlayerItems(&out, player)
+	writePlayerItems(&out, player, env.Mode)
 	writePlayerItemWords(&out, player)
 	writePlayerTail(&out, player, env)
 
@@ -323,13 +328,13 @@ func writePlayerAnimationCounts(out *recordWriter, player entities.Player, words
 // writePlayerItems is the item block (loadsave.cpp:1468-1498): the seven body
 // slots, the forty inventory slots, the count, the grid, the eight belt slots
 // and the cursor item.
-func writePlayerItems(out *recordWriter, player entities.Player) {
+func writePlayerItems(out *recordWriter, player entities.Player, mode GameMode) {
 	for i := range player.InvBody {
-		out.bytes(ItemSaveFromEntities(player.InvBody[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.InvBody[i]).Encode(mode))
 	}
 
 	for i := range player.InvList {
-		out.bytes(ItemSaveFromEntities(player.InvList[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.InvList[i]).Encode(mode))
 	}
 
 	out.i32(int32(player.NumInv))
@@ -339,10 +344,10 @@ func writePlayerItems(out *recordWriter, player entities.Player) {
 	}
 
 	for i := range player.SpdList {
-		out.bytes(ItemSaveFromEntities(player.SpdList[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.SpdList[i]).Encode(mode))
 	}
 
-	out.bytes(ItemSaveFromEntities(player.HoldItem).Encode(GameMode{}))
+	out.bytes(ItemSaveFromEntities(player.HoldItem).Encode(mode))
 }
 
 // writePlayerItemWords is the ten derived item words (loadsave.cpp:1499-1519).

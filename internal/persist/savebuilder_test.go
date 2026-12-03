@@ -93,9 +93,10 @@ func TestSaveRequestFromSessionCopiesTheGrids(t *testing.T) {
 // TestSaveRequestFromSessionRejectsShortHero pins the guard: a hero image that is
 // not a whole PlayerPack cannot be frozen.
 func TestSaveRequestFromSessionRejectsShortHero(t *testing.T) {
-	// given a session whose hero image is truncated
+	// given a session that supplies its hero images directly, one of them short
 	session := builderSession(t)
-	session.Hero = session.Hero[:len(session.Hero)-1]
+	session.Player = persist.ComposePlayerBlock(session.Hero.Player, persist.PlayerBlockEnv{})
+	session.Hero.Pack = session.Hero.Pack[:len(session.Hero.Pack)-1]
 
 	// when
 	_, err := persist.SaveRequestFromSession(session)
@@ -347,9 +348,12 @@ func builderSession(t *testing.T) persist.SessionState {
 	monster.Position.Old = monster.Position.Tile
 
 	return persist.SessionState{
-		Mode:      persist.GameMode{},
-		Header:    persist.GameHeader{CurrLevel: 1, LevelType: 1, ViewX: 75, ViewY: 68},
-		Hero:      persist.PackPlayer(entities.Player{Class: 0, Level: 1}, 1, persist.PackEnv{}).Encode(),
+		Mode:   persist.GameMode{},
+		Header: persist.GameHeader{CurrLevel: 1, LevelType: 1, ViewX: 75, ViewY: 68},
+		Hero: persist.PlayerRecord{
+			Player: entities.Player{Class: 0, Level: 1},
+			Pack:   persist.PackPlayer(entities.Player{Class: 0, Level: 1}, 1, persist.PackEnv{}).Encode(),
+		},
 		LevelSeed: 2588, LevelType: 1, HeroTile: world.Tile{X: 75, Y: 68},
 		KillCounts:     []int32{3},
 		Monsters:       []persist.SessionMonster{{ID: 0, Monster: monster}},

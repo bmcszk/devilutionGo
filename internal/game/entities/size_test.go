@@ -20,10 +20,16 @@ func TestStructSizesPinned(t *testing.T) {
 		size   func() uintptr
 		pinned uintptr
 	}{
-		{"Player", func() uintptr { return unsafe.Sizeof(entities.Player{}) }, 19712},
+		// Player grew by 896 bytes for the same reason: its seven body slots, forty
+		// inventory slots, eight belt slots and the cursor item are Items, so the
+		// item's AnimInfo widening carries through (56 x 16).
+		{"Player", func() uintptr { return unsafe.Sizeof(entities.Player{}) }, 20608},
 		{"Monster", func() uintptr { return unsafe.Sizeof(entities.Monster{}) }, 224},
 		{"Object", func() uintptr { return unsafe.Sizeof(entities.Object{}) }, 144},
-		{"Item", func() uintptr { return unsafe.Sizeof(entities.Item{}) }, 336},
+		// Item grew by 16 bytes when AnimInfo landed (items.h:196-199): SaveItem
+		// writes the item's own animation frames, and a loaded floor item must
+		// carry them back out.
+		{"Item", func() uintptr { return unsafe.Sizeof(entities.Item{}) }, 352},
 		{"ActorPosition", func() uintptr { return unsafe.Sizeof(entities.ActorPosition{}) }, 80},
 		{"SpellCastInfo", func() uintptr { return unsafe.Sizeof(entities.SpellCastInfo{}) }, 16},
 		{"Corpse", func() uintptr { return unsafe.Sizeof(entities.Corpse{}) }, 24},
