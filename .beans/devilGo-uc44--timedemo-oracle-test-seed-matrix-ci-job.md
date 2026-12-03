@@ -9,11 +9,12 @@ tags:
     - parity
     - ci
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-11-29T16:26:10Z
+updated_at: 2026-12-03T13:45:45Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-w9or
     - devilGo-xc37
+    - devilGo-r6n8
 ---
 
 ---
@@ -124,7 +125,7 @@ Split 2026-11-27 (parity-close triage): the .sv writer (LegacySVStore.Write, Exp
 - [x] Test: the reference archive loads, its hero entry decodes, entry names/sizes match a committed expectation.
 - [x] Test: comparator yields Same for reference-vs-reference and Difference (naming the entry) for a one-byte flip.
 - [x] Test: the real demo_0.dmo.hex replays through DemoReplay; record histogram + tick count equal committed values.
-- [ ] (BLOCKED xc37) WarriorLevel1to2 replay produces an actual .sv whose decoded entries are byte-equal to the reference, via persist.CompareHeroDemo with Status == DemoSame.
+- [ ] (BLOCKED xc37, r6n8) WarriorLevel1to2 replay produces an actual .sv whose decoded entries are byte-equal to the reference, via persist.CompareHeroDemo with Status == DemoSame. RNG ruling (lcg-triage.md): the kernel must draw every vanilla consumer from ONE Borland LCG (SetRndSeed at level init and per kill); the six placement/AI/combat rows of the parity pin are this decision's, the level-gen rows are the level-gen bean's.
 
 
 
