@@ -13,64 +13,35 @@ import (
 // TestSetRndSeedGoldenSequence pins for the package-level funcs.
 var vanillaFirstWords = []uint32{2901319629, 2099874674, 170564251}
 
-// TestReseedReAnchorsANamedStream pins the SetRndSeed verb (random.cpp:64-68) on
-// a named kernel stream: after a re-anchor the stream yields the same sequence
-// as a freshly seeded one, so a kill's drop roll reads a stream anchored at the
-// dying monster's seed.
-func TestReseedReAnchorsANamedStream(t *testing.T) {
-	// given one stream consumed a few times and a second one freshly seeded
-	consumed := kernel.NewStreams(7, "world")
-	for range 5 {
-		consumed.Draw("world")
-	}
-
-	fresh := kernel.NewStreams(4242, "world")
-
-	// when the consumed stream is re-anchored to the fresh seed
-	if !consumed.Reseed("world", 4242) {
-		t.Fatal("Reseed = false for a declared stream")
-	}
-
-	// then the two streams yield the same words
-	assertSameWords(t, consumed, fresh, 4)
-}
-
-// TestReseedLeavesOtherStreamsAlone pins the "named" half: re-anchoring one
-// stream does not disturb its neighbours.
-func TestReseedLeavesOtherStreamsAlone(t *testing.T) {
-	// given two streams, one of them consumed once
-	streams := kernel.NewStreams(3, "world", "combat")
-	first, _ := streams.Draw("combat")
-
-	// when the other stream is re-anchored
-	if !streams.Reseed("world", 99) {
-		t.Fatal("Reseed = false for a declared stream")
-	}
-
-	// then the untouched stream continues its own sequence
-	probe := kernel.NewStreams(3, "world", "combat")
-	probe.Draw("combat")
-	want, _ := probe.Draw("combat")
-
-	if got, _ := streams.Draw("combat"); got != want || got == first && want != first {
-		t.Fatalf("combat after the reseed = %d, want the untouched sequence's %d", got, want)
-	}
-}
-
-// TestReseedRefusesAnUnknownStream pins the refusal: a stream nobody declared
-// changes nothing instead of inventing a generator.
-func TestReseedRefusesAnUnknownStream(t *testing.T) {
-	// given a named stream and a nil book
+// TestReseedRefusesEveryNonVanillaName pins the retired verb: SetRndSeed
+// (random.cpp:64-68) is upstream's ONLY re-anchor, because upstream has ONE global
+// state. A named side stream — declared or not — has no re-anchor verb, and a nil
+// book reseeds nothing: a refusal, not an invented generator.
+func TestReseedRefusesEveryNonVanillaName(t *testing.T) {
 	streams := kernel.NewStreams(3, "world")
 	var nilStreams *kernel.Streams
 
-	// when a reseed names a stream nobody declared
-	unknown := streams.Reseed("loot", 1)
-	missing := nilStreams.Reseed("world", 1)
+	for _, tc := range []struct {
+		name   string
+		book   *kernel.Streams
+		stream string
+	}{
+		{name: "declared side stream", book: streams, stream: "world"},
+		{name: "undeclared stream", book: streams, stream: "loot"},
+		{name: "nil book", book: nilStreams, stream: "world"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// given the book and the stream name this row carries
+			book, name := tc.book, tc.stream
 
-	// then both are refused instead of inventing a generator
-	if unknown || missing {
-		t.Fatalf("Reseed = (%t,%t), want (false,false)", unknown, missing)
+			// when a reseed names it
+			got := book.Reseed(name, 1)
+
+			// then the verb refuses, because upstream's one state has one re-anchor
+			if got {
+				t.Fatalf("Reseed(%q) = true, want false: only the vanilla stream re-anchors", name)
+			}
+		})
 	}
 }
 
@@ -376,21 +347,6 @@ func vanillaWords(t *testing.T, streams *kernel.Streams, count int) []uint32 {
 	}
 
 	return got
-}
-
-// assertSameWords pins two streams' next count words against each other.
-func assertSameWords(t *testing.T, got, want *kernel.Streams, count int) {
-	t.Helper()
-
-	for i := range count {
-		expected, _ := want.Draw("world")
-
-		drawn, ok := got.Draw("world")
-		if !ok || drawn != expected {
-			t.Fatalf("word %d after the reseed = (%d,%t), want the fresh stream's %d",
-				i, drawn, ok, expected)
-		}
-	}
 }
 
 // assertVanillaSequence pins a vanilla run against the hand-derived first words.

@@ -74,38 +74,19 @@ func (s *Streams) Names() []string {
 // Reseed re-anchors the vanilla stream to seed: SetRndSeed's
 // `diabloGenerator.seed(seed)` (random.cpp:64-68), so the state BECOMES seed and the
 // next word is seed*0x015A4E35+1. That is upstream's only re-anchor, because
-// upstream has ONE global state.
+// upstream has ONE global state — so a named side stream has no re-anchor verb at
+// all: every name but VanillaStream is refused.
 //
 // The verb exists because a kill re-anchors the stream BEFORE its drop roll
 // (monster.cpp:4013-4015 SetRndSeed(monster.rndItemSeed) then SpawnLoot): the drop
 // and every later draw on the ONE stream are a function of the dying monster's
-// seed.
-//
-// A named side stream still accepts the pre-ruling re-seed here so the handlers that
-// were not re-pointed yet keep drawing; the re-point slice retires that branch
-// together with the handlers that used it, leaving SetRndSeed's single-generator
-// semantics. A nil book, or a name nobody declared, reseeds nothing.
+// seed. A nil book, or a name nobody declares, reseeds nothing.
 func (s *Streams) Reseed(name string, seed uint32) bool {
-	if s == nil {
+	if s == nil || name != VanillaStream || s.vanilla == nil {
 		return false
 	}
 
-	if name == VanillaStream {
-		if s.vanilla == nil {
-			return false
-		}
-
-		s.vanilla.Seed(seed)
-
-		return true
-	}
-
-	gen, ok := s.byName[name]
-	if !ok {
-		return false
-	}
-
-	*gen = *engine.NewXoshiro128pp(seed)
+	s.vanilla.Seed(seed)
 
 	return true
 }
