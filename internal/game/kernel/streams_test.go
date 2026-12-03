@@ -1,10 +1,17 @@
 package kernel_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
+
+// vanillaFirstWords is the Borland LCG's first three words from seed 2588, hand
+// derived from random.cpp:83-85 (state = state*0x015A4E35 + 1 mod 2^32):
+// 2588 → 2901319629 → 2099874674 → 170564251. The same literals
+// TestSetRndSeedGoldenSequence pins for the package-level funcs.
+var vanillaFirstWords = []uint32{2901319629, 2099874674, 170564251}
 
 // TestReseedReAnchorsANamedStream pins the SetRndSeed verb (random.cpp:64-68) on
 // a named kernel stream: after a re-anchor the stream yields the same sequence
@@ -129,6 +136,50 @@ func TestNilNextAdvancesNothing(t *testing.T) {
 	}
 }
 
+// TestNewStreamsVanillaIsTheSeedItself pins R2: the vanilla stream is the LCG
+// seeded from seed DIRECTLY — no SplitMix expansion, no seed+i offset — so the
+// name list a caller declares cannot move it, in any order or count.
+func TestNewStreamsVanillaIsTheSeedItself(t *testing.T) {
+	for _, names := range [][]string{
+		{"vanilla"},
+		{"vanilla", "ai"},
+		{"ai", "vanilla"},
+		{"ai", "vanilla", "world"},
+		{"ai", "items"},
+		{"vanilla", "vanilla", "movement", "vanilla", "vanilla"},
+	} {
+		t.Run(strings.Join(names, "+"), func(t *testing.T) {
+			// given a book seeded at the golden's seed and declaring these names
+			streams := kernel.NewStreams(2588, names...)
+
+			// when its vanilla stream is drawn three times
+			got := vanillaWords(t, streams, len(vanillaFirstWords))
+
+			// then the words are the seed's own LCG sequence
+			assertVanillaSequence(t, got)
+		})
+	}
+}
+
+// vanillaWords draws count words off the book's vanilla stream, failing when the
+// book does not serve the name.
+func vanillaWords(t *testing.T, streams *kernel.Streams, count int) []uint32 {
+	t.Helper()
+
+	got := make([]uint32, count)
+
+	for i := range got {
+		word, ok := streams.Draw(kernel.VanillaStream)
+		if !ok {
+			t.Fatalf("Draw(%q) = false: the vanilla stream is not served", kernel.VanillaStream)
+		}
+
+		got[i] = word
+	}
+
+	return got
+}
+
 // assertSameWords pins two streams' next count words against each other.
 func assertSameWords(t *testing.T, got, want *kernel.Streams, count int) {
 	t.Helper()
@@ -140,6 +191,17 @@ func assertSameWords(t *testing.T, got, want *kernel.Streams, count int) {
 		if !ok || drawn != expected {
 			t.Fatalf("word %d after the reseed = (%d,%t), want the fresh stream's %d",
 				i, drawn, ok, expected)
+		}
+	}
+}
+
+// assertVanillaSequence pins a vanilla run against the hand-derived first words.
+func assertVanillaSequence(t *testing.T, got []uint32) {
+	t.Helper()
+
+	for i, want := range vanillaFirstWords {
+		if got[i] != want {
+			t.Fatalf("vanilla word %d = %d, want the seed's own %d (words: %v)", i+1, got[i], want, got)
 		}
 	}
 }

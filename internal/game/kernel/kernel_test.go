@@ -140,8 +140,8 @@ func TestPass_HandlerDrawingFromStreamIsDeterministic(t *testing.T) {
 		t.Fatalf("event stream = %q, want ai", first.Stream)
 	}
 
-	if !slices.Equal(unknown, []string{"ai"}) {
-		t.Fatalf("stream names = %v, want [ai]", unknown)
+	if !slices.Equal(unknown, []string{"ai", kernel.VanillaStream}) {
+		t.Fatalf("stream names = %v, want [ai vanilla] (every book serves vanilla)", unknown)
 	}
 }
 

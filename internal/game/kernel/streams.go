@@ -6,26 +6,60 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/engine"
 )
 
-// Streams is the kernel's RNG bookkeeping: one seeded engine generator per
-// named stream, so a replay draws from the same sequence every run (ADR-015).
-// Stream names are sorted, so no map iteration decides a draw order.
+// VanillaStream is the kernel's ONE vanilla generator: the stream every handler
+// whose upstream consumer draws from the global LCG reads from. Vanilla single
+// player has ONE generator (`std::linear_congruential_engine`, random.cpp:17)
+// that every consumer shares, so the kernel keeps one too — the ADR-015
+// amendment's decision. Every book serves this name, declared or not.
+const VanillaStream = "vanilla"
+
+// Streams is the kernel's RNG bookkeeping: the vanilla LCG every upstream-global
+// consumer draws from, plus one seeded xoshiro generator per named NON-vanilla
+// stream (a concern upstream does not roll for). Stream names are sorted, so no
+// map iteration decides a draw order.
 type Streams struct {
-	names  []string
-	byName map[string]*engine.Xoshiro128pp
+	names   []string
+	vanilla *engine.LCG
+	byName  map[string]*engine.Xoshiro128pp
 }
 
-// NewStreams seeds one generator per name; name i gets seed+i so the streams
-// never share a sequence.
+// NewStreams seeds the vanilla stream with seed ITSELF — no SplitMix expansion,
+// no seed+i offset (SetRndSeed's `diabloGenerator.seed(seed)`, random.cpp:64-67)
+// — and gives name i of the non-vanilla names seed+i so those never share a
+// sequence. The vanilla seed is the caller's seed whatever the name list holds.
 func NewStreams(seed uint32, names ...string) *Streams {
-	sorted := slices.Clone(names)
-	slices.Sort(sorted)
+	declared := slices.Compact(slices.Sorted(slices.Values(names)))
 
-	byName := make(map[string]*engine.Xoshiro128pp, len(sorted))
-	for i, name := range sorted {
-		byName[name] = engine.NewXoshiro128pp(seed + uint32(i))
+	vanilla := &engine.LCG{}
+	vanilla.Seed(seed)
+
+	byName := make(map[string]*engine.Xoshiro128pp, len(declared))
+
+	side := uint32(0)
+
+	for _, name := range declared {
+		if name == VanillaStream {
+			continue
+		}
+
+		byName[name] = engine.NewXoshiro128pp(seed + side)
+		side++
 	}
 
-	return &Streams{names: sorted, byName: byName}
+	return &Streams{
+		names: withVanilla(declared), vanilla: vanilla, byName: byName,
+	}
+}
+
+// withVanilla is the book's name list: the declared names plus the vanilla stream
+// every book serves, in sorted order.
+func withVanilla(declared []string) []string {
+	index, found := slices.BinarySearch(declared, VanillaStream)
+	if found {
+		return declared
+	}
+
+	return slices.Insert(declared, index, VanillaStream)
 }
 
 // Names returns the stream names in draw order.
@@ -68,6 +102,14 @@ func (s *Streams) Reseed(name string, seed uint32) bool {
 func (s *Streams) Draw(name string) (uint32, bool) {
 	if s == nil {
 		return 0, false
+	}
+
+	if name == VanillaStream {
+		if s.vanilla == nil {
+			return 0, false
+		}
+
+		return s.vanilla.Next(), true
 	}
 
 	gen, ok := s.byName[name]
