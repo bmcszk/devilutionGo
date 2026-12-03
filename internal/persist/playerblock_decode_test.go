@@ -382,26 +382,36 @@ func assertItemRow(t *testing.T, row referenceRow, item entities.Item) {
 	}
 }
 
-// assertItemImage pins the index word: the census records the ON-DISK mapping
-// id (loadsave.cpp:1165-1176) while the decoded entity carries the current
-// table's row, so the two are compared through the production encoder — the
-// re-encoded record's tail index must be the block's own.
+// assertItemImage pins the identity half: the census records the ON-DISK mapping
+// id (loadsave.cpp:1165-1176), so the row's IDidx column is compared against the
+// block's own index word — the bytes, not the decoder's opinion of them.
 func assertItemImage(t *testing.T, block []byte, row referenceRow, item entities.Item) {
 	t.Helper()
 
 	start := itemRecordOffset(row.field, row.slot(t))
-	if start+persist.SaveItemSize(spawnSingle()) > len(block) {
+	size := persist.SaveItemSize(spawnSingle())
+
+	if start+size > len(block) {
 		t.Fatalf("%s slot %d lies past the block", row.field, row.slot(t))
 	}
 
-	stored := block[start : start+persist.SaveItemSize(spawnSingle())]
+	// The index word is the record's second-to-last field (loadsave.cpp:1237-1260:
+	// .. _iStatFlag, idx, dwBuff).
+	indexOff := start + size - 8
+
+	want, err := strconv.Atoi(row.columns()[1])
+	if err != nil {
+		t.Fatalf("%s slot %d IDidx: %v", row.field, row.slot(t), err)
+	}
+
+	if got := int32(persist.ReadLE32(block, indexOff)); got != int32(want) {
+		t.Fatalf("%s slot %d stored index word = %d, want the census's %d", row.field, row.slot(t), got, want)
+	}
+
+	// And the decoded entity re-encodes that word, so the round trip is closed.
 	encoded := persist.ItemSaveFromEntities(item).Encode(spawnSingle())
-
-	// The index word is the record's last field (loadsave.cpp:1237-1260).
-	indexOff := persist.SaveItemSize(spawnSingle()) - 8
-
-	if got, want := int32(persist.ReadLE32(encoded, indexOff)), int32(persist.ReadLE32(stored, indexOff)); got != want {
-		t.Fatalf("%s slot %d index word = %d, want the block's %d", row.field, row.slot(t), got, want)
+	if got := int32(persist.ReadLE32(encoded, size-8)); got != int32(want) {
+		t.Fatalf("%s slot %d re-encoded index word = %d, want the census's %d", row.field, row.slot(t), got, want)
 	}
 }
 
