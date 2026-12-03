@@ -6,10 +6,12 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
-// StreamLoot is the RNG stream the loot path draws from. A kill re-anchors it to
-// the dying monster's rndItemSeed BEFORE the drop roll (monster.cpp:4013-4015),
-// so this is the stream name the monster mechanism's reseed hook targets.
-const StreamLoot = "world"
+// StreamLoot is the RNG stream the loot path draws from: the same ONE vanilla stream
+// every other consumer reads. A kill re-anchors it to the dying monster's
+// rndItemSeed BEFORE the drop roll (monster.cpp:4013-4015), so this is the stream
+// name the monster mechanism's reseed hook targets — and the re-anchor is visible to
+// every later consumer, because there is only one generator.
+const StreamLoot = kernel.VanillaStream
 
 // Decision is one drop decision's answer: what to place where. It is produced by
 // the content pack (Diablo: SpawnItem's treasure decode and SetupAllItems) and

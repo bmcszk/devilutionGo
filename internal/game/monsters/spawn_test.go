@@ -125,11 +125,83 @@ func TestSpawnWritesNoSeedWithoutARawSource(t *testing.T) {
 	}
 }
 
+// TestSpawnOnVanillaMintsTheHandDerivedSeeds pins R7 end-to-end on the shipped
+// generator: a placement on the vanilla stream spends the five InitMonster draws in
+// monster.cpp's order (:203 frame counter, :204 current frame, :207 hit points,
+// :227 rndItemSeed, :228 aiSeed), so the two seed words are the fourth and fifth
+// words of the LCG sequence the book was seeded to.
+//
+// Hand derivation from state*0x015A4E35+1 starting at S = 2588:
+//
+//	LCG^1 = 2901319629  LCG^2 = 2099874674  LCG^3 = 170564251
+//	LCG^4 = 191577112   LCG^5 = 1106428153
+//
+// Every word is positive as int32, so AdvanceRndSeed's magnitude leaves them
+// unchanged: RndItemSeed = 191577112 and AiSeed = 1106428153.
+func TestSpawnOnVanillaMintsTheHandDerivedSeeds(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// animFrames is the stand sequence's frame count; a one-frame sequence
+		// passes GenerateRnd(0), which answers 0 WITHOUT advancing, so the row
+		// proves the guard as well as the order.
+		animFrames int8
+		wantItem   uint32
+		wantAI     uint32
+	}{
+		{name: "five draws", animFrames: 4, wantItem: 191577112, wantAI: 1106428153},
+		{name: "one frame skips its two draws", animFrames: 1, wantItem: 170564251, wantAI: 191577112},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// given a vanilla stream seeded at the golden's seed and a type whose
+			// stand animation is tc.animFrames long
+			streams := kernel.NewStreams(2588)
+			spec := monsters.Type{
+				ID: "MT_ONE", Name: "One", MinHP: 5, MaxHP: 5,
+				Animation: monsters.Animation{
+					Frames: [6]int8{tc.animFrames, 1, 1, 1, 1, 1}, Rate: [6]int8{3, 1, 1, 1, 1, 1},
+				},
+			}
+
+			// when one monster spawns off that stream
+			monster := spawnOnVanilla(t, streams, spec)
+
+			// then the two seeds are the hand-derived LCG words
+			assertSpawnSeeds(t, monster, tc.wantItem, tc.wantAI)
+		})
+	}
+}
+
 // spawnOptions is the mechanism's options for the spawn assertions: a hit-point
 // rule that draws its span and answers the minimum, so the draw order is visible.
 func spawnOptions() monsters.Options {
 	return monsters.Options{
 		Capacity: 4, HitPointsShift: 6,
 		RollHP: func(t monsters.Type, rnd kernel.Rnd) int { return (t.MinHP + rnd(t.MaxHP-t.MinHP+1)) << 6 },
+	}
+}
+
+// spawnOnVanilla spawns one monster of spec off the book's vanilla stream.
+func spawnOnVanilla(t *testing.T, streams *kernel.Streams, spec monsters.Type) entities.Monster {
+	t.Helper()
+
+	var monster entities.Monster
+
+	monsters.Spawn(&monster, spec, 0, world.Tile{X: 20, Y: 20},
+		kernel.StreamRnd(streams, kernel.VanillaStream),
+		kernel.StreamNext(streams, kernel.VanillaStream), spawnOptions())
+
+	return monster
+}
+
+// assertSpawnSeeds pins a spawned monster's two seed words.
+func assertSpawnSeeds(t *testing.T, monster entities.Monster, wantItem, wantAI uint32) {
+	t.Helper()
+
+	if monster.RndItemSeed != wantItem {
+		t.Fatalf("rndItemSeed = %d, want %d", monster.RndItemSeed, wantItem)
+	}
+
+	if monster.AiSeed != wantAI {
+		t.Fatalf("aiSeed = %d, want %d", monster.AiSeed, wantAI)
 	}
 }

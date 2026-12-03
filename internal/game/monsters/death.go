@@ -25,10 +25,11 @@ import (
 // and neither number feeds the other, so the two stay in their own handlers.
 //
 // The reseed is the reason a kill is not merely "maybe an item": it re-anchors
-// the ONE global LCG every later roll draws from, so the drop roll and the whole
+// the ONE vanilla LCG every later roll draws from, so the drop roll and the whole
 // post-kill AI trajectory are a function of the dying monster's seed. The kernel
-// expresses that on a named stream (Streams.Reseed); which stream the re-anchor
-// targets is the RNG stream decision's, today the session's "world" stream.
+// expresses that with Streams.Reseed on the vanilla stream, and because every
+// vanilla handler draws from that same stream (ADR-015's amendment) the re-anchor
+// reaches the AI, the combat rolls and the next placement alike.
 func killMonster(
 	reg *Registry, id int, monster *entities.Monster, stream string, damage int64,
 ) []kernel.Event {
@@ -52,11 +53,10 @@ func killMonster(
 }
 
 // reseedForLoot is SetRndSeed(monster.rndItemSeed) (monster.cpp:4013): the
-// stream the drop roll reads is re-anchored to the seed InitMonster minted for
-// this monster (monster.cpp:227). A registry with no streams, or a session that
-// never declared the loot stream, reseeds nothing — the drop hook then draws
-// from wherever the stream already stood, which is why the seed is a REQUIRED
-// part of the placement rather than a nicety.
+// vanilla stream — the one generator every consumer reads — is re-anchored to the
+// seed InitMonster minted for this monster (monster.cpp:227). A registry with no
+// stream seam reseeds nothing, which is why the seed is a REQUIRED part of the
+// placement rather than a nicety.
 func reseedForLoot(reg *Registry, monster *entities.Monster, stream string) {
 	if reseed := reg.opts.Reseed; reseed != nil {
 		reseed(stream, monster.RndItemSeed)

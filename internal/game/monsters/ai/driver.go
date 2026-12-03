@@ -5,12 +5,6 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
-// StreamName is the kernel stream the AI draws from. Upstream single player draws
-// every monster's rolls from the ONE global LCG (ProcessMonsters only re-seeds per
-// monster in multiplayer, monster.cpp:4274-4277); the kernel keeps one seeded
-// generator per named stream, which is the recorded RNG deviation.
-const StreamName = "monsters"
-
 // Step is one tick's AI pass: the ordered per-monster driver below. It replaces
 // upstream's ProcessMonsters call from the game-logic phase.
 type Step func(*State, uint32) []kernel.Event
@@ -19,11 +13,12 @@ type Step func(*State, uint32) []kernel.Event
 // the pass tick, INSIDE the kernel's ordered pass, so the monsters' decisions and
 // rolls are part of the trace like any other handler (ADR-018 laws 1 and 3).
 //
-// The handler BINDS the state's roll source from the kernel's own StreamName stream
-// before the pass runs. A state handed over with no Rnd is what production builds
-// (the composition root owns the streams, not the AI), and upstream's alternative —
-// a game-wide LCG — is the recorded RNG deviation, so the draw order stays the
-// kernel's.
+// The handler BINDS the state's roll source from the kernel's own VANILLA stream
+// before the pass runs. Every strategy's roll is upstream's GenerateRnd on the ONE
+// global LCG (random.cpp:17), so the AI draws from the same generator the kill's
+// SetRndSeed re-anchors (monster.cpp:4013): the post-kill AI trajectory is a
+// function of the dying monster's seed. A state handed over with no Rnd is what
+// production builds — the composition root owns the streams, not the AI.
 //
 // The strategies are the content pack's table: one Strategy per behaviour tag the
 // registry's type rows carry. A type whose tag has no strategy does nothing, which
@@ -33,7 +28,8 @@ type Step func(*State, uint32) []kernel.Event
 func Register(k *kernel.Kernel, s *State, strategies map[string]Strategy) {
 	step := DefaultStep(strategies)
 	k.Register(kernel.KindProcessMonsters, func(_ kernel.Command, streams *kernel.Streams) []kernel.Event {
-		s.Rnd = kernel.StreamRnd(streams, StreamName)
+		s.Rnd = kernel.StreamRnd(streams, kernel.VanillaStream)
+		s.Streams = streams
 
 		return step(s, 0)
 	})
@@ -50,14 +46,15 @@ func DefaultStep(strategies map[string]Strategy) Step {
 // pass. For each live monster, in id order:
 //
 //  1. FollowTheLeader — a leashed minion inherits its leader's alertness.
-//  2. The hit-point regeneration hook (monster.cpp:4278-4286).
-//  3. The visibility read, the greetings hook and the idle enemy search
+//  2. The multiplayer lockstep re-anchor, when gbIsMultiplayer (:4273-4278).
+//  3. The hit-point regeneration hook (monster.cpp:4278-4286).
+//  4. The visibility read, the greetings hook and the idle enemy search
 //     (:4288-4303).
-//  4. The enemy-position mirror (:4305-4316) and the activeForTicks count
+//  5. The enemy-position mirror (:4305-4316) and the activeForTicks count
 //     (:4318-4326).
-//  5. The `while (true)` loop: [decide -> advance stance -> group cohesion] until
+//  6. The `while (true)` loop: [decide -> advance stance -> group cohesion] until
 //     the stance reports no mode holds any more (:4329-4336).
-//  6. One animation tick, unless the monster is petrified or its animation is
+//  7. One animation tick, unless the monster is petrified or its animation is
 //     locked (:4337-4339).
 //
 // The order is the parity surface: a monster's decision sees every EARLIER
@@ -73,6 +70,7 @@ func ProcessMonsters(s *State, strategies map[string]Strategy, tick uint32) []ke
 			continue
 		}
 
+		reanchorForLockstep(s, monster)
 		events = append(events, processMonster(s, strategies, id, monster, tick)...)
 	}
 
@@ -227,4 +225,29 @@ func (s *State) enemyTarget(monster *entities.Monster) (Target, bool) {
 	}
 
 	return Target{}, false
+}
+
+// reanchorForLockstep is ProcessMonsters' per-monster re-anchor
+// (monster.cpp:4273-4278):
+//
+//	if (gbIsMultiplayer) {
+//	    SetRndSeed(monster.aiSeed);
+//	    monster.aiSeed = AdvanceRndSeed();
+//	}
+//
+// It is a LOCKSTEP aid, not a gameplay rule: the state it sets is exactly the word
+// the next draw would have produced anyway (andaiSeed := AdvanceRndSeed() IS the
+// following draw), so single player never runs it — gating it is what makes the
+// single-player tape draw the one global sequence. A state with no book cannot
+// re-anchor and consumes nothing.
+func reanchorForLockstep(s *State, monster *entities.Monster) {
+	if !s.Flags.Multiplayer || s.Streams == nil {
+		return
+	}
+
+	if !s.Streams.Reseed(kernel.VanillaStream, monster.AiSeed) {
+		return
+	}
+
+	monster.AiSeed = uint32(kernel.StreamNext(s.Streams, kernel.VanillaStream).AdvanceRndSeed())
 }

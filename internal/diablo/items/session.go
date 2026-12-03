@@ -24,8 +24,8 @@ import (
 type SessionConfig struct {
 	// Floor is the session's floor-item registry (internal/game/items).
 	Floor *gameitems.Registry
-	// Streams is the kernel's RNG bookkeeping: the loot stream the death flow
-	// re-anchors is drawn from here (kernel.Streams.Reseed/Draw).
+	// Streams is the kernel's RNG bookkeeping: the vanilla stream the death flow
+	// re-anchors and the drop draws from (kernel.Streams.Reseed/Draw).
 	Streams *kernel.Streams
 	// Corpus is the committed item/monster data.
 	Corpus Corpus
@@ -54,6 +54,10 @@ type Session struct {
 // NewSession builds the live loot session: an empty unique-flag set over the
 // injected config. A config with no Floor writes nothing; one with no Streams
 // draws nothing (kernel.StreamRnd/StreamNext answer zero for an unknown stream).
+//
+// The drop's own seed bookkeeping is upstream's: SpawnItem mints the item's seed
+// with AdvanceRndSeed off the RE-ANCHORED generator and SetupAllItems re-seeds it
+// (items.cpp:3473, :3272), which this session models through the one stream.
 func NewSession(cfg SessionConfig) *Session {
 	return &Session{cfg: cfg, dropped: make(map[int]bool)}
 }
@@ -78,8 +82,10 @@ func (s *Session) Uniques() map[int]bool {
 	return flags
 }
 
-// Reseed re-anchors the named stream — monsters.Options.Reseed
-// (SetRndSeed(monster.rndItemSeed), monster.cpp:4013).
+// Reseed re-anchors the vanilla stream — monsters.Options.Reseed
+// (SetRndSeed(monster.rndItemSeed), monster.cpp:4013). Every vanilla handler draws
+// from that one generator, so the re-anchor reaches the drop and every later roll;
+// a name the book does not serve re-anchors nothing.
 func (s *Session) Reseed(stream string, seed uint32) {
 	if s.cfg.Streams == nil {
 		return

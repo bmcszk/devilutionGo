@@ -7,8 +7,10 @@ import (
 
 const (
 	// StreamCombat is the RNG stream the combat roll pipeline draws from: the hit
-	// roll, the damage roll and the critical roll.
-	StreamCombat = "combat"
+	// roll, the damage roll and the critical roll. All three are PlrHitMonst's
+	// GenerateRnd/RandomIntBetween draws on the ONE global LCG (player.cpp:543-578),
+	// so the combat pipeline reads the kernel's vanilla stream.
+	StreamCombat = kernel.VanillaStream
 	// VerbIDAttack is the plain monster-id row of the attack command's B word: 0
 	// is the id, 1 the tile and 2 the talk row.
 	VerbIDAttack = 0
@@ -49,7 +51,8 @@ func attackHandler(reg *Registry, hero *entities.Player, cfg AttackConfig) kerne
 			return nil
 		}
 
-		return settleAttack(reg, c, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw(streams))
+		return settleAttack(reg, c, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw(streams),
+			cfg.Stream)
 	}
 }
 
@@ -88,7 +91,7 @@ func attackTarget(reg *Registry, c kernel.Command) (*entities.Monster, Type, boo
 // settleAttack rolls the content's damage formula, applies its word and announces
 // the death a lethal blow leaves.
 func settleAttack(
-	reg *Registry, c kernel.Command, in AttackInput, rnd kernel.Rnd,
+	reg *Registry, c kernel.Command, in AttackInput, rnd kernel.Rnd, stream string,
 ) []kernel.Event {
 	hit, damage := reg.opts.Content.Resolve(in, rnd)
 	if !hit {
@@ -102,7 +105,9 @@ func settleAttack(
 		return hitEvents(reg, c, in.Target, int(damage))
 	}
 
-	return killMonster(reg, int(c.C), in.Target, StreamCombat, damage)
+	// The kill announces the stream the blow drew from, so the death flow re-anchors
+	// the generator the combat rolls actually used.
+	return killMonster(reg, int(c.C), in.Target, stream, damage)
 }
 
 // hitEvents runs the content's non-lethal-hit hook and announces the stance the

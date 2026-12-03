@@ -11,8 +11,11 @@ import (
 const DirectionCount = 8
 
 // StreamPlacement is the RNG stream the placement verb draws from: the direction
-// roll a placement makes and the hit-point roll the content's RollHP declares.
-const StreamPlacement = "placement"
+// roll a placement makes, the two InitMonster animation draws, the hit-point roll
+// the content's RollHP declares and the two seed words. Every one of those is
+// upstream's GenerateRnd/AdvanceRndSeed on the ONE global LCG (monster.cpp:203-228),
+// so the placement draws from the kernel's vanilla stream.
+const StreamPlacement = kernel.VanillaStream
 
 // StatePlacement adapts a world.State to the pack algorithm's tile queries
 // (spawn.PlacementWorld).
@@ -54,9 +57,9 @@ func (p StatePlacement) TransAt(x, y int) int8 {
 // The scatter's own draws come from rnd (the caller's stream adapter), and each
 // placement re-rolls the direction and the hit points at dispatch: upstream draws
 // them inside PlaceMonster, i.e. at the same point in its call (monster.cpp:292-306).
-// The two draw sequences are not interchangeable with the C++ global stream — the
-// kernel keeps one generator per named stream (ADR-018, ADR-015) — so this is a
-// recorded deviation, not a silent one.
+// Both read the ONE vanilla stream, so the two sequences ARE the same global chain
+// upstream draws from (ADR-015's amendment): the scatter's draws move the LCG the
+// placement command's direction roll continues from.
 func PlacePack(
 	state *world.State, rnd kernel.Rnd, pack PackPlacement, req spawn.GroupRequest,
 	submit func(kernel.Command) bool,

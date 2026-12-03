@@ -2,6 +2,7 @@ package ai
 
 import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
@@ -29,6 +30,23 @@ type State struct {
 	Rnd Rnd
 	// Profile is the content pack's tuning.
 	Profile Profile
+	// Streams is the kernel's RNG bookkeeping. The driver needs it for the ONE
+	// re-anchor upstream's ProcessMonsters makes — SetRndSeed(monster.aiSeed), a
+	// gbIsMultiplayer-only lockstep aid (monster.cpp:4273-4278) — so a state
+	// handed over with no book cannot re-anchor and draws the book's own sequence,
+	// which is the single-player answer anyway.
+	Streams *kernel.Streams
+	// Flags is the game mode the per-tick re-anchor is gated on: SimFlags.Multiplayer
+	// is gbIsMultiplayer. The zero flags are the single-player tape.
+	Flags SimFlags
+}
+
+// SimFlags is the mode word the AI gate reads: the one flag the driver needs is
+// gbIsMultiplayer, which the diablo layer's enums.SimFlags also carries. It is
+// restated here because the game layer may not import the diablo layer (ADR-008).
+type SimFlags struct {
+	// Multiplayer is gbIsMultiplayer.
+	Multiplayer bool
 }
 
 // Monsters is the monster-set the strategies read and the walk primitives write.

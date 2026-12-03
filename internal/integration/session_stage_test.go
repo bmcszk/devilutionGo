@@ -47,8 +47,14 @@ const (
 )
 
 const (
-	// streamCombat is the RNG stream the combat handler draws from.
-	streamCombat = "combat"
+	// streamCombat and streamPlacement are the walk's OWN stream names. The walk is
+	// a scripted tape whose nine stage hashes and tick-log fold are frozen by
+	// devilGo-451a AC-2 (TestM1SeedParityFreezesThePerSeedTrails), so it pins its
+	// wiring's stream names instead of following the production constants: moving
+	// the production consumers to the vanilla LCG (ADR-015's amendment) must not
+	// move a frozen scripted-tape literal. Re-pointing the walk is its own task.
+	streamCombat    = "combat"
+	streamPlacement = "placement"
 	// warriorClass is the class ordinal of the warrior row in classdat.tsv, the
 	// word a CreatePack command carries.
 	warriorClass = 0
@@ -389,14 +395,14 @@ func newSessionSim(t *testing.T, seed uint32) *sessionSim {
 		gamemonsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), sim.grid, diabloOptions())
 	sim.hero = scriptedWarrior()
 	sim.grid.SetMonsterView(sim.monsters)
-	sim.streams = kernel.NewStreams(seed, streamCombat, gamemonsters.StreamPlacement)
+	sim.streams = kernel.NewStreams(seed, streamCombat, streamPlacement)
 	gate := world.NewSessionGate(sim.grid, sim.grid, 0)
 	gate.SetPlacementView(sim.monsters)
 	sim.kernel = kernel.New(gate, sim.streams)
 	world.RegisterMovement(sim.kernel, sim.grid)
 	world.RegisterSessionVerbs(sim.kernel, sim.grid, sim.levels)
 	world.RegisterCreatePack(sim.kernel, sim.grid, sim.packs)
-	gamemonsters.RegisterPlacement(sim.kernel, sim.monsters, gamemonsters.StreamPlacement)
+	gamemonsters.RegisterPlacement(sim.kernel, sim.monsters, streamPlacement)
 	sim.registerProductionAttack(sim.kernel)
 	sim.kernel.SetPublisher(&eventBus{sim: sim})
 
@@ -418,14 +424,14 @@ func (m *sessionSim) freshKernel() *kernel.Kernel {
 		gamemonsters.NewTypeTable([]gamemonsters.Type{scriptedMonsterType}), fresh.grid, diabloOptions())
 	fresh.hero = scriptedWarrior()
 	fresh.grid.SetMonsterView(fresh.monsters)
-	fresh.streams = kernel.NewStreams(m.seed, streamCombat, gamemonsters.StreamPlacement)
+	fresh.streams = kernel.NewStreams(m.seed, streamCombat, streamPlacement)
 	gate := world.NewSessionGate(fresh.grid, fresh.grid, 0)
 	gate.SetPlacementView(fresh.monsters)
 	fresh.kernel = kernel.New(gate, fresh.streams)
 	world.RegisterMovement(fresh.kernel, fresh.grid)
 	world.RegisterSessionVerbs(fresh.kernel, fresh.grid, fresh.levels)
 	world.RegisterCreatePack(fresh.kernel, fresh.grid, fresh.packs)
-	gamemonsters.RegisterPlacement(fresh.kernel, fresh.monsters, gamemonsters.StreamPlacement)
+	gamemonsters.RegisterPlacement(fresh.kernel, fresh.monsters, streamPlacement)
 	fresh.registerProductionAttack(fresh.kernel)
 	fresh.kernel.SetPublisher(&eventBus{sim: fresh})
 
@@ -449,7 +455,7 @@ func diabloOptions() gamemonsters.Options {
 // The walk owns no attack implementation of its own (goal3 slice B).
 func (m *sessionSim) registerProductionAttack(k *kernel.Kernel) {
 	gamemonsters.RegisterAttack(k, m.monsters, m.hero, gamemonsters.AttackConfig{
-		Stream: gamemonsters.StreamCombat,
+		Stream: streamCombat,
 	})
 }
 
