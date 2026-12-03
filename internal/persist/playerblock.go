@@ -62,17 +62,26 @@ type PlayerBlockEnv struct {
 // disagree by exactly those slots (the S0 census measures five items in the pack
 // against nine in the stream).
 func ComposePlayerBlock(player entities.Player, env PlayerBlockEnv) []byte {
+	return ComposePlayerBlockWithWords(player, env, PlayerBlockWords{})
+}
+
+// ComposePlayerBlockWithWords is ComposePlayerBlock over the words a loaded block
+// carries that the entity cannot: the two action-frame counts, the seven
+// per-animation widths and the block's sprite width pair (PlayerBlockWords). A
+// session that never loaded a block passes the zero value and writes the
+// vanilla-compatible image ComposePlayerBlock always wrote.
+func ComposePlayerBlockWithWords(player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) []byte {
 	var out recordWriter
 
 	writePlayerCore(&out, player)
-	writePlayerAnim(&out, player, env)
+	writePlayerAnim(&out, player, env, words)
 	writePlayerSpells(&out, player)
 	writePlayerFlags(&out, player)
 	writePlayerStats(&out, player, env)
 	writePlayerProgress(&out, player, env)
 	writePlayerMisc(&out, player)
 	writePlayerVisited(&out, player)
-	writePlayerAnimationCounts(&out, player)
+	writePlayerAnimationCounts(&out, player, words)
 	writePlayerItems(&out, player)
 	writePlayerItemWords(&out, player)
 	writePlayerTail(&out, player, env)
@@ -135,7 +144,7 @@ func writePlayerCore(out *recordWriter, player entities.Player) {
 
 // writePlayerAnim is the animation half (loadsave.cpp:1297-1330): the direction,
 // the graphic, the four animation words and the two derived widths.
-func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockEnv) {
+func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) {
 	out.i32(int32(player.Direction))
 	out.zeroes(4) // Unused
 	out.u32(uint32(player.AnimationFrameCounts[0]))
@@ -147,11 +156,21 @@ func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockE
 
 	width := env.AnimWidth
 	if width == 0 {
+		width = int(words.AnimWidth)
+	}
+
+	if width == 0 {
 		width = savePlayerAnimWidth
 	}
 
 	out.i32(int32(width))
-	out.i32(int32((width - 64) / 2))
+
+	width2 := int(words.AnimWidth2)
+	if width2 == 0 {
+		width2 = (width - 64) / 2
+	}
+
+	out.i32(int32(width2))
 	out.zeroes(4) // Skip _peflag
 	out.i32(int32(player.LightID))
 	out.i32(savePlayerVid)
@@ -272,33 +291,33 @@ func writePlayerVisited(out *recordWriter, player entities.Player) {
 // writePlayerAnimationCounts is the per-animation frame table
 // (loadsave.cpp:1430-1466): each animation writes its frame count and skips the
 // width word and the pointer block.
-func writePlayerAnimationCounts(out *recordWriter, player entities.Player) {
+func writePlayerAnimationCounts(out *recordWriter, player entities.Player, words PlayerBlockWords) {
 	out.zeroes(4)                      // Skip _pGFXLoad
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pNAnim
 	out.i32(int32(player.AnimationFrameCounts[0]))
-	out.zeroes(4)                      // Skip _pNWidth
+	out.i32(words.NWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pWAnim
 	out.i32(int32(player.AnimationFrameCounts[1]))
-	out.zeroes(4)                      // Skip _pWWidth
+	out.i32(words.WWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pAAnim
 	out.i32(int32(player.AnimationFrameCounts[2]))
-	out.zeroes(4)                      // Skip _pAWidth
-	out.i32(0)                         // _pAFNum
+	out.i32(words.AWidth)
+	out.i32(words.AFNum)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pLAnim
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pFAnim
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pTAnim
 	out.i32(int32(player.AnimationFrameCounts[3]))
-	out.zeroes(4)                      // Skip _pSWidth
-	out.i32(0)                         // _pSFNum
+	out.i32(words.SWidth)
+	out.i32(words.SFNum)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pHAnim
 	out.i32(int32(player.AnimationFrameCounts[4]))
-	out.zeroes(4)                      // Skip _pHWidth
+	out.i32(words.HWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pDAnim
 	out.i32(int32(player.AnimationFrameCounts[5]))
-	out.zeroes(4)                      // Skip _pDWidth
+	out.i32(words.DWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pBAnim
 	out.i32(int32(player.AnimationFrameCounts[6]))
-	out.zeroes(4) // Skip _pBWidth
+	out.i32(words.BWidth)
 }
 
 // writePlayerItems is the item block (loadsave.cpp:1468-1498): the seven body
