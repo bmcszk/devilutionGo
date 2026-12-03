@@ -1,0 +1,70 @@
+# framebudget local baseline series — 2026-12-03 — AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+# governor powersave (scaling_cur_freq 2.674-3.613 GHz against 5.158 GHz max) — kernel 6.18.65-1-cachyos-lts — CachyOS
+# protocol: one child process per sample (DEVILUTIONGO_FRAME_ROW=<row>; -test.run=^TestM1FrameRowChild$),
+#   QUIET N=20 per row and LOADED N=10 per row (nproc-4 busy cores), rows alternating within each block.
+#   Each data row is one child run's own p95 over 128 frames (frameSamples, after 8 warm-up frames),
+#   nearest rank, no interpolation: the gate's own percentile().
+# stop rule: quiet p95(world) <= 3 x 4.7ms = 14.1ms (the 2026-11-27 local world record, rounded up), else no re-pin.
+# precondition: load1 < nproc/8 = 3.0 and no foreign CPU co-tenant before and after every block; raw readings in
+#   .hermes/lane/framebudget/wave-repin-result.md (## Measurement).
+# row	state	total_p95_ms	world_p95_ms	present_p95_ms
+cathedral	quiet	7.942	6.512	1.627
+town	quiet	6.074	4.768	1.101
+cathedral	quiet	8.272	7.470	1.158
+town	quiet	6.207	5.273	1.237
+cathedral	quiet	5.462	4.892	1.267
+town	quiet	8.558	6.907	1.394
+cathedral	quiet	6.581	5.516	1.452
+town	quiet	6.899	6.067	1.242
+cathedral	quiet	6.285	4.922	1.348
+town	quiet	6.293	4.411	1.283
+cathedral	quiet	6.239	4.670	0.934
+town	quiet	5.795	4.785	1.216
+cathedral	quiet	5.777	4.068	1.247
+town	quiet	5.881	4.170	0.993
+cathedral	quiet	4.498	3.815	0.951
+town	quiet	4.893	4.141	1.019
+cathedral	quiet	4.685	3.959	0.951
+town	quiet	5.086	4.398	1.056
+cathedral	quiet	5.104	4.414	0.970
+town	quiet	6.227	5.462	0.925
+cathedral	quiet	5.833	4.358	0.985
+town	quiet	4.793	3.916	0.995
+cathedral	quiet	4.493	3.701	0.967
+town	quiet	4.507	3.691	0.883
+cathedral	quiet	4.642	3.910	0.932
+town	quiet	4.543	3.816	0.774
+cathedral	quiet	4.417	3.703	0.835
+town	quiet	4.765	3.976	0.868
+cathedral	quiet	4.854	4.017	1.026
+town	quiet	4.683	3.924	0.869
+cathedral	quiet	4.906	3.997	0.929
+town	quiet	5.656	4.669	1.039
+cathedral	quiet	4.718	3.951	0.947
+town	quiet	4.920	4.072	0.934
+cathedral	quiet	4.841	3.962	0.796
+town	quiet	5.599	4.712	1.005
+cathedral	quiet	5.535	4.642	1.086
+town	quiet	5.237	4.424	0.948
+cathedral	quiet	5.639	4.437	1.009
+town	quiet	5.656	4.745	0.979
+cathedral	loaded	5.914	4.830	1.287
+town	loaded	6.125	4.993	1.304
+cathedral	loaded	5.923	4.755	1.339
+town	loaded	6.172	5.069	1.263
+cathedral	loaded	5.723	4.615	1.267
+town	loaded	6.013	4.856	1.285
+cathedral	loaded	6.015	4.873	1.438
+town	loaded	6.896	5.602	1.384
+cathedral	loaded	6.410	5.282	1.394
+town	loaded	6.487	5.343	1.456
+cathedral	loaded	6.160	4.852	1.509
+town	loaded	6.302	5.094	1.365
+cathedral	loaded	6.184	5.023	1.361
+town	loaded	6.419	5.291	1.374
+cathedral	loaded	6.694	5.248	1.485
+town	loaded	6.504	5.352	1.436
+cathedral	loaded	6.104	4.920	1.395
+town	loaded	6.241	5.014	1.318
+cathedral	loaded	6.228	4.948	1.335
+town	loaded	6.307	5.059	1.450
