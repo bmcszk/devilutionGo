@@ -35,6 +35,17 @@ const itemTypeNone int8 = -1
 // (loadsave.cpp:1838-1852).
 const MaxItems = 127
 
+// LoadedFloor is one save's floor half: the items as the dropped-items block
+// carries them, in that block's record order, and the tile each one lies on.
+// The tile comes from the save's dItem grid, so the two cannot disagree.
+type LoadedFloor struct {
+	// Items are the decoded item entities, in SaveDroppedItems order
+	// (loadsave.cpp:1846-1851).
+	Items []entities.Item
+	// Tiles[i] is where Items[i] lies.
+	Tiles []world.Tile
+}
+
 // Tiles is the grid surface the registry reads and writes item occupancy
 // through. internal/game/world.State implements it, so the registry owns no
 // grid array of its own (the same shape the monster registry uses).
@@ -173,16 +184,42 @@ func (r *Registry) Delete(index int) bool {
 	return true
 }
 
-// activePosition is the active-list offset of an item index, -1 when the index
-// is not on the floor.
-func (r *Registry) activePosition(index int) int {
-	for i := range r.activeCount {
-		if r.active[i] == index {
-			return i
-		}
+// Restore replaces the floor with the items a decoded save carries and reports
+// how many it wrote. It is the loaded sibling of Allocate+Put and it consumes no
+// RNG draw.
+//
+// The slot index is the item's position in the block, which is upstream's own
+// reading: LoadDroppedItems walks the record list and hands each record the next
+// AllocateItem id (loadsave.cpp:1838-1852), so record order IS index order — the
+// same invariant SaveDroppedItems writes. dItem's cell is re-derived from the
+// record's own position rather than trusted from the grid, because the grid
+// enters the save at the same value (loadsave.cpp:1858-1866).
+func (r *Registry) Restore(floor LoadedFloor) int {
+	r.clearAll()
+
+	for i := range MaxItems {
+		r.active[i] = i
 	}
 
-	return -1
+	written := 0
+
+	for index, item := range floor.Items {
+		if index >= MaxItems {
+			break
+		}
+
+		r.items[index] = item
+
+		if index < len(floor.Tiles) {
+			r.tiles.OccupyItem(index, floor.Tiles[index])
+		}
+
+		written++
+	}
+
+	r.activeCount = written
+
+	return written
 }
 
 // clearAll empties every slot and every tile's occupancy — the InitItems half
@@ -193,4 +230,16 @@ func (r *Registry) clearAll() {
 	}
 
 	r.activeCount = 0
+}
+
+// activePosition is the active-list offset of an item index, -1 when the index
+// is not on the floor.
+func (r *Registry) activePosition(index int) int {
+	for i := range r.activeCount {
+		if r.active[i] == index {
+			return i
+		}
+	}
+
+	return -1
 }

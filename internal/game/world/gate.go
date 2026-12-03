@@ -38,6 +38,11 @@ const (
 	// RuleTileOccupied drops a placement on a tile the level cannot host
 	// (CanPlaceMonster, monster.cpp:282-290).
 	RuleTileOccupied GateRule = "tile-occupied"
+	// RuleAlreadyLoaded drops a hydrate into a session that already booted: a
+	// session hydrated from a save cannot be hydrated again, and a session that
+	// raised a hero from a class pack is the OTHER boot path — the two are
+	// exclusive (ADR-018 law 6; the load is not a re-roll).
+	RuleAlreadyLoaded GateRule = "already-loaded"
 )
 
 // View is the read-only state the gate and the input mapping consult. The grid
@@ -69,6 +74,14 @@ type SpawnView interface {
 type HeroView interface {
 	// HeroRaised reports whether the session has raised a hero yet.
 	HeroRaised() bool
+}
+
+// HydrateView is the read-only boot state the hydrate rule consults: whether the
+// session already came from a save, and whether it raised a hero from a class
+// pack — the two boot paths are exclusive.
+type HydrateView interface {
+	// Hydrated reports whether a decoded save already replaced the session.
+	Hydrated() bool
 }
 
 // PlacementView is the read-only state the placement rules consult. It is a
@@ -105,6 +118,7 @@ type Gate struct {
 	spawn    SpawnView
 	hero     HeroView
 	place    PlacementView
+	hydrate  HydrateView
 	cooldown uint32
 	last     map[kernel.Kind]uint32
 }
@@ -127,6 +141,12 @@ func NewSessionGate(view View, session SessionView, cooldown uint32) *Gate {
 	return gate
 }
 
+// SetHydrateView wires the boot state the second-hydrate rule reads. It is set
+// after the gate exists for the same reason SetPlacementView is: the session
+// state is built on top of the gate's world slice. A gate with no view judges no
+// hydrate.
+func (g *Gate) SetHydrateView(view HydrateView) { g.hydrate = view }
+
 // SetPlacementView wires the monster placement view. It is set after the gate
 // exists because the registry that fills it is built on top of the same world
 // slice; a gate with no view judges no placement.
@@ -140,7 +160,8 @@ func (g *Gate) Allow(c kernel.Command) bool { return g.Reject(c) == RuleAccepted
 // every command that passed the gate.
 func (g *Gate) Reject(c kernel.Command) GateRule {
 	for _, rule := range []func(kernel.Command) GateRule{
-		g.levelRule, g.spawnRule, g.heroRule, g.stickRule, g.tileRule, g.placeRule, g.tickRateRule,
+		g.levelRule, g.spawnRule, g.heroRule, g.hydrateRule, g.stickRule, g.tileRule, g.placeRule,
+		g.tickRateRule,
 	} {
 		if rejected := rule(c); rejected != RuleAccepted {
 			return rejected
@@ -234,6 +255,27 @@ func (g *Gate) heroRule(c kernel.Command) GateRule {
 	}
 
 	return RuleNoHero
+}
+
+// hydrateRule drops a hydrate a session cannot take: a session that already
+// hydrated from a save, and a session that raised a hero from a class pack — the
+// two boot paths are exclusive, so the second one could only overwrite state
+// nobody asked to lose (ADR-018 law 6). A gate with no HydrateView judges no
+// hydrate.
+func (g *Gate) hydrateRule(c kernel.Command) GateRule {
+	if c.Kind != kernel.KindHydrateSession || g.hydrate == nil {
+		return RuleAccepted
+	}
+
+	if g.hydrate.Hydrated() {
+		return RuleAlreadyLoaded
+	}
+
+	if g.hero != nil && g.hero.HeroRaised() {
+		return RuleAlreadyLoaded
+	}
+
+	return RuleAccepted
 }
 
 // placeRule drops a monster placement the level cannot host: past the monster
