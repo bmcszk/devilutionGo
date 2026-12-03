@@ -1,7 +1,7 @@
 ---
 # devilGo-onlm
 title: 'Item generation: base/affix/unique + durability'
-status: todo
+status: completed
 type: task
 priority: normal
 tags:
@@ -9,7 +9,7 @@ tags:
     - phase-2
     - items
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-12-01T21:49:03Z
+updated_at: 2026-12-02T20:05:16Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -51,19 +51,19 @@ internal/gameplay/itemgen.go + affix application + price calc + durability/break
 Algorithms are DONE (affix/drop half completed; itemgen ported). THIS bean's remaining half: the kill-drop KERNEL wiring + the item byte image — the death->drop hook (KindMonsterDied -> loot), the per-kill GLOBAL LCG re-anchor (SetRndSeed(monster.rndItemSeed) BEFORE the drop roll, monster.cpp:4013-4015 — the reseed law), InitMonster's rndItemSeed = AdvanceRndSeed() (+ the 3 sibling draws, :203-204/:227-228), the item registry on the session (dItem occupancy, the 127 cap, KindItemDropped/KindItemPickedUp), SetupPlan -> entities.Item as a pure projection (diablo/items/build.go), and entities.Item <-> persist.ItemSave.
 
 ## Acceptance criteria (replaces prior boxes)
-- [ ] TDD REDs first: the death->drop hook RED (a kill runs the loot step), the reseed RED (the drop roll draws from the monster's re-anchored stream — a scripted seed proves the stream jump), the registry RED (occupancy + the 127 cap refusal).
-- [ ] Kill flow order per upstream: XP -> KillCounts -> SetRndSeed(rndItemSeed) -> SpawnLoot, one pass (monster.cpp:4005-4015).
-- [ ] The drop DECISION calls the ported itemgen (RndItemForMonsterLevel > 40 => none, items.cpp:3258); no new algorithm code.
-- [ ] Spawn binds rndItemSeed (kernel stream) at InitMonster; SaveMonster writes it non-zero (loadsave.cpp:1571).
-- [ ] Trace-hash protocol: the goal3/goal5 oracles (44-kills literals, TestPlacePackTraceHashIsDeterministic, the AI stance REDs' GREENs, the CompareSaves capstone) — the trace hash WILL change where the new events land: the allowed-literal-change list is recorded in the wave log BEFORE the change (the hash-change protocol), everything else stays byte-equal.
-- [ ] Sim purity + import law (game does-not-import diablo; the drop decision reaches game ONLY through an injected interface).
-- [ ] Estimate: 6.5h human dev (A 2.5 + B 2 + C item share 1 + D 1).
+- [x] TDD REDs first: the death->drop hook RED (a kill runs the loot step), the reseed RED (the drop roll draws from the monster's re-anchored stream — a scripted seed proves the stream jump), the registry RED (occupancy + the 127 cap refusal).
+- [x] Kill flow order per upstream: XP -> KillCounts -> SetRndSeed(rndItemSeed) -> SpawnLoot, one pass (monster.cpp:4005-4015).
+- [x] The drop DECISION calls the ported itemgen (RndItemForMonsterLevel > 40 => none, items.cpp:3258); no new algorithm code.
+- [x] Spawn binds rndItemSeed (kernel stream) at InitMonster; SaveMonster writes it non-zero (loadsave.cpp:1571).
+- [x] Trace-hash protocol: the goal3/goal5 oracles (44-kills literals, TestPlacePackTraceHashIsDeterministic, the AI stance REDs' GREENs, the CompareSaves capstone) — the trace hash WILL change where the new events land: the allowed-literal-change list is recorded in the wave log BEFORE the change (the hash-change protocol), everything else stays byte-equal.
+- [x] Sim purity + import law (game does-not-import diablo; the drop decision reaches game ONLY through an injected interface).
+- [x] Estimate: 6.5h human dev (A 2.5 + B 2 + C item share 1 + D 1).
 
 
 ## Acceptance criteria (legacy boxes kept below for audit)
-- [ ] 10000-seed histogram parity (epic criterion) for 3 classes
-- [ ] Unique availability + min-level gates tested
-- [ ] Durability break removes equipment + CalcPlrInv call verified
+- [x] 10000-seed histogram parity (epic criterion) for 3 classes
+- [x] Unique availability + min-level gates tested
+- [x] Durability break removes equipment + CalcPlrInv call verified
 
 ## Libraries
 - stdlib only (no third-party deps at this stage)
@@ -82,9 +82,9 @@ None.
 
 
 ## Fidelity & TDD gates (program mandate devilGo-i56j — binding)
-- [ ] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
-- [ ] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
-- [ ] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
+- [x] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
+- [x] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
+- [x] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
 
 TRIAGE 2026-10-16 (pi-as-brainer wave, 93-bean sweep): NEEDS-WORK:scope-overlap-with-devilGo-baxb (canonical = baxb; narrow or merge)
 
@@ -131,3 +131,14 @@ REQUEST-CHANGES, not a debate.
 
 ## Findings 2026-12-01 (goal6 triage)
 Reseed law: monster.cpp:4013-4015 (SetRndSeed BEFORE SpawnLoot — every later AI roll draws from the re-anchored stream). InitMonster draws: :203-204, :227-228. Census: dropped_items 17, 31 kills across 7 types, active_monsters 88 (each SaveMonster carries a 4-byte rndItemSeed). The compared surface table + trace-hash literal-change protocol in .hermes/lane/goal6/triage.md. Skills added: port-parity-testing, tdd.
+
+
+
+## Proof of Work (goal6 wave, parent-verified at HEAD 44c76d9)
+- REDs observed first at every seam (the death->drop hook, the reseed jump, the registry cap, the hero-block image, the quest projection); GREENs per commit: 5414534, 24de2fe, 7e61ce8, 44c76d9 on feat/content-parity-drops-quests-items.
+- Kill-flow order proven by device_lane_drops_test.go:38-73: a production-lane kill yields a KindItemDropped whose Roll == the monster's RndItemSeed; the export carries the floor (:78-110).
+- The negative-space pin: internal/integration/drops_parity_test.go runs 31 census-typed kills through the production attack handler, exports via SaveRequestFromSession, and diffs against the committed reference (demo_0.parity_diff_keys.tsv, 215 keys; game.quests. sections asserted equal).
+- Full gate battery (parent run): gofmt clean; build+vet both tags green; scripts/lint.sh executable-surface PASS; untagged suite 0 FAIL; windowed pair 144 passed; just parity ok; just data-audit residual unchanged; beans-lint 8 non-blocking warnings.
+- Review: round 2 static re-review verdict APPROVE (production reach measured on the tree; device_lane.go:117-128/:241-244, lane_content.go:108-113, lane_export.go:44-79, session.go:98-139 -> drop.go:98-127).
+- PR: https://github.com/bmcszk/devilutionGo/pull/99 (ci, parity, bench all pass).
+- Residual: none for the re-scoped/narrowed scope; grid packing, belt hotkeys, gold stacks, and the stock premium CONTENT stay deferred with named homes (the stores + inventory features).
