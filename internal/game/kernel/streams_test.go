@@ -161,6 +161,204 @@ func TestNewStreamsVanillaIsTheSeedItself(t *testing.T) {
 	}
 }
 
+// TestStreamRndVanillaIsUpstreamsFold pins R3: a bounded draw on the vanilla
+// stream is GenerateRnd (random.cpp:96-103), not the raw word modulo the bound.
+// Every literal is hand-derived from the first word of the 2588 sequence,
+// 2901319629 = int32 -1393647667, magnitude 1393647667:
+//
+//	1393647667 >> 16 = 21265     (high bits, the v <= 0x7FFF branch)
+//	1393647667 % 0x8000 = 24627  (the magnitude itself, the larger-bound branch)
+func TestStreamRndVanillaIsUpstreamsFold(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		bound int
+		want  int
+	}{
+		{name: "high bits at 100", bound: 100, want: 65},
+		{name: "high bits at 0x7FFF", bound: 0x7FFF, want: 21265},
+		{name: "magnitude at 0x8000", bound: 0x8000, want: 24627},
+		{name: "magnitude at 100000", bound: 100000, want: 47667},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// given a vanilla stream seeded at the golden's seed
+			streams := kernel.NewStreams(2588)
+
+			// when one bounded draw is taken
+			got := kernel.StreamRnd(streams, kernel.VanillaStream)(tc.bound)
+
+			// then it is the upstream fold's value
+			if got != tc.want {
+				t.Fatalf("StreamRnd(vanilla)(%d) = %d, want %d", tc.bound, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestStreamRndVanillaZeroDoesNotAdvance pins GenerateRnd's non-positive guard
+// (random.cpp:97-98): a bound at or below zero answers 0 and the generator stays
+// put, so the next draw is still the seed's FIRST word.
+func TestStreamRndVanillaZeroDoesNotAdvance(t *testing.T) {
+	// given a vanilla stream seeded at the golden's seed
+	streams := kernel.NewStreams(2588)
+	rnd := kernel.StreamRnd(streams, kernel.VanillaStream)
+
+	// when a zero bound and a negative bound are asked for, followed by one word
+	zero := rnd(0)
+	negative := rnd(-4)
+	word, _ := streams.Draw(kernel.VanillaStream)
+
+	// then both bounds answered 0 without consuming the first word
+	if zero != 0 || negative != 0 {
+		t.Fatalf("StreamRnd(vanilla)(0, -4) = (%d,%d), want (0,0)", zero, negative)
+	}
+
+	if word != vanillaFirstWords[0] {
+		t.Fatalf("the first vanilla word = %d, want the seed's first %d", word, vanillaFirstWords[0])
+	}
+}
+
+// TestReseedVanillaIsSetRndSeed pins R4: a reseed of the vanilla stream is
+// SetRndSeed (random.cpp:64-68) — the state BECOMES the seed, so the next word is
+// seed*0x015A4E35+1 — not a SplitMix expansion into an xoshiro. 12345 →
+// 12345*0x015A4E35+1 = 1002789326 → *0x015A4E35+1 = 3785644967 (hand-derived).
+func TestReseedVanillaIsSetRndSeed(t *testing.T) {
+	// given a vanilla stream that has already been consumed five times, beside a
+	// side stream that has been consumed the same number of times
+	streams := kernel.NewStreams(7, "world")
+	for range 5 {
+		streams.Draw(kernel.VanillaStream)
+		streams.Draw("world")
+	}
+
+	// when it is re-anchored to 12345
+	if !streams.Reseed(kernel.VanillaStream, 12345) {
+		t.Fatal("Reseed(vanilla) = false, want the SetRndSeed verb")
+	}
+
+	// then the next two words are the re-anchored sequence, not the old one's
+	want := []uint32{1002789326, 3785644967}
+
+	for i, expected := range want {
+		got, ok := streams.Draw(kernel.VanillaStream)
+		if !ok || got != expected {
+			t.Fatalf("word %d after Reseed(vanilla, 12345) = (%d,%t), want %d", i+1, got, ok, expected)
+		}
+	}
+}
+
+// TestReseedVanillaLeavesNamedStreamsAlone pins the other half: the re-anchor is
+// ONE generator's state, so a declared side stream keeps its own sequence.
+func TestReseedVanillaLeavesNamedStreamsAlone(t *testing.T) {
+	// given a book with a declared side stream, consumed once
+	streams := kernel.NewStreams(3, "movement")
+	first, _ := streams.Draw("movement")
+
+	// when the vanilla stream is re-anchored
+	if !streams.Reseed(kernel.VanillaStream, 99) {
+		t.Fatal("Reseed(vanilla) = false, want the SetRndSeed verb")
+	}
+
+	// then the side stream continues its own sequence, untouched
+	probe := kernel.NewStreams(3, "movement")
+	probe.Draw("movement")
+	want, _ := probe.Draw("movement")
+
+	if got, _ := streams.Draw("movement"); got != want || first == got {
+		t.Fatalf("movement after the reseed = %d, want the untouched sequence's %d", got, want)
+	}
+}
+
+// TestKillReseedCouplesTheNextDraw pins R5, the parity RED for the single-stream
+// decision: on ONE stream a kill's re-anchor is visible to every later consumer.
+//
+// Hand derivation for K = 12345: 12345*0x015A4E35+1 = 1002789326 (the drop's
+// draw; fold 100 → magnitude 1002789326 >> 16 = 15301, % 100 = 1), then
+// 1002789326*0x015A4E35+1 = 3785644967, magnitude >> 16 = 57764, % 100 = 71 —
+// the second AI draw.
+func TestKillReseedCouplesTheNextDraw(t *testing.T) {
+	// given one book, an AI roll on vanilla, and a kill that re-anchors vanilla
+	// before its own vanilla drop roll
+	streams := kernel.NewStreams(2588, kernel.VanillaStream)
+
+	// when [AI, kill, AI] runs in one pass in that order
+	events := runKillSequence(t, streams, kernel.VanillaStream, kernel.VanillaStream, 12345)
+
+	// then the first AI roll is the seed's own fold, and the second is the kill's
+	if events[0] != 65 {
+		t.Fatalf("first AI roll = %d, want the seed's own 65", events[0])
+	}
+
+	if events[1] != 1 {
+		t.Fatalf("drop roll after the reseed = %d, want fold(LCG(12345)) = 1", events[1])
+	}
+
+	if events[2] != 71 {
+		t.Fatalf("second AI roll = %d, want fold(LCG^2(12345)) = 71: the kill's re-anchor must "+
+			"reach the next consumer", events[2])
+	}
+}
+
+// TestSplitStreamsLoseTheKill is R5's NEGATIVE control: with the AI on a named
+// side stream and the kill re-anchoring vanilla, the second AI roll is the same
+// for every K — the state the kill wrote is invisible to the AI. If a future
+// change splits the consumers back onto separate generators, the coupling test
+// above reds while this one stays green; together they pin the model.
+func TestSplitStreamsLoseTheKill(t *testing.T) {
+	// given the split model: the AI draws from the "monsters" side stream while
+	// the kill re-anchors the vanilla stream
+	split := func(seed uint32) []int32 {
+		return runKillSequence(t, kernel.NewStreams(2588, "monsters"), "monsters", kernel.VanillaStream, seed)
+	}
+
+	// when the same [AI, kill, AI] runs with two different kill seeds
+	first := split(12345)
+	second := split(999999)
+
+	// then the AI's second roll cannot see either kill seed
+	if first[2] != second[2] {
+		t.Fatalf("split-model second AI roll = %d then %d, want the same value: the kill's "+
+			"re-anchor is invisible on a split stream", first[2], second[2])
+	}
+}
+
+// runKillSequence runs [AI roll, kill(reseed + drop roll), AI roll] through one
+// kernel pass: aiStream is the stream the AI's bounded draw reads, killStream the
+// one the kill re-anchors and draws its drop from.
+func runKillSequence(t *testing.T, streams *kernel.Streams, aiStream, killStream string, killSeed uint32) []int32 {
+	t.Helper()
+
+	k := kernel.New(nil, streams)
+
+	k.Register(kernel.KindProcessMonsters, func(_ kernel.Command, s *kernel.Streams) []kernel.Event {
+		return []kernel.Event{{
+			Kind: kernel.KindProcessMonsters, A: int32(kernel.StreamRnd(s, aiStream)(100)),
+		}}
+	})
+	k.Register(kernel.KindMonsterDied, func(_ kernel.Command, s *kernel.Streams) []kernel.Event {
+		s.Reseed(killStream, killSeed)
+
+		return []kernel.Event{{
+			Kind: kernel.KindMonsterDied, A: int32(kernel.StreamRnd(s, killStream)(100)),
+		}}
+	})
+
+	k.Submit(kernel.Command{Kind: kernel.KindProcessMonsters})
+	k.Submit(kernel.Command{Kind: kernel.KindMonsterDied})
+	k.Submit(kernel.Command{Kind: kernel.KindProcessMonsters})
+
+	trace := k.Pass(1)
+	if len(trace) != 3 {
+		t.Fatalf("pass emitted %d events, want 3", len(trace))
+	}
+
+	rolls := make([]int32, len(trace))
+	for i, event := range trace {
+		rolls[i] = event.A
+	}
+
+	return rolls
+}
+
 // vanillaWords draws count words off the book's vanilla stream, failing when the
 // book does not serve the name.
 func vanillaWords(t *testing.T, streams *kernel.Streams, count int) []uint32 {

@@ -50,10 +50,24 @@ func (n Next) AdvanceRndSeed() int32 {
 	return seed
 }
 
-// StreamRnd adapts a named kernel stream to Rnd: the drawn word modulo the bound.
-// An unknown stream draws nothing and answers 0, so a handler keeps its place in
-// the tape instead of inventing a generator (Streams.Draw).
+// StreamRnd adapts a named kernel stream to Rnd.
+//
+// On the vanilla stream it is GenerateRnd itself (random.cpp:96-103): the folded
+// word, high bits for a bound up to 0x7FFF and the magnitude otherwise, with a
+// non-positive bound answering 0 WITHOUT consuming a draw. The folds upstream builds
+// on it are GenerateRnd's too — FlipCoin(v) is GenerateRnd(v) == 0 (random.hpp:39-41),
+// and RandomIntLessThan/PickRandomlyAmong clamp the rare negative result with max(_, 0)
+// (:391-394, :377-383) — so a caller keeps upstream's clamp, not a new fold here.
+//
+// On a named side stream it stays the drawn word modulo the bound: that generator is
+// not upstream's LCG, so only its reproducibility is promised. An unknown stream draws
+// nothing and answers 0, so a handler keeps its place in the tape instead of inventing
+// a generator (Streams.Draw).
 func StreamRnd(streams *Streams, name string) Rnd {
+	if name == VanillaStream {
+		return vanillaRnd(streams)
+	}
+
 	return func(bound int) int {
 		if bound <= 0 {
 			return 0
@@ -76,5 +90,17 @@ func StreamNext(streams *Streams, name string) Next {
 		drawn, _ := streams.Draw(name)
 
 		return drawn
+	}
+}
+
+// vanillaRnd is GenerateRnd over the book's own LCG: one folded word per draw, the
+// bound passed through engine.LCG's int32 guard.
+func vanillaRnd(streams *Streams) Rnd {
+	return func(bound int) int {
+		if streams == nil || streams.vanilla == nil {
+			return 0
+		}
+
+		return int(streams.vanilla.GenerateRnd(int32(bound)))
 	}
 }
