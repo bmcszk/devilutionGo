@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-01T21:49:30Z
-updated_at: 2026-12-03T23:01:53Z
+updated_at: 2026-12-03T23:04:53Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-6yim
@@ -107,3 +107,8 @@ THE pass-order correction is THIS triage's structural ruling: runGameTick submit
 ## Estimate
 
 9h human dev (2a 4 + 2b 4 + 2c 1). One wave, one PR, three commits.
+
+
+## Triage
+
+Delegated read-only brainer triage 2026-12-03 (task-g7-triage-brainer, model _brainer, sentinel TASK-G7-TRIAGE-DONE), full verdict .hermes/lane/goal7/triage.md: three waves ruled (import 7.5h -> vision 4h -> actions 9h), this bean's sections above are the triage's verbatim.

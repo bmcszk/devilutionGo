@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-01T21:49:43Z
-updated_at: 2026-12-03T23:01:53Z
+updated_at: 2026-12-03T23:04:53Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-6yim
@@ -87,3 +87,8 @@ This wave owns: game.dFlags, game.AutomapView, game.VisionCount, game.VisionId (
 ## Estimate
 
 4h human dev (3a 1 + 3b 1.5 + 3c 1.5).
+
+
+## Triage
+
+Delegated read-only brainer triage 2026-12-03 (task-g7-triage-brainer, model _brainer, sentinel TASK-G7-TRIAGE-DONE), full verdict .hermes/lane/goal7/triage.md: three waves ruled (import 7.5h -> vision 4h -> actions 9h), this bean's sections above are the triage's verbatim.

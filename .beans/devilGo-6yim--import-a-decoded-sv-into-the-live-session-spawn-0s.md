@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-01T21:49:14Z
-updated_at: 2026-12-03T23:01:28Z
+updated_at: 2026-12-03T23:04:53Z
 parent: devilGo-6xu2
 ---
 
@@ -95,3 +95,13 @@ The 98 game.player.* keys split three ways: ~62 are LOAD state (this wave's), th
 ## Estimate
 
 7.5h human dev (1a 2 + 1b 2.5 + 1c 2 + 1d 0.5 + slice 0 0.5).
+
+
+## Triage
+
+Delegated read-only brainer triage 2026-12-03 (task-g7-triage-brainer, model _brainer, sentinel TASK-G7-TRIAGE-DONE), full verdict .hermes/lane/goal7/triage.md: three waves ruled (import 7.5h -> vision 4h -> actions 9h), this bean's sections above are the triage's verbatim.
+
+
+## Libraries
+
+- stdlib only (the codecs are the repo's own persist/diablo readers)
