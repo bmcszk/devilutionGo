@@ -236,7 +236,7 @@ func (s *State) enemyTarget(monster *entities.Monster) (Target, bool) {
 //	}
 //
 // It is a LOCKSTEP aid, not a gameplay rule: the state it sets is exactly the word
-// the next draw would have produced anyway (andaiSeed := AdvanceRndSeed() IS the
+// the next draw would have produced anyway (monster.aiSeed = AdvanceRndSeed() IS the
 // following draw), so single player never runs it — gating it is what makes the
 // single-player tape draw the one global sequence. A state with no book cannot
 // re-anchor and consumes nothing.

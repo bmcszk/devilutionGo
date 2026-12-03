@@ -80,6 +80,7 @@ game.items._iDurability	4
 game.items._iIName	7
 game.items._iIvalue	7
 game.items._iLoc	4
+game.items._iMagical	1
 game.items._iMaxDam	4
 game.items._iMaxDur	4
 game.items._iMinDam	4
@@ -88,6 +89,7 @@ game.items._iName	7
 game.items._iSeed	14
 game.items._iSelFlag	14
 game.items._iStatFlag	1
+game.items._iSufPower	1
 game.items._itype	7
 game.items._ivalue	14
 game.items.currentFrame	14
@@ -231,6 +233,3 @@ game.player.tileY	1
 game.player.walkpath	25
 game.viewX	1
 game.viewY	1
-
-game.items._iMagical	1
-game.items._iSufPower	1
