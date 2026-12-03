@@ -109,24 +109,26 @@ func TestDropsParityDiffIsTheRecordedDeviations(t *testing.T) {
 	assertSectionsMatch(t, diffs)
 }
 
-// TestVanillaLCGIsTheMonsterSeedGenerator is R8's hand-off probe: it proves the
-// GENERATOR, not the level seed, is what a monster's two seed words come from.
+// TestVanillaLCGIsTheMonsterSeedGenerator is R8's hand-off probe: it pins the
+// GENERATOR a monster's two seed words come from, on hand-picked seeds.
 //
-// The reference archive cannot answer it byte for byte — its monster block is not
+// The reference archive cannot answer R8 byte for byte — its monster block is not
 // decodable into per-row seed words (the committed census TSV carries the kill
-// table and the header scalars, no monster seed column) — so the oracle here is
-// the LCG law itself, which is what R8 asks to be pinned. Given the FIRST seed
-// word the reference census's first placed monster carries, re-seeding the kernel's
-// vanilla stream to it and spawning one monster must reproduce the pair
+// table and the header scalars, no monster seed column) — so this is a
+// generator-LAW probe, NOT a reference-derived comparison: the seeds below are
+// arbitrary test constants, picked to exercise both sign branches of
+// AdvanceRndSeed. The oracle is the Borland step itself, hand-derived, never Go
+// output. Given such a seed, re-seeding the kernel's vanilla stream to it and
+// spawning one monster must reproduce the pair
 // (rndItemSeed, aiSeed) = (abs(LCG(seed)), abs(LCG^2(seed))) — the two
 // AdvanceRndSeed calls InitMonster makes (monster.cpp:227-228) — and the very
 // same values a fresh placement at the same seed yields.
 func TestVanillaLCGIsTheMonsterSeedGenerator(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		// seed is the FIRST word the reference census's placed monster carries;
-		// the two following words are hand-derived from the Borland step
-		// (state*0x015A4E35+1), never from Go output.
+		// seed is the first word of this row's hand-picked pair; the two following
+		// words are hand-derived from the Borland step (state*0x015A4E35+1), never
+		// from Go output.
 		seed     uint32
 		wantItem uint32
 		wantAI   uint32
@@ -141,7 +143,7 @@ func TestVanillaLCGIsTheMonsterSeedGenerator(t *testing.T) {
 		{name: "another negative second word", seed: 777, wantItem: 454516446, wantAI: 221624329},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			// when one monster spawns off a book re-anchored to the reference's seed
+			// when one monster spawns off a book re-anchored to that hand-picked seed
 			monster := spawnOnReseeded(t, tc.seed)
 
 			// then the two seed words are the LCG's words one and two of the
