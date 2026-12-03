@@ -28,7 +28,8 @@ const (
 	shortSamples = 32
 	// benchFrameBudget is the p95 budget the pin asserts, in milliseconds: the AC-3
 	// 60 fps frame time. A frame that misses it drops the rate below 60 on the box
-	// that produced it.
+	// that produced it. The number is maintained on budgetFrameMillis' derivation
+	// comment (the committed local baseline series), not here.
 	benchFrameBudget = budgetFrameMillis
 	// ciBudget is the p95 budget on a shared CI runner, in milliseconds: 16.67ms x
 	// 1.6 = 26.672ms. The 1.6 is a RATIO of the CI runner class to the mid-hardware
@@ -47,6 +48,12 @@ const (
 	// The knife edge was single-pass p95 against a runner that stalls for one process
 	// window, so the gate now asserts the best of frameBudgetClass' passes (2 on CI)
 	// and this value stands. Revisit on CI hardware changes.
+	//
+	// Re-check at the local re-pin (2026-12-03, devilGo-p4lw): the local budget did not
+	// move — the committed series derives 12.0 ms, under the 16.67 ms floor — so this
+	// product stands at 26.672 ms, still clear of the 21.138 ms calibration run. The
+	// 27.195 ms spike remains 0.52 ms past it, which the two-pass rule above absorbs;
+	// the budget is not widened for a spike the class' centre does not share.
 	ciBudget = budgetFrameMillis * 1.6
 	// cathedralRowLabel and townRowLabel name the two scene rows AC-3 measures: the
 	// dungeon half and the town half. The milestone AC reads "60fps rendering of

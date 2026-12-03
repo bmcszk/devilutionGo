@@ -35,7 +35,31 @@ import (
 
 const (
 	// budgetFrameMillis is the AC-3 budget: 60 fps, 16.67 ms per frame
-	// (devilGo-ftbu AC-3, "no frame >16ms p95").
+	// (devilGo-ftbu AC-3, "no frame >16ms p95"), re-derived from the committed local
+	// baseline series (devilGo-p4lw) and floored at that declared frame time.
+	//
+	// Local baseline derivation (2026-12-03, AMD Ryzen AI 9 HX 370 w/ Radeon 890M,
+	// governor powersave — 2.674-3.613 GHz measured against a 5.158 GHz max — kernel
+	// 6.18.65-1-cachyos-lts): quiet-state p95 over N=20 child processes per scene row,
+	// rows alternating, each process one 128-frame series, after the idle check
+	// (load1 < nproc/8, no foreign CPU co-tenant before and after the block):
+	// cathedral total median 5.283 / p95 7.942 ms (world 6.512, present 1.452); town
+	// total median 5.627 / p95 6.899 ms (world 6.067, present 1.283). Loaded state
+	// (nproc-4 busy cores, N=10 per row) for the record, never a derivation input:
+	// cathedral p95 6.694 ms, town p95 6.896 ms. The STOP rule ran before the
+	// derivation: quiet p95(world) 6.512 ms against the 3 x 4.7 = 14.1 ms ceiling the
+	// 2026-11-27 record sets (4.016 ms world on the local cathedral run, 4.691 ms town,
+	// 4.416-4.476 ms in the prcc proof of work), so the box was quiet and the series
+	// is allowed to move the pin.
+	// budget = max(16.67, ceil10(max(7.942, 6.899) x 1.5)) = max(16.67, ceil10(11.913))
+	// = max(16.67, 12.0) = 16.67 — unchanged: a quiet p95 under the declared frame time
+	// leaves the floor, not the measurement, as the pin. 1.5 is the LOCAL class factor
+	// (no co-tenant, half again for scheduler variance): a class ratio like the CI
+	// class' 1.6, fixed rather than fitted to this series. The series is committed at
+	// internal/testdata/framebudget/local_baseline.tsv and
+	// TestLocalBudgetIsDerivedFromTheCommittedSeries asserts this arithmetic against
+	// it. Previous local record: 4.963 ms cathedral (world 4.016) / 5.154 ms town (a
+	// figure taken through the CI class' double pass), 2026-11-27.
 	budgetFrameMillis = 16.67
 	// frameSamples is how many frames one measurement series holds. A p95 over
 	// 128 samples is the 122nd value, so one scheduling spike cannot pass for a
