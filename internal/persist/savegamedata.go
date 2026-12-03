@@ -52,8 +52,20 @@ type SaveGameDataRequest struct {
 	Mode GameMode
 	// Header is the fixed stream head (GameHeader.Encode).
 	Header GameHeader
-	// Hero is the opaque PlayerPack image written after the header (:2803).
+	// Hero is the opaque PlayerPack image written after the header (:2803). It
+	// is the HERO ENTRY's record, which SaveGameData does not write: see Player.
 	Hero []byte
+	// Player is SavePlayer's own image (21680 bytes for a Diablo game), which is
+	// what SaveGameData actually writes at :2816 — NOT the 1266-byte hero pack.
+	// It is the block that carries InvBody/InvList/InvGrid/SpdList/HoldItem and
+	// the ten _pI* words, i.e. the half the hero entry cannot represent
+	// (PackItem drops an item whose _itype is None, pack.cpp:118).
+	//
+	// An EMPTY Player falls back to Hero, which keeps the compose golden's own
+	// fixture (a codec-level stream built around the opaque 1266-byte image)
+	// working while every session export supplies the real block. Recorded
+	// deviation, home: the exporter slice that retires the hero-pack fallback.
+	Player []byte
 	// LevelSeeds is DungeonSeeds, one BE uint32 per level, written after the
 	// header counts and before the hero (loadsave.cpp:2824-2826 at
 	// ca91d778f; memory_map game.txt 'C_DA 17 / C_HF 25 levelSeed').
@@ -172,7 +184,11 @@ func composeHeroAndLists(out *recordWriter, req SaveGameDataRequest) error {
 		out.be32(uint32(req.LevelTypes[i]))
 	}
 
-	out.bytes(req.Hero)
+	if len(req.Player) > 0 {
+		out.bytes(req.Player)
+	} else {
+		out.bytes(req.Hero)
+	}
 
 	for _, quest := range req.Quests {
 		out.bytes(quest.Encode(req.Mode))

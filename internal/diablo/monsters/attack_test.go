@@ -191,7 +191,7 @@ func newCombatSim(t *testing.T, rolls ...int) *combatSim {
 func placeFallenOne(t *testing.T, sim *combatSim) int {
 	t.Helper()
 
-	id, ok := sim.reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
+	id, ok := sim.reg.Add(0, tile(20, 20), 0, func(int) int { return 0 }, nil)
 	if !ok {
 		t.Fatal("Add: the Fallen One was not placed")
 	}

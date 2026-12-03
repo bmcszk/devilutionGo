@@ -213,7 +213,7 @@ func (h *harness) spawn(tile world.Tile) *entities.Monster {
 func (h *harness) spawnAt(typeIndex int, tile world.Tile) *entities.Monster {
 	h.t.Helper()
 
-	id, ok := h.reg.Add(typeIndex, tile, uint8(coreai.DirSouth), func(int) int { return 0 })
+	id, ok := h.reg.Add(typeIndex, tile, uint8(coreai.DirSouth), func(int) int { return 0 }, nil)
 	if !ok {
 		h.t.Fatalf("Add refused tile %v", tile)
 	}

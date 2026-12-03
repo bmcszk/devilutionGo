@@ -85,13 +85,20 @@ func RegisterPlacement(k *kernel.Kernel, reg *Registry, stream string) {
 
 // placeMonsterHandler applies one KindPlaceMonster command: A is the type index,
 // B and C the tile.
+//
+// The placement announces the DIRECTION roll it drew (upstream draws it in
+// PlaceMonster, monster.cpp:302) plus the item seed InitMonster minted for the
+// monster: the seed is a save-game byte (loadsave.cpp:1571) and the anchor every
+// later kill's drop roll starts from (monster.cpp:4013), so the trace carries it
+// and a dropped seed fails the hash instead of silently changing the loot
+// stream.
 func placeMonsterHandler(reg *Registry, stream string) kernel.Handler {
 	return func(c kernel.Command, streams *kernel.Streams) []kernel.Event {
 		rnd := kernel.StreamRnd(streams, stream)
 		tile := world.Tile{X: int(c.B), Y: int(c.C)}
 		dir := uint8(rnd(DirectionCount))
 
-		id, ok := reg.Add(int(c.A), tile, dir, rnd)
+		id, ok := reg.Add(int(c.A), tile, dir, rnd, kernel.StreamNext(streams, stream))
 		if !ok {
 			return nil
 		}

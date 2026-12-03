@@ -37,6 +37,31 @@ func (s *Streams) Names() []string {
 	return slices.Clone(s.names)
 }
 
+// Reseed re-anchors the named stream to seed in place — the mechanism upstream's
+// SetRndSeed gives the ONE global LCG (engine/random.cpp:64-68), expressed on a
+// named kernel stream. It reports false for an unknown stream, so a reseed on a
+// stream nobody declared changes nothing instead of inventing a generator.
+//
+// The verb exists because a kill re-anchors the stream BEFORE its drop roll
+// (monster.cpp:4013-4015 SetRndSeed(monster.rndItemSeed) then SpawnLoot): the
+// drop and every later draw on that stream are a function of the dying monster's
+// seed. Which stream the re-anchor targets is the RNG stream decision's (C3);
+// today it is the named "world" stream a caller declares.
+func (s *Streams) Reseed(name string, seed uint32) bool {
+	if s == nil {
+		return false
+	}
+
+	gen, ok := s.byName[name]
+	if !ok {
+		return false
+	}
+
+	*gen = *engine.NewXoshiro128pp(seed)
+
+	return true
+}
+
 // Draw advances the named stream once. An unknown stream draws nothing and
 // reports false, so a handler stays honest instead of silently inventing a
 // generator.

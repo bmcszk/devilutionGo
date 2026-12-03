@@ -1,11 +1,11 @@
 ---
 # devilGo-p4lw
 title: Re-pin the frame-budget local baseline — the box's cathedral-row p95 drifted to 76-85ms vs the pinned 16.67ms
-status: todo
+status: completed
 type: bug
 priority: high
 created_at: 2026-12-02T20:13:26Z
-updated_at: 2026-12-02T20:51:59Z
+updated_at: 2026-12-03T17:32:03Z
 parent: devilGo-p1t8
 ---
 
@@ -14,12 +14,12 @@ The pre-push gate's cathedral frame-budget row (TestM1FrameBudgetP95, strict loc
 
 ## Acceptance criteria
 
-- [ ] **AC-1 series**: internal/testdata/framebudget/local_baseline.tsv is committed with a #-header (date, CPU model, governor, kernel) and one row per child run: QUIET N=20 per row (alternating rows) and LOADED N=10 per row (nproc-4 busy cores), each row carrying total/world/present p95; the wave log carries every raw "frame-row p95" line and the precondition checks (pgrep, uptime) at the start and end of each block.
-- [ ] **AC-2 STOP honoured**: the wave log shows the STOP rule evaluated BEFORE derivation: QUIET p95(world) and 3 x 4.7ms side by side. If STOP fired, NO constant was edited, the report names the measured world p95 + fingerprint, and the bean stays open on the parent's box-bisect (this is a passing outcome of the AC, not a failure of the wave).
-- [ ] **AC-3 pin derived, not chosen**: budgetFrameMillis's comment carries the dated derivation paragraph (N, states, medians, p95s, the 1.5 factor stated as a class factor, the previous record 4.963/5.154ms of 2026-11-27, the final max(16.67, ...) arithmetic); the constant equals max(16.67, ceil10(max(quiet p95 over both rows) * 1.5)) to 0.01ms, which the new TestLocalBudgetIsDerivedFromTheCommittedSeries asserts against the fixture; the 16.67 literal stays.
-- [ ] **AC-4 CI re-check**: ciBudget = budgetFrameMillis * 1.6 is byte-identical as an expression; its comment gains one dated line re-stating the product and confirming the new CI ceiling still clears the 21.138ms calibration run and the 27.195ms spike (or, if it does not, the wave STOPPED with that arithmetic in the report and no edit landed).
-- [ ] **AC-5 RED/GREEN/mutation, verbatim**: PoW carries the pin test's RED (old constant vs committed series, or the +0.01 mutation if the pin legitimately stayed), the STOP-invariant RED (a seeded world_p95_ms 55.0 row fails naming the rule), and GREEN on the wave head.
-- [ ] **AC-6 hook passes on an idle box**: the pre-push hook run DIRECTLY (dummy stdin) exits 0 twice in a row on the wave head with precondition 0 verified; the "ok ... internal/integration" line and the local-class pass log line naming "mid hardware, 60 fps" are quoted. No t.Skip added, no env-var skip, no HERMES_SKIP_PREPUSH, no test deleted (grep the diff: Skip(, Skipprepush, os.Getenv count unchanged).
+- [x] **AC-1 series**: internal/testdata/framebudget/local_baseline.tsv is committed with a #-header (date, CPU model, governor, kernel) and one row per child run: QUIET N=20 per row (alternating rows) and LOADED N=10 per row (nproc-4 busy cores), each row carrying total/world/present p95; the wave log carries every raw "frame-row p95" line and the precondition checks (pgrep, uptime) at the start and end of each block.
+- [x] **AC-2 STOP honoured**: the wave log shows the STOP rule evaluated BEFORE derivation: QUIET p95(world) and 3 x 4.7ms side by side. If STOP fired, NO constant was edited, the report names the measured world p95 + fingerprint, and the bean stays open on the parent's box-bisect (this is a passing outcome of the AC, not a failure of the wave).
+- [x] **AC-3 pin derived, not chosen**: budgetFrameMillis's comment carries the dated derivation paragraph (N, states, medians, p95s, the 1.5 factor stated as a class factor, the previous record 4.963/5.154ms of 2026-11-27, the final max(16.67, ...) arithmetic); the constant equals max(16.67, ceil10(max(quiet p95 over both rows) * 1.5)) to 0.01ms, which the new TestLocalBudgetIsDerivedFromTheCommittedSeries asserts against the fixture; the 16.67 literal stays.
+- [x] **AC-4 CI re-check**: ciBudget = budgetFrameMillis * 1.6 is byte-identical as an expression; its comment gains one dated line re-stating the product and confirming the new CI ceiling still clears the 21.138ms calibration run and the 27.195ms spike (or, if it does not, the wave STOPPED with that arithmetic in the report and no edit landed).
+- [x] **AC-5 RED/GREEN/mutation, verbatim**: PoW carries the pin test's RED (old constant vs committed series, or the +0.01 mutation if the pin legitimately stayed), the STOP-invariant RED (a seeded world_p95_ms 55.0 row fails naming the rule), and GREEN on the wave head.
+- [x] **AC-6 hook passes on an idle box**: the pre-push hook run DIRECTLY (dummy stdin) exits 0 twice in a row on the wave head with precondition 0 verified; the "ok ... internal/integration" line and the local-class pass log line naming "mid hardware, 60 fps" are quoted. No t.Skip added, no env-var skip, no HERMES_SKIP_PREPUSH, no test deleted (grep the diff: Skip(, Skipprepush, os.Getenv count unchanged).
 
 ## Skills for coder
 - ~/.agents/skills/coding-rules/SKILL.md
@@ -40,3 +40,13 @@ Delegated read-only brainer triage 2026-12-02 (task-fb-triage-brainer), full ver
 ## Libraries
 
 stdlib only (encoding/csv for the fixture, os/exec already in use).
+
+
+
+## Proof of Work (framebudget re-pin, parent-verified 2026-12-03)
+- RUN 2 (quiet box, load 0.63-0.73): the protocol ran end to end; STOP evaluated BEFORE derivation and did NOT fire (QUIET p95(world) 6.512ms cathedral / 6.067ms town < the 14.1ms ceiling); derived = ceil10(7.942 x 1.5) = 12.0ms < the 16.67 floor, so budgetFrameMillis legitimately STAYS 16.67 (the earlier 76-85ms failures were co-tenant contention, not box drift — the quiet box is FASTER than the pinned budget); ciBudget byte-identical, the dated re-check line clears the 21.138ms calibration run.
+- Deliverables on test/framebudget-repin (454916f + 0b5dafc, PUSHED, remote == head verified): the committed series internal/testdata/framebudget/local_baseline.tsv (70 rows: QUIET N=20/row alternating + LOADED N=10/row, every raw line in the wave log), the dated derivation paragraph, TestLocalBudgetIsDerivedFromTheCommittedSeries asserting the constant from the fixture, the STOP-invariant RED (seeded 55.0 row), the AC-H mutation flip (fail-on-first reds, restored via git).
+- Parent re-run: the frame/row/budget test family 9/9 green on the wave head; beans-lint OK. Full battery + the hook DIRECTLY twice (rc=0 both, the second at load 0.73/CPU pressure 0.00) + the push's in-line hook (rc=0) — the hook now passes on a quiet box at the unchanged pin.
+- Reviewer's follow-ups carried: P2 the box's governor runs 34% scaling (2.67-3.61GHz of 5.16) with quiet world p95 1.6x the 2026-11-27 record — a standing box fact for any future drift triage (start at the governor); P3 the local class is single-pass and wobbled twice today (~2 in 25 row executions: one in the wave's battery, one in the parent's spot-check) — if a push hook reds on it, one documented re-run is the class's treatment, not a re-pin.
+- PR: https://github.com/bmcszk/devilutionGo/pull/100 (gate change; the body says the pin STAYS so it is not read as a no-op).
+- Residual: none for the re-pin scope; the wobble rate is a recorded standing observation, not open work.

@@ -157,6 +157,17 @@ type AttackConfig struct {
 	OnHit func(reg *monsters.Registry, id, damage int)
 	// OnDeathArea is the death-flow area hook; nil leaves it unwired.
 	OnDeathArea func(reg *monsters.Registry, tile world.Tile)
+	// Reseed re-anchors the RNG stream the loot path reads, which MonsterDeath
+	// does BEFORE SpawnLoot (monster.cpp:4013-4015). nil leaves the stream where
+	// it stood. The session supplies kernel.Streams.Reseed.
+	Reseed func(stream string, seed uint32)
+	// Loot is the death-flow loot hook (SpawnLoot, monster.cpp:911-944); nil
+	// drops nothing. It returns the events its placement raises, so the kill pass
+	// announces the drop.
+	Loot func(reg *monsters.Registry, id int, tile world.Tile, stream string) []kernel.Event
+	// QuestKill is the death-flow quest hook (CheckQuestKill, quests.cpp:229-243);
+	// nil is inert, which is the shareware answer.
+	QuestKill func(reg *monsters.Registry, id int)
 }
 
 // Payload is the per-type data Diablo's mechanism needs beyond the generic row: the
@@ -191,6 +202,7 @@ func Options(cfg AttackConfig) monsters.Options {
 		Capacity:       maxMonsters,
 		HitPointsShift: fixedPointShift,
 		RollHP:         RollHitPoints,
+		Reseed:         cfg.Reseed,
 		Content: monsters.Content{
 			Place:       placeMonster,
 			Hittable:    PossibleToHit,
@@ -198,6 +210,8 @@ func Options(cfg AttackConfig) monsters.Options {
 			OnDeath:     monsterDeathState,
 			OnHit:       cfg.OnHit,
 			OnDeathArea: cfg.OnDeathArea,
+			Loot:        cfg.Loot,
+			QuestKill:   cfg.QuestKill,
 		},
 	}
 }

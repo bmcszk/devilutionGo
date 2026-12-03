@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2026-12-03T13:45:45Z
 parent: devilGo-i56j
 ---
 
@@ -112,3 +112,6 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+
+RNG program decision ruled 2026-12-02 (bean 'Program decision: one global LCG re-anchored per kill (SetRndSeed rndItemSeed) vs kernel named streams, for tape equality', child of this feature): the kernel adopts ONE vanilla LCG stream with upstream's fold and SetRndSeed semantics; ADR-015 amended. Task promoted draft->todo; the timedemo byte-equal box is blocked-by it. Evidence: .hermes/lane/goal6/lcg-triage.md.
