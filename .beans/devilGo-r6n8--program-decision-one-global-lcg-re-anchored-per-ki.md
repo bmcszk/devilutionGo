@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-01T21:49:30Z
-updated_at: 2026-12-03T13:45:45Z
+updated_at: 2026-12-03T17:33:54Z
 parent: devilGo-xc37
 ---
 
@@ -66,3 +66,8 @@ stdlib only.
 ## Estimate
 
 6h human dev (level-gen-dependent rows excluded; they fall when the level-gen bean draws from vanilla).
+
+
+## Triage
+
+Delegated read-only brainer triage 2026-12-02 (task-lcg-triage-brainer, model _brainer, sentinel TASK-LCG-TRIAGE-DONE), full verdict .hermes/lane/goal6/lcg-triage.md. Root cause + scope + the R1-R8 acceptance criteria above are that triage's sections verbatim; the core facts were parent-verified against the pin e1ad0c2b6 (Source/engine/random.cpp:16-17 the Borland LCG declaration; monster.cpp:4013-4015 the kill re-anchor; kernel rnd.go:28 the divergent fold).
