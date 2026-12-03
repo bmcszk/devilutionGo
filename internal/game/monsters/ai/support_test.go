@@ -367,7 +367,7 @@ func newWalkSim(t *testing.T) *walkSim {
 		}
 	}
 
-	streams := kernel.NewStreams(11, ai.StreamName)
+	streams := kernel.NewStreams(11, kernel.VanillaStream)
 
 	return &walkSim{h: h, streams: streams, strategies: map[string]ai.Strategy{
 		"Test": func(s *ai.State, m *entities.Monster) {
@@ -384,7 +384,7 @@ func newWalkSim(t *testing.T) *walkSim {
 func (s *walkSim) state() *ai.State {
 	return &ai.State{
 		World: s.h.world, Registry: s.h.reg, Profile: s.h.profile,
-		Rnd: kernel.StreamRnd(s.streams, ai.StreamName),
+		Rnd: kernel.StreamRnd(s.streams, kernel.VanillaStream),
 	}
 }
 

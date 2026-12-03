@@ -33,7 +33,8 @@ func Strategies() map[string]ai.Strategy {
 // Register wires the per-tick AI driver over one session: the strategies, the world
 // surface the behaviours read, the registry they act on, and Diablo's profile (the
 // leash radius, IsHardHit's policy and the per-tick regeneration). The roll source is
-// the kernel's own "monsters" stream, which ai.Register binds.
+// the kernel's own VANILLA stream (`kernel.VanillaStream`), which ai.Register binds —
+// upstream's one global LCG, the generator a kill's SetRndSeed re-anchors.
 //
 // It is the composition root's one call: cmd builds the world and the registry and
 // this binds the pack's four L1 behaviours to them.

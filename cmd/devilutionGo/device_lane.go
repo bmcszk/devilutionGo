@@ -114,10 +114,11 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
 	state.CreateFromPack(world.StartingPack{Class: bootClass}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
-	// The kernel's streams exist before the monster layer because a kill's stream
-	// re-anchor (kernel.Streams.Reseed) and the drop's draws both come from them.
-	streams := kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
-		coreai.StreamName, gameitems.StreamLoot, gamemonsters.StreamCombat)
+	// The kernel's streams exist before the monster layer because a kill's re-anchor
+	// (kernel.Streams.Reseed) and the drop's draws both come from them. Every vanilla
+	// consumer draws from the ONE vanilla LCG the book always serves; "movement" is
+	// the surface's own walk aid and rolls nothing upstream ticks a generator for.
+	streams := kernel.NewStreams(kernelSeed, movementStream)
 
 	// The floor-item registry over the session grid: the death flow writes it and
 	// the exporter reads it (items.cpp's ActiveItems/dItem, saves' dropped-items

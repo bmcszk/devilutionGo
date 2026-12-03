@@ -66,7 +66,7 @@ func newFallenSim(t *testing.T) *fallenSim {
 
 	return &fallenSim{
 		h:       h,
-		streams: kernel.NewStreams(7, coreai.StreamName),
+		streams: kernel.NewStreams(7, kernel.VanillaStream),
 		strategies: map[string]coreai.Strategy{
 			ai.BehaviourFallen: ai.FallenAi,
 		},
@@ -77,7 +77,7 @@ func newFallenSim(t *testing.T) *fallenSim {
 func (s *fallenSim) state() *coreai.State {
 	return &coreai.State{
 		World: s.h.world, Registry: s.h.reg, Profile: s.h.profile,
-		Rnd: kernel.StreamRnd(s.streams, coreai.StreamName),
+		Rnd: kernel.StreamRnd(s.streams, kernel.VanillaStream),
 	}
 }
 

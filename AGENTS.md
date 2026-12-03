@@ -150,6 +150,7 @@ All gates are **blocking** in GitHub Actions (`just ci`).
 | Lua | deferred post-1.0, gopher-lua (pure Go); stub hook points in engine now. |
 | Dependency authority | `docs/go-libraries.md` is the authoritative dependency list with must-port-from-C++ gaps (PKWARE/Huffman/ADPCM, CLX/CEL decoders, DRLG, RNG, MPQ encryption). Worker substitutions are defects; lib changes are program decisions. |
 | Anti-overengineering guard | A binding mechanism that fires naturally (fail-on-missing fixture tests, ledger ACs) beats adding a meta-linter/CI grep for the same class; add machine checks only when no natural gate catches the violation. |
+| RNG streams | The kernel holds ONE `vanilla` stream = the Borland LCG (random.cpp:17), upstream's `GenerateRnd` fold, `Reseed` = `SetRndSeed` (state := seed); every vanilla consumer (placement, AI, combat, loot, later level-gen/durability/missiles/traps/towners) draws from it in upstream order, so a kill's re-anchor reaches every later roll. The per-tick `aiSeed` re-anchor is `SimFlags.Multiplayer`-gated (monster.cpp:4273-4278). Named xoshiro streams only for non-vanilla concerns. The save carries no RNG word. (ADR-015 amendment 2026-12-03; bean "Program decision: one global LCG re-anchored per kill") |
 
 New program-level decisions are recorded in the milestone bean `## DECIDED` section AND here in the same session; later sessions read these, not chat history.
 

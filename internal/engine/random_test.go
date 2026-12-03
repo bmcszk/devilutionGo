@@ -8,6 +8,21 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/engine"
 )
 
+// drawn is one golden row's observed run: the state right after Seed, the words
+// drawn from it and the state it ended on.
+type drawn struct {
+	seeded uint32
+	words  []uint32
+	final  uint32
+}
+
+// lcgGolden is one hand-derived LCG row: a seed and the words it must yield.
+type lcgGolden struct {
+	name string
+	seed uint32
+	want []uint32
+}
+
 // Reference: diasurgical/DevilutionX Source/engine/random.cpp (LCG
 // a=0x015A4E35, c=1) and random.hpp (xoshiro128++, SplitMix32). Golden
 // values derived by simulating the cited C++ formulas, not the Go code.
@@ -338,6 +353,72 @@ func TestRandomIntLessThanClampsNegative(t *testing.T) {
 	assertRnd(t, got, int32(0), "engine.RandomIntLessThan(3)")
 }
 
+// TestLCGGoldenSequence pins the engine.LCG TYPE to the literals
+// TestSetRndSeedGoldenSequence pins for the package-level funcs: the type is the
+// reusable generator a kernel stream holds, so it must advance exactly like
+// random.cpp:83-85 (state = state*0x015A4E35 + 1 mod 2^32) and report the seed
+// itself as its state before the first draw (random.cpp:64-68).
+func TestLCGGoldenSequence(t *testing.T) {
+	for _, tc := range []lcgGolden{
+		// 2588 → 2901319629 → 2099874674 → 170564251 → 191577112 →
+		// 1106428153 → 1855443342 → 1630774887 → 3281704276: the package
+		// golden's literals, derived from the formula not from Go.
+		{
+			name: "2588",
+			seed: 2588,
+			want: []uint32{
+				2901319629, 2099874674, 170564251, 191577112,
+				1106428153, 1855443342, 1630774887, 3281704276,
+			},
+		},
+		// 0 → 0*0x015A4E35+1 = 1 → 1*0x015A4E35+1 = 22695478 → 2156045615.
+		{name: "zero", seed: 0, want: []uint32{1, 22695478, 2156045615}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// given a generator seeded with the row's seed
+			var g engine.LCG
+
+			g.Seed(tc.seed)
+			seeded := g.State()
+
+			// when each word is drawn in turn
+			got := drawWords(&g, len(tc.want))
+			final := g.State()
+
+			// then the state was the seed itself before the first draw, every word
+			// is the formula's, and the state ended on the last word
+			assertWordRun(t, tc, drawn{seeded: seeded, words: got, final: final})
+		})
+	}
+}
+
+// TestLCGDiscardAdvancesTheState pins Discard as DiscardRandomValues' loop
+// (random.cpp:110-118): burn count words, keep the state.
+func TestLCGDiscardAdvancesTheState(t *testing.T) {
+	// given a generator seeded at the package golden's seed
+	var g engine.LCG
+
+	g.Seed(2588)
+
+	// when five values are discarded
+	g.Discard(5)
+
+	// then the state is the fifth word (2588 advanced 5 times)
+	if got, want := g.State(), uint32(1106428153); got != want {
+		t.Fatalf("State() after Discard(5) = %d, want %d", got, want)
+	}
+
+	// when a zero-length run is discarded
+	before := g.State()
+
+	g.Discard(0)
+
+	// then the state did not move
+	if got := g.State(); got != before {
+		t.Fatalf("State() after Discard(0) = %d, want the unchanged %d", got, before)
+	}
+}
+
 // seedAndCall seeds the LCG then returns one call's exact result.
 func seedAndCall[V comparable](seed uint32, call func() V) V {
 	engine.SetRndSeed(seed)
@@ -350,5 +431,34 @@ func assertRnd[V comparable](t *testing.T, got, want V, label string) {
 
 	if got != want {
 		t.Errorf("%s = %v, want %v", label, got, want)
+	}
+}
+
+// drawWords takes count words off a generator, in order.
+func drawWords(g *engine.LCG, count int) []uint32 {
+	words := make([]uint32, count)
+	for i := range words {
+		words[i] = g.Next()
+	}
+
+	return words
+}
+
+// assertWordRun pins one drawn run against its hand-derived row.
+func assertWordRun(t *testing.T, tc lcgGolden, run drawn) {
+	t.Helper()
+
+	if run.seeded != tc.seed {
+		t.Fatalf("State() after Seed(%d) = %d, want the seed", tc.seed, run.seeded)
+	}
+
+	for i, want := range tc.want {
+		if run.words[i] != want {
+			t.Fatalf("word #%d = %d, want %d (words: %v)", i+1, run.words[i], want, run.words)
+		}
+	}
+
+	if last := tc.want[len(tc.want)-1]; run.final != last {
+		t.Fatalf("State() = %d, want the last word %d", run.final, last)
 	}
 }

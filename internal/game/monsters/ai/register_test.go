@@ -20,9 +20,9 @@ const (
 // TestRegisterBindsTheRollStreamAndActsInsideTheKernelPass pins the production
 // binding of the AI driver. ai.Register is the only path the boot uses
 // (device_lane.go), and its handler is handed the kernel's OWN streams — so it must
-// bind the state's roll source from the "monsters" stream itself. A state handed
-// over with a nil Rnd is what the boot builds, and a nil source is a nil-func call
-// the moment a monster with a strategy draws.
+// bind the state's roll source from the vanilla stream itself. A state handed over
+// with a nil Rnd is what the boot builds, and a nil source is a nil-func call the
+// moment a monster with a strategy draws.
 //
 // The pass is the kernel's: KindProcessMonsters goes through Register/Submit/Pass, so
 // the events are the trace's like any other handler's.
@@ -36,7 +36,7 @@ func TestRegisterBindsTheRollStreamAndActsInsideTheKernelPass(t *testing.T) {
 	strategies := map[string]ai.Strategy{"Test": walkEveryStand}
 	state := &ai.State{World: h.world, Registry: h.reg, Profile: h.profile}
 
-	k := kernel.New(nil, kernel.NewStreams(laneSeed, ai.StreamName))
+	k := kernel.New(nil, kernel.NewStreams(laneSeed, kernel.VanillaStream))
 	ai.Register(k, state, strategies)
 
 	// when the kernel runs the AI command for forty ticks

@@ -1,6 +1,7 @@
 package ai_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
@@ -8,6 +9,27 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
+
+// reanchorRow is one R6 case: the mode word, the aiSeed words the test plants and
+// the values the tick must leave behind.
+type reanchorRow struct {
+	name      string
+	flags     ai.SimFlags
+	wantSeeds []uint32
+	wantRolls []int32
+	// wantNextRaw is the word the book stands on after the tick, which is the
+	// row's draw budget.
+	wantNextRaw uint32
+}
+
+// reanchorRun is one R6 row's observed run: the placed monsters, the strategy
+// draws they made and the word the book stands on after the tick.
+type reanchorRun struct {
+	placed []*entities.Monster
+	rolls  []int32
+	want   reanchorRow
+	next   uint32
+}
 
 // TestUpdateEnemyPrefersTheSameRegion pins RED B4: UpdateEnemy's ladder is
 // `(sameroom && !bestsameroom) || ((sameroom || !bestsameroom) && dist < bestDist)
@@ -238,6 +260,89 @@ func TestTheMovementEventIsInsideTheTraceHash(t *testing.T) {
 	}
 }
 
+// TestMultiplayerGatesThePerTickAiSeedReanchor pins R6: the per-tick
+// SetRndSeed(monster.aiSeed) is gbIsMultiplayer-gated (monster.cpp:4273-4278), so
+// single player leaves every aiSeed alone and spends exactly the strategies'
+// draws, while multiplayer re-anchors the ONE stream to each monster's aiSeed,
+// burns the next word back into that seed, and then lets the strategy draw.
+//
+// All literals are hand-derived from the Borland step (state*0x015A4E35+1):
+//
+//	2588  → 2901319629 → 2099874674 → 170564251
+//	fold(LCG(2588), 100)   = 21265 % 100 = 65    (the first strategy draw, SP)
+//	fold(LCG^2(2588), 100) = 32041 % 100 = 41    (the second, SP; next word 170564251)
+//	12345 → 1002789326 → 3785644967 → 2863258516
+//	  aiSeed = abs(1002789326) = 1002789326
+//	  roll   = abs(int32(3785644967)) >> 16 = 509322329 >> 16 = 7771 → 71
+//	777   → 454516446  → 4073342967 → 698624036
+//	  aiSeed = abs(454516446) = 454516446
+//	  roll   = abs(int32(4073342967)) >> 16 = 221624329 >> 16 = 3381 → 81
+func TestMultiplayerGatesThePerTickAiSeedReanchor(t *testing.T) {
+	for _, tc := range []reanchorRow{
+		{
+			name:        "single player re-anchors nothing",
+			flags:       ai.SimFlags{},
+			wantSeeds:   []uint32{12345, 777},
+			wantRolls:   []int32{65, 41},
+			wantNextRaw: 170564251,
+		},
+		{
+			name:        "multiplayer re-anchors each monster",
+			flags:       ai.SimFlags{Multiplayer: true},
+			wantSeeds:   []uint32{1002789326, 454516446},
+			wantRolls:   []int32{71, 81},
+			wantNextRaw: 698624036,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// given two monsters whose aiSeed words the test plants
+			h := newHarness(t, 1)
+			placed := []*entities.Monster{
+				h.spawnWith(world.Tile{X: 30, Y: 30}, placementRnd()),
+				h.spawnWith(world.Tile{X: 33, Y: 30}, placementRnd()),
+			}
+
+			for i, seed := range []uint32{12345, 777} {
+				placed[i].AiSeed = seed
+			}
+
+			// and a book seeded at the golden's seed, plus one recording strategy
+			streams := kernel.NewStreams(2588)
+
+			var rolls []int32
+
+			state := &ai.State{
+				World: h.world, Registry: h.reg, Profile: h.profile,
+				Rnd: kernel.StreamRnd(streams, kernel.VanillaStream), Streams: streams, Flags: tc.flags,
+			}
+			strategies := map[string]ai.Strategy{"Test": recordStrategy(&rolls)}
+
+			// when one tick runs
+			ai.ProcessMonsters(state, strategies, 1)
+
+			// then every monster's aiSeed is the row's, each strategy drew the
+			// word the re-anchor left it, and the book is on the row's next word
+			assertReanchored(t, reanchorRun{
+				placed: placed, rolls: rolls, want: tc, next: kernel.StreamNext(streams, kernel.VanillaStream)(),
+			})
+		})
+	}
+}
+
+// recordStrategy is the one behaviour both R6 rows place on the test type: it
+// ends the stance's animation so the mode machine advances, and records the
+// strategy's own bounded draw.
+func recordStrategy(rolls *[]int32) ai.Strategy {
+	return func(s *ai.State, m *entities.Monster) {
+		if m.Mode != ai.ModeStand {
+			return
+		}
+
+		lastFrame(&m.AnimInfo)
+		*rolls = append(*rolls, int32(s.Rnd(100)))
+	}
+}
+
 // dropKind removes every event of one kind from a trace.
 func dropKind(events []kernel.Event, kind kernel.Kind) []kernel.Event {
 	out := make([]kernel.Event, 0, len(events))
@@ -249,4 +354,23 @@ func dropKind(events []kernel.Event, kind kernel.Kind) []kernel.Event {
 	}
 
 	return out
+}
+
+// assertReanchored pins one R6 run against its hand-derived row.
+func assertReanchored(t *testing.T, run reanchorRun) {
+	t.Helper()
+
+	for i := range run.placed {
+		if got := run.placed[i].AiSeed; got != run.want.wantSeeds[i] {
+			t.Fatalf("monster %d aiSeed = %d, want %d", i, got, run.want.wantSeeds[i])
+		}
+	}
+
+	if !slices.Equal(run.rolls, run.want.wantRolls) {
+		t.Fatalf("strategy draws = %v, want %v", run.rolls, run.want.wantRolls)
+	}
+
+	if run.next != run.want.wantNextRaw {
+		t.Fatalf("the next raw word = %d, want %d: that is the row's word budget", run.next, run.want.wantNextRaw)
+	}
 }
