@@ -17,8 +17,8 @@ func TestRegistryAnswersIdsAndLiveness(t *testing.T) {
 	zero := func(int) int { return 0 }
 
 	// when two monsters are placed
-	first, firstOK := reg.Add(0, tile(20, 20), 0, zero)
-	second, secondOK := reg.Add(0, tile(21, 20), 1, zero)
+	first, firstOK := reg.Add(0, tile(20, 20), 0, zero, nil)
+	second, secondOK := reg.Add(0, tile(21, 20), 1, zero, nil)
 
 	// then the ids are sequential and addressable
 	if !firstOK || !secondOK || first != 0 || second != 1 {
@@ -49,7 +49,7 @@ func TestRegistryRefusesUnassignedIds(t *testing.T) {
 	// given a registry with one monster
 	state := openState(t)
 	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
-	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
+	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 }, nil)
 	if !ok {
 		t.Fatal("Add: no monster placed")
 	}
@@ -72,7 +72,7 @@ func TestAliveFollowsWholeHitPoints(t *testing.T) {
 	state := openState(t)
 	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 
-	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
+	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 }, nil)
 	if !ok {
 		t.Fatal("Add: no monster placed")
 	}
@@ -107,13 +107,13 @@ func TestAddRefusesPastMaxMonsters(t *testing.T) {
 	zero := func(int) int { return 0 }
 
 	for i := range entities.MaxMonsters {
-		if _, ok := reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero); !ok {
+		if _, ok := reg.Add(0, tile(i%world.SizeX, i/world.SizeX), 0, zero, nil); !ok {
 			t.Fatalf("Add #%d refused before the budget", i)
 		}
 	}
 
 	// when one more monster is placed
-	_, ok := reg.Add(0, tile(0, 100), 0, zero)
+	_, ok := reg.Add(0, tile(0, 100), 0, zero, nil)
 
 	// then the budget refuses it and the count is unchanged
 	if ok {
@@ -132,10 +132,10 @@ func TestRegistryRefusesOccupiedTile(t *testing.T) {
 	state := openState(t)
 	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 	zero := func(int) int { return 0 }
-	reg.Add(0, tile(20, 20), 0, zero)
+	reg.Add(0, tile(20, 20), 0, zero, nil)
 
 	// when a second monster is placed on it
-	_, ok := reg.Add(0, tile(20, 20), 0, zero)
+	_, ok := reg.Add(0, tile(20, 20), 0, zero, nil)
 
 	// then the placement is refused
 	if ok {
@@ -150,7 +150,7 @@ func TestMonsterAtReportsLivenessToTheWorld(t *testing.T) {
 	state := openState(t)
 	reg := gamemonsters.NewRegistry(gamemonsters.NewTypeTable([]gamemonsters.Type{fallenOne()}), state, diabloOptions())
 
-	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 })
+	id, ok := reg.Add(0, tile(20, 20), 0, func(int) int { return 0 }, nil)
 	if !ok {
 		t.Fatal("Add: no monster placed")
 	}

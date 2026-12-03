@@ -61,27 +61,32 @@ func TestInitMonsterHalvesHitPointsInSinglePlayer(t *testing.T) {
 	}
 }
 
-// TestInitMonsterConsumesExactlyOneHitPointRoll pins the draw count and the
-// bound: RandomIntBetween(hpMin, hpMax) is ONE GenerateRnd(hpMax-hpMin+1)
-// (monster.cpp:207). The animation rolls and the two seed advances upstream
-// makes around it are the recorded deferral, so a port that drew them would
-// change this tape.
-func TestInitMonsterConsumesExactlyOneHitPointRoll(t *testing.T) {
+// TestInitMonsterConsumesTheInitMonsterDraws pins the draw count and each bound
+// of a placement, in upstream order (monster.cpp:203-204, :207): the tick
+// counter inside the current frame, the current frame, then the hit-point roll.
+//
+// The literals are hand-derived from the Fallen One row: rate[Stand] 3 gives
+// GenerateRnd(2) and frames[Stand] 11 gives GenerateRnd(10); the hit-point span
+// hpMax-hpMin+1 is 4. The two seed advances that follow (:227-228) are generator
+// WORDS, not bounded draws, so they do not appear on this tape.
+func TestInitMonsterConsumesTheInitMonsterDraws(t *testing.T) {
 	// given
-	rnd := &countingRnd{values: []int{0}}
+	rnd := &countingRnd{values: []int{0, 0, 0}}
 	monster := newMonster()
 
 	// when
 	singlePlayerInit(&monster, fallenOne(), 0, tile(20, 20), rnd.rnd())
 
 	// then
-	if len(rnd.bounds) != 1 {
-		t.Fatalf("InitMonster drew %d values %v, want exactly 1 (the hit-point roll)",
-			len(rnd.bounds), rnd.bounds)
+	want := []int{2, 10, 4}
+	if len(rnd.bounds) != len(want) {
+		t.Fatalf("InitMonster drew %d values %v, want %v", len(rnd.bounds), rnd.bounds, want)
 	}
 
-	if rnd.bounds[0] != 4 {
-		t.Fatalf("hit-point roll bound = %d, want 4 (hpMax-hpMin+1 = 4-1+1)", rnd.bounds[0])
+	for i, bound := range want {
+		if rnd.bounds[i] != bound {
+			t.Fatalf("draw %d bound = %d, want %d (all: %v)", i, rnd.bounds[i], bound, rnd.bounds)
+		}
 	}
 }
 
@@ -90,7 +95,7 @@ func TestInitMonsterConsumesExactlyOneHitPointRoll(t *testing.T) {
 // sentinels (NoLeader, NO_LIGHT, UniqueMonsterType::None).
 func TestInitMonsterPortsTheStatFields(t *testing.T) {
 	// given a Fallen One placed facing north-east on a tile
-	rnd := &countingRnd{values: []int{0}}
+	rnd := &countingRnd{values: []int{0, 0, 0}}
 	monster := newMonster()
 
 	// when
@@ -144,7 +149,7 @@ func assertHitPoints(t *testing.T, test hitPointCase) {
 	t.Helper()
 
 	// given a Fallen One and a scripted hit-point roll
-	rnd := &countingRnd{values: []int{test.roll}}
+	rnd := &countingRnd{values: []int{0, 0, test.roll}}
 	monster := newMonster()
 
 	// when the variant initialises it

@@ -33,8 +33,15 @@ type SessionState struct {
 	Mode GameMode
 	// Header is the game header the caller froze (level, level type, view).
 	Header GameHeader
-	// Hero is the encoded PlayerPack image (PlayerPackSize bytes).
+	// Hero is the encoded PlayerPack image (PlayerPackSize bytes): the HERO
+	// ENTRY's record, written to the archive's "hero" entry.
 	Hero []byte
+	// Player is SavePlayer's own image (SavePlayerSize bytes), which is what the
+	// game stream carries a hero as (loadsave.cpp:2816). It is the block with the
+	// item arrays in it, so an export that leaves it empty exports a hero pack
+	// where the game expects a player — the fallback exists only for the compose
+	// golden, and every session supplies it.
+	Player []byte
 	// LevelSeed is the seed the frozen level was generated from.
 	LevelSeed uint32
 	// LevelType is the session's dungeon type, written for every level entry.
@@ -47,8 +54,28 @@ type SessionState struct {
 	Monsters []SessionMonster
 	// Grid is the world grid the common-section grids and dMonster come from.
 	Grid *world.Grid
-	// DroppedItems is the floor item set the caller already encoded.
-	DroppedItems DroppedItems
+	// DroppedItems is the floor item set the caller encoded from the live
+	// registry. It is REQUIRED: a nil pointer is an error, never a synthesized
+	// blank block, because a level with seventeen items on the floor and a block
+	// of zero records compare as a difference nobody can attribute.
+	DroppedItems *DroppedItems
+	// UniqueItemFlag is the 128-slot unique-item flag array (loadsave.cpp:2868-2870).
+	// REQUIRED for the same reason: the flags are live state.
+	UniqueItemFlag []bool
+	// PremiumCount and PremiumLevel are the village smith's stock counters as the
+	// save carries them (loadsave.cpp:2918-2919, the reference census's 6/1). They
+	// are REQUIRED values, not blanks: they are compared bytes.
+	PremiumCount int32
+	PremiumLevel int32
+	// PremiumItems is the SmithPremium record set, one blank-or-live SaveItem image
+	// per slot (loadsave.cpp:2920-2924). nil writes the fixed blank slots the
+	// reference file carries; the stores feature owns generating a live stock.
+	PremiumItems [][]byte
+	// Quests is the SaveQuest set the session holds, one per giNumberQuests
+	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
+	// blank records, which is wrong in every field a shareware session fixes
+	// (_qlevel, _qlvltype, _qslvl, _qmsg and the two var2 marks).
+	Quests []QuestSave
 }
 
 // SaveRequestFromSession builds the composer's input from a live session — the
@@ -73,20 +100,47 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 			len(session.Hero), PlayerPackSize, ErrShortRecord)
 	}
 
+	if len(session.Player) != 0 && len(session.Player) != SavePlayerSize {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session player block is %d bytes, want %d: %w",
+			len(session.Player), SavePlayerSize, ErrShortRecord)
+	}
+
+	if session.DroppedItems == nil {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session carries no dropped items: %w", ErrShortRecord)
+	}
+
+	if len(session.UniqueItemFlag) != UniqueItemFlagSlots {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session unique flags are %d slots, want %d: %w",
+			len(session.UniqueItemFlag), UniqueItemFlagSlots, ErrShortRecord)
+	}
+
 	counts := LevelCountsFor(session.Mode)
+
+	premium, err := premiumImages(session, counts.SmithPremium)
+	if err != nil {
+		return SaveGameDataRequest{}, err
+	}
+
+	if len(session.Quests) != counts.Quests {
+		return SaveGameDataRequest{}, fmt.Errorf("persist: session quests are %d records, want %d: %w",
+			len(session.Quests), counts.Quests, ErrShortRecord)
+	}
 
 	request := SaveGameDataRequest{
 		Mode:           session.Mode,
 		Header:         session.Header,
 		Hero:           session.Hero,
+		Player:         session.Player,
 		LevelSeeds:     levelSeeds(counts.Levels, session.LevelSeed),
 		LevelTypes:     levelTypes(counts.Levels, session.LevelType),
-		Quests:         make([]QuestSave, counts.Quests),
+		Quests:         session.Quests,
 		Portals:        make([]PortalRecord, MaxPortals),
 		KillCounts:     session.KillCounts,
-		UniqueItemFlag: make([]bool, UniqueItemFlagSlots),
-		DroppedItems:   session.DroppedItems,
-		PremiumItems:   blankItemImages(counts.SmithPremium, ItemSizeFor(session.Mode)),
+		UniqueItemFlag: session.UniqueItemFlag,
+		DroppedItems:   *session.DroppedItems,
+		PremiumCount:   session.PremiumCount,
+		PremiumLevel:   session.PremiumLevel,
+		PremiumItems:   premium,
 	}
 
 	addMonsters(&request, session.Monsters)
@@ -203,6 +257,26 @@ func levelTypes(levels int, levelType int32) []int32 {
 	}
 
 	return types
+}
+
+// premiumImages is the walk tail's record set: the session's own images when it
+// supplies them, else the fixed blank slots (loadsave.cpp:2920-2924).
+//
+// Recorded deviation, home: the stores feature — a session that states no stock
+// writes blank records, and the reference census's premium 6/1 stock is the
+// store's to generate. The counters themselves are the session's (SessionState),
+// so a caller that knows them exports them.
+func premiumImages(session SessionState, count int) ([][]byte, error) {
+	if session.PremiumItems == nil {
+		return blankItemImages(count, ItemSizeFor(session.Mode)), nil
+	}
+
+	if len(session.PremiumItems) != count {
+		return nil, fmt.Errorf("persist: session premium items are %d records, want %d: %w",
+			len(session.PremiumItems), count, ErrShortRecord)
+	}
+
+	return session.PremiumItems, nil
 }
 
 // blankItemImages builds count blank SaveItem records of size bytes: the premium

@@ -72,6 +72,11 @@ type SetupPlan struct {
 	Buff       int
 	Durability int
 	Cleared    bool // the IMISC_UNIQUE seed/base mismatch that clears the item
+	// Prefix and Suffix are the affixes GetItemBonus drew (:1195-1205). They
+	// ride the plan so a caller can apply the modifier words with
+	// ApplyItemPower; nil means the slot drew nothing.
+	Prefix *Affix
+	Suffix *Affix
 }
 
 // UidOffsetBits is the `(uidOffset << 1) & CF_UIDOFFSET` stamp that
@@ -246,6 +251,7 @@ func applyAffixPower(
 	}
 	plan.Values = power.Values
 	plan.Name = power.Name
+	plan.Prefix, plan.Suffix = power.Prefix, power.Suffix
 	if power.Magic { // CalcItemValue only runs with an affix (:1226-1227)
 		plan.Quality = QualityMagic
 		plan.Ivalue = power.Value

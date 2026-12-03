@@ -2,6 +2,7 @@ package persist_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/engine"
@@ -105,6 +106,186 @@ func TestSaveRequestFromSessionRejectsShortHero(t *testing.T) {
 	}
 }
 
+// TestSaveRequestFromSessionRequiresTheDroppedItems pins the retired synthesizer:
+// the floor's item set is the caller's, so an absent set is an error instead of
+// a silently blank block (the pre-wave builder wrote zero records for a level
+// that really had seventeen items on the floor).
+func TestSaveRequestFromSessionRequiresTheDroppedItems(t *testing.T) {
+	// given a session without a floor-item set
+	session := builderSession(t)
+	session.DroppedItems = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses instead of inventing a blank block
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no dropped items, want an error")
+	}
+}
+
+// TestSaveRequestFromSessionRequiresTheQuests pins the third retired
+// synthesizer: the sixteen SaveQuest records are the session's constant, so a
+// nil set is an error rather than sixteen blank records that carry the wrong
+// _qlevel, _qlvltype, _qslvl and _qmsg (loadsave.cpp:2805-2807).
+func TestSaveRequestFromSessionRequiresTheQuests(t *testing.T) {
+	// given a session without a quest set
+	session := builderSession(t)
+	session.Quests = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses instead of inventing blanks
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no quests, want an error")
+	}
+}
+
+// TestSaveRequestFromSessionRequiresTheUniqueFlags pins the second retired
+// synthesizer: the 128-slot flag array is live state, so a nil array is an error
+// rather than 128 synthesized false bytes (loadsave.cpp:2868-2870).
+func TestSaveRequestFromSessionRequiresTheUniqueFlags(t *testing.T) {
+	// given a session without a unique-flag array
+	session := builderSession(t)
+	session.UniqueItemFlag = nil
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a session with no unique flags, want an error")
+	}
+}
+
+// TestSaveRequestFromSessionCarriesTheFloorItems pins the producing half: the
+// block the request carries is the registry's own Encode image, so the exporter
+// writes what the simulation placed.
+func TestSaveRequestFromSessionCarriesTheFloorItems(t *testing.T) {
+	// given a session holding one dropped item
+	session := builderSession(t)
+	record := make([]byte, persist.SaveItemSize(session.Mode))
+	record[0] = 7
+	session.DroppedItems = &persist.DroppedItems{ActiveCount: 1, Records: [][]byte{record}}
+
+	// when it is built
+	request, err := persist.SaveRequestFromSession(session)
+	if err != nil {
+		t.Fatalf("SaveRequestFromSession: %v", err)
+	}
+
+	// then the request carries that exact item and the header counts it
+	if request.DroppedItems.ActiveCount != 1 || request.Header.ActiveItems != 1 {
+		t.Fatalf("dropped items = %d / header %d, want 1 and 1",
+			request.DroppedItems.ActiveCount, request.Header.ActiveItems)
+	}
+
+	// and the composed stream carries the block at the encoded stride
+	stream, err := persist.ComposeSaveGameData(request)
+	if err != nil {
+		t.Fatalf("ComposeSaveGameData: %v", err)
+	}
+
+	want := 2*persist.MaxItems + persist.SaveItemSize(session.Mode)
+	if got := len(stream); got < want {
+		t.Fatalf("stream = %d bytes, want at least the dropped block's %d", got, want)
+	}
+}
+
+// TestSaveRequestFromSessionCarriesThePlayerBlock pins the writer's half of the
+// hero image: the game stream carries SavePlayer's own block, not the 1266-byte
+// hero pack (loadsave.cpp:2816), because only that block has the item arrays in
+// it.
+func TestSaveRequestFromSessionCarriesThePlayerBlock(t *testing.T) {
+	// given a session with a composed player block
+	player := entities.Player{NumInv: 0, Gold: 226}
+	session := builderSession(t)
+	session.Player = persist.ComposePlayerBlock(player, persist.PlayerBlockEnv{})
+
+	// when it is built
+	request, err := persist.SaveRequestFromSession(session)
+	if err != nil {
+		t.Fatalf("SaveRequestFromSession: %v", err)
+	}
+
+	// then the request carries the block and not the pack
+	if len(request.Player) != persist.SavePlayerSize {
+		t.Fatalf("player block = %d bytes, want %d", len(request.Player), persist.SavePlayerSize)
+	}
+
+	// and the composed stream writes it where SavePlayer goes
+	stream, err := persist.ComposeSaveGameData(request)
+	if err != nil {
+		t.Fatalf("ComposeSaveGameData: %v", err)
+	}
+
+	off := persist.GameHeaderSize + 17*8
+	if got := persist.ReadLE32(stream, off+460); got != 226 {
+		t.Fatalf("_pGold at the block's offset = %d, want 226", got)
+	}
+}
+
+// TestSaveRequestFromSessionRejectsAShortPlayerBlock pins the guard: a player
+// block that is not SavePlayer's own length cannot be frozen.
+func TestSaveRequestFromSessionRejectsAShortPlayerBlock(t *testing.T) {
+	// given a session whose player block is truncated
+	session := builderSession(t)
+	session.Player = make([]byte, persist.SavePlayerSize-1)
+
+	// when it is built
+	_, err := persist.SaveRequestFromSession(session)
+
+	// then the builder refuses
+	if err == nil {
+		t.Fatal("SaveRequestFromSession accepted a short player block, want an error")
+	}
+}
+
+// TestSaveRequestCarriesThePremiumCounters pins the store's two compared counters
+// (loadsave.cpp:2918-2921): the walk tail is the LAST block of the game stream, so
+// the counters sit at its head — the reference census's premium 6/1 is the value
+// the wave's exporter has to be able to state, and a composer that writes zeros
+// there exports a difference nobody can attribute.
+func TestSaveRequestCarriesThePremiumCounters(t *testing.T) {
+	// given a session that states the reference store's counters
+	const (
+		referencePremiumCount = 6
+		referencePremiumLevel = 1
+	)
+
+	session := builderSession(t)
+	session.PremiumCount, session.PremiumLevel = referencePremiumCount, referencePremiumLevel
+
+	// when it composes
+	stream := composeSession(t, session)
+
+	// then the tail's two counters are the session's, big-endian
+	tail := premiumTailOffset(session.Mode, len(stream))
+
+	assertPremiumCounter(t, "count", stream[tail:tail+4], referencePremiumCount)
+	assertPremiumCounter(t, "level", stream[tail+4:tail+8], referencePremiumLevel)
+}
+
+// premiumTailOffset is where the walk tail starts: two counters plus the mode's
+// fixed SmithPremium records, followed by the automap flag and scale the same
+// write closes with (loadsave.cpp:2918-2926).
+func premiumTailOffset(mode persist.GameMode, streamLen int) int {
+	records := persist.LevelCountsFor(mode).SmithPremium * persist.SaveItemSize(mode)
+	const automapTail = 1 + 4
+
+	return streamLen - (automapTail + 8 + records)
+}
+
+// assertPremiumCounter pins one big-endian counter word.
+func assertPremiumCounter(t *testing.T, field string, got []byte, want int) {
+	t.Helper()
+
+	if value := int(binary.BigEndian.Uint32(got)); value != want {
+		t.Fatalf("premium %s = %d, want %d", field, value, want)
+	}
+}
+
 // assertFixedCounts pins the sections the composer validates by count
 // (savegamedata.go:165-187).
 func assertFixedCounts(t *testing.T, request persist.SaveGameDataRequest) {
@@ -170,8 +351,11 @@ func builderSession(t *testing.T) persist.SessionState {
 		Header:    persist.GameHeader{CurrLevel: 1, LevelType: 1, ViewX: 75, ViewY: 68},
 		Hero:      persist.PackPlayer(entities.Player{Class: 0, Level: 1}, 1, persist.PackEnv{}).Encode(),
 		LevelSeed: 2588, LevelType: 1, HeroTile: world.Tile{X: 75, Y: 68},
-		KillCounts: []int32{3},
-		Monsters:   []persist.SessionMonster{{ID: 0, Monster: monster}},
-		Grid:       grid,
+		KillCounts:     []int32{3},
+		Monsters:       []persist.SessionMonster{{ID: 0, Monster: monster}},
+		Grid:           grid,
+		DroppedItems:   &persist.DroppedItems{},
+		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
+		Quests:         make([]persist.QuestSave, persist.QuestsDiablo),
 	}
 }

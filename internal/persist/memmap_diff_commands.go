@@ -213,6 +213,31 @@ func (s diffState) detailMulti(prefix string, tokens []string, reference, actual
 	return s.diffRepeated(count, size, prefix+"."+args[2], reference, actual)
 }
 
+// compositeArgs reads a C line's arguments: the count and the sub-descriptor,
+// plus the key comment when the line carries one.
+func compositeArgs(tokens []string) ([]string, error) {
+	args, err := readTokens(tokens, 2)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(tokens) > 3 {
+		args = append(args, tokens[3])
+	}
+
+	return args, nil
+}
+
+// compositeKey is a C line's (sub-descriptor, key) pair, tolerating the
+// comment-less form upstream's own descriptors use.
+func compositeKey(args []string) (subMap, comment string) {
+	if len(args) > 2 {
+		return args[1], args[2]
+	}
+
+	return args[1], args[1]
+}
+
 // diffRepeated compares count fields of size bytes and records a diff per
 // mismatch (pfile.cpp:444-448).
 func (s diffState) diffRepeated(count compareCounter, size int, key string,
@@ -236,10 +261,17 @@ func (s diffState) diffRepeated(count compareCounter, size int, key string,
 
 // detailComposite handles the C branch (pfile.cpp:450-463): count repetitions
 // of a sub-descriptor, each nesting one level deeper in the diff-key path.
+//
+// Recorded deviation: upstream reads THREE arguments (count, sub-descriptor, key
+// comment) and its own committed descriptors supply two — `C 7 item` in
+// test/fixtures/memory_map/player.txt:139-144 — so the third read dereferences
+// past the token list, which is undefined (pfile.cpp:471-474). The port accepts
+// both forms: with a comment the key nests under it, without one it nests under
+// the sub-descriptor's own name, the only key the line supplies.
 func (s diffState) detailComposite(prefix string, tokens []string, reference, actual *compareInfo,
 	counters map[string]compareCounter,
 ) error {
-	args, err := readTokens(tokens, 3)
+	args, err := compositeArgs(tokens)
 	if err != nil {
 		return err
 	}
@@ -249,7 +281,7 @@ func (s diffState) detailComposite(prefix string, tokens []string, reference, ac
 		return err
 	}
 
-	subMap, comment := args[1], args[2]
+	subMap, comment := compositeKey(args)
 	subPrefix := prefix + "." + comment
 
 	for i := range count.max() {

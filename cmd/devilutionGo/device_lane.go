@@ -7,6 +7,8 @@ import (
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	gameitems "github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
@@ -48,10 +50,24 @@ type deviceLane struct {
 	game  *game.Game
 	state *world.State
 	// monsters is the lane's live monster registry: the placement verb fills it
-	// and later slices' attack/experience handlers resolve ids through it.
+	// and the attack/experience handlers resolve ids through it.
 	monsters *gamemonsters.Registry
-	input    *inputbridge.Session
-	clock    *frameClock
+	// content is the committed monster/item corpus the boot loaded: the types
+	// the placement verb serves and the loot session a kill drives.
+	content laneContent
+	// contentErr is the corpus read failure the boot tolerated: with it set the
+	// lane serves no monster type and rolls no drop (the recorded deviation).
+	contentErr error
+	// hero is the hero entity the attack formula reads, raised from the pack.
+	hero *entities.Player
+	// floor is the session's floor-item set: the death flow writes it (a kill's
+	// drop) and the export reads it.
+	floor *gameitems.Registry
+	// streams is the kernel's RNG bookkeeping, kept so a caller can re-anchor a
+	// stream (the loot stream is re-anchored by every kill).
+	streams *kernel.Streams
+	input   *inputbridge.Session
+	clock   *frameClock
 
 	// outcomes are the decision-outcome flows the screens arm: create
 	// (KindCreatePack -> KindCreatedPack), load (KindLoadSlot ->
@@ -96,23 +112,40 @@ type deviceLane struct {
 // content decision it used to make is now one call into the pack that owns it.
 func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	state := world.NewState()
-	state.CreateFromPack(world.StartingPack{Class: 0}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
+	state.CreateFromPack(world.StartingPack{Class: bootClass}, world.Tile{X: heroSpawnX, Y: heroSpawnY})
 
-	// The monster layer over the empty type table the boot has no asset source for
-	// yet (the dungeon's monster types load with the level-generation wiring). The
-	// registry stays the object the gate and the handlers resolve through, so the
-	// verb is live.
-	registry := bootMonsterRegistry(state)
+	// The kernel's streams exist before the monster layer because a kill's stream
+	// re-anchor (kernel.Streams.Reseed) and the drop's draws both come from them.
+	streams := kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
+		coreai.StreamName, gameitems.StreamLoot, gamemonsters.StreamCombat)
+
+	// The floor-item registry over the session grid: the death flow writes it and
+	// the exporter reads it (items.cpp's ActiveItems/dItem, saves' dropped-items
+	// block).
+	floor := gameitems.NewRegistry(state)
+
+	pack, _, _ := state.RaisedPack()
+	content, contentErr := bootLaneContent(floor, streams, pack, stateLevel(state))
+
+	// The monster layer over the committed monstdat types, with the kill path's
+	// content half wired: the stream re-anchor and the drop decision.
+	registry := bootMonsterRegistry(state, content)
 	state.SetMonsterView(registry)
 
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
 
-	k := kernel.New(gate, kernel.NewStreams(kernelSeed, movementStream, gamemonsters.StreamPlacement,
-		coreai.StreamName))
+	k := kernel.New(gate, streams)
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
 	monsters.RegisterPlacement(k, registry)
+	// The hero's attack: the mouse-attack command's kill path, whose content half
+	// is Diablo's damage formula over the hero entity the pack raised. Nothing
+	// produces the command yet (the destination-actions slice owns the click), so
+	// it is registered for the tick a producer exists.
+	gamemonsters.RegisterAttack(k, registry, content.hero, gamemonsters.AttackConfig{
+		Stream: gamemonsters.StreamCombat,
+	})
 	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The boot's
 	// type table is empty until the level-generation wiring lands, so no monster is
 	// placed yet and the step is a no-op on the trace; it is registered so a placed
@@ -122,7 +155,8 @@ func bootDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 
 	return &deviceLane{
 		game: g, state: state, monsters: registry,
-		input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
+		content: content, contentErr: contentErr, hero: content.hero, streams: streams,
+		floor: floor, input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
 	}
 }
 
@@ -191,16 +225,37 @@ func (l *deviceLane) framePaused(readInput func()) {
 }
 
 // bootMonsterRegistry builds the lane's registry over the session grid, with Diablo's
-// content pack: the 1/64 hit-point scale, InitMonster's hit-point rule, and the two AI
+// content pack: the 1/64 hit-point scale, InitMonster's hit-point rule, the two AI
 // hooks the pack cannot wire itself (it imports the mechanism's Type rows, not the
-// other way round).
-func bootMonsterRegistry(state *world.State) *gamemonsters.Registry {
+// other way round), and the kill path's content half — the loot stream's re-anchor
+// (monster.cpp:4013) plus the drop decision (SpawnLoot, :911-944).
+func bootMonsterRegistry(state *world.State, content laneContent) *gamemonsters.Registry {
 	aiWorld := coreai.StateWorld{State: state}
 
-	opts := monsters.Options(monsters.AttackConfig{
-		OnHit:       monsterai.HitHook(aiWorld),
-		OnDeathArea: monsterai.DeathHook(aiWorld),
-	})
+	cfg := monsters.AttackConfig{
+		BaseMeleeToHit: content.baseToHit,
+		OnHit:          monsterai.HitHook(aiWorld),
+		OnDeathArea:    monsterai.DeathHook(aiWorld),
+	}
 
-	return gamemonsters.NewRegistry(gamemonsters.NewTypeTable(nil), state, opts)
+	if content.loot != nil {
+		cfg.Reseed = content.loot.Reseed
+		cfg.Loot = content.loot.Loot
+	}
+
+	return gamemonsters.NewRegistry(content.types, state, monsters.Options(cfg))
+}
+
+// stateLevel is ItemsGetCurrlevel() for the live lane: the level the session is
+// on, and zero in town or before a descend (the drop's gold roll and staff walk
+// read it, items.cpp:2371-2387).
+func stateLevel(state *world.State) func() int {
+	return func() int {
+		level, _, ok := state.Level()
+		if !ok {
+			return 0
+		}
+
+		return level
+	}
 }

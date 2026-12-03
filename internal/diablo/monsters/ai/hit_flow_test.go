@@ -166,7 +166,7 @@ func newFlowSim(t *testing.T, rolls ...int) *flowSim {
 
 // placeFallen adds one Fallen (type index 0) on a tile and returns its id.
 func (s *flowSim) placeFallen(tile world.Tile) int {
-	id, ok := s.reg.Add(0, tile, 0, func(int) int { return 0 })
+	id, ok := s.reg.Add(0, tile, 0, func(int) int { return 0 }, nil)
 	if !ok {
 		panic("flowSim: the monster was not placed")
 	}

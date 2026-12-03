@@ -1,0 +1,111 @@
+# Reference item/quest inventory of the committed demo 0 reference save
+# (internal/persist/testdata/demo_0_reference_spawn_0.sv.hex, pin e1ad0c2b6).
+#
+# Produced ONCE offline through the project's own readers (LegacySVStore.ReadEntry,
+# DecodeHeroEntry with PASSWORD_SPAWN_SINGLE, DecodeGameHeader, DecodePlayerPack,
+# DecodeQuestSave, DecodeDroppedItems) by the throwaway slice-0 probe of the goal6 wave;
+# the probe is not committed, this file is the record.
+#
+# The game stream is 226570 bytes: 43-byte header, 17 (BE seed, BE type) pairs, SavePlayer's
+# own player block (21680 bytes, loadsave.cpp:1257-1504, NOT the 1266-byte hero PlayerPack),
+# the 16 quest records, the 4 portals, MonsterKillCounts padded to MaxMonsters 200, the
+# dungeon blocks, then the common grids, the premium tail and the automap flags
+# (loadsave.cpp:2763-2935). Header: currlevel 1 leveltype 1 view (49,63) monsters 88 items 17 missiles 0 objects 76.
+#
+# Rows, tab separated, by kind:
+#
+#   player   <block> <field> <value...>
+#     block=game  -> the compared game stream's SavePlayer image
+#     block=pack  -> the same hero's 1266-byte PlayerPack (the "hero" entry, pack.h:33-88)
+#     scalar fields carry one value; InvBody/InvList/SpdList rows carry
+#     <slot> <IDidx> <_iSeed> <_iCreateInfo> <_itype> <_iMagical> <_iDurability> <_iMaxDur>
+#     for block=game and <slot> <idx> <iSeed> <iCreateInfo> <bId> for block=pack.
+#   quest    <i> <_qlevel> <_qactive> <_qlvltype> <_qslvl> <_qvar1> <_qvar2> <_qlog> <_qmsg>
+#   item     <i> <IDidx> <_iSeed> <_iCreateInfo> <_itype> <_iMagical> <positionX> <positionY> <_iDurability> <_iMaxDur>
+#     one row per active dropped item (SaveDroppedItems order)
+#   counter  <key> <value>
+#     the header's ActiveItemCount, the premium counters, the unique-flag population
+#     and the header invflag byte
+#
+# Cross-check measured once with the same probe: the hero's "heroitems" entry
+# (1 + 55 x 368 = 20241 bytes, the census row) decodes to the SAME nine items as
+# the block=game rows above; the 1266-byte pack carries only five of them because
+# PackItem stores idx 0xFFFF for an item whose _itype is None (pack.cpp:118).
+player	game	_pGold	226
+player	game	Level	2
+player	game	_pExperience	2299
+player	game	_pNumInv	2
+player	game	_pIMinDam	2
+player	game	_pIMaxDam	6
+player	game	_pIAC	3
+player	game	_pIBonusDam	0
+player	game	_pIBonusToHit	0
+player	game	_pIBonusAC	0
+player	game	_pIBonusDamMod	0
+player	game	_pIGetHit	0
+player	game	_pIEnAc	0
+player	game	_pIFMinDam	0
+player	game	_pIFMaxDam	0
+player	game	_pIFlags	0
+player	game	_pISpells	0
+player	game	invflag	0
+player	game	InvGrid	254,254,0,0,0,0,0,0,0,0,254,254,0,0,0,0,0,0,0,0,2,254,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0
+player	game	InvBody	4	1	2010246970	0	1	0	23	24
+player	game	InvBody	5	2	431895297	0	5	0	15	16
+player	game	InvBody	6	55	66053666	258	-1	1	0	7
+player	game	InvList	0	0	3636341	0	11	0	0	0
+player	game	InvList	1	123	313768989	257	3	0	17	30
+player	game	InvList	2	123	313768989	257	-1	0	17	30
+player	game	SpdList	0	24	1693426627	0	-1	0	0	0
+player	game	SpdList	1	24	1058034014	0	0	0	0	0
+player	game	SpdList	2	80	1461120781	257	-1	0	0	0
+player	game	HoldItem	0	2	431895297	0	-1	0	15	16
+player	pack	_pGold	226
+player	pack	Level	2
+player	pack	_pExperience	2299
+player	pack	_pNumInv	2
+player	pack	InvGrid	-2,-2,0,0,0,0,0,0,0,0,-2,-2,0,0,0,0,0,0,0,0,2,-2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0
+player	pack	InvBody	4	1	2010246970	0	0
+player	pack	InvBody	5	2	431895297	0	0
+player	pack	InvList	0	0	3636341	0	0
+player	pack	InvList	1	123	313768989	257	0
+player	pack	SpdList	1	24	1058034014	0	0
+quest	0	5	0	255	0	0	2	0	115
+quest	1	9	0	255	0	0	0	0	128
+quest	2	4	0	255	0	0	0	0	144
+quest	3	8	0	255	0	0	0	0	148
+quest	4	14	0	255	0	0	0	0	81
+quest	5	15	0	255	0	0	0	0	25
+quest	6	2	0	255	0	0	0	0	63
+quest	7	4	0	255	0	1	0	0	12
+quest	8	7	0	255	0	0	0	0	237
+quest	9	5	0	255	0	0	0	0	236
+quest	10	10	0	255	0	0	0	0	88
+quest	11	13	0	255	0	0	0	0	238
+quest	12	3	0	1	1	0	2	0	1
+quest	13	2	0	3	4	0	0	0	39
+quest	14	6	0	2	2	0	0	0	235
+quest	15	15	0	1	5	0	0	0	23
+item	0	24	866047599	32769	0	0	64	47	0	0
+item	1	24	1196570164	32769	0	0	44	68	0	0
+item	2	25	1934102187	32769	0	0	22	48	0	0
+item	3	25	2137949276	32769	0	0	58	77	0	0
+item	4	0	1173139885	33026	11	0	23	88	0	0
+item	5	0	1886283603	33026	11	0	25	88	0	0
+item	6	123	894462967	33026	3	0	24	87	21	30
+item	7	0	396464049	33026	11	0	22	87	0	0
+item	8	0	114690532	33026	11	0	23	87	0	0
+item	9	0	27898708	33026	11	0	24	89	0	0
+item	10	0	1982657539	33026	11	0	24	88	0	0
+item	11	3	927259956	0	4	0	92	61	20	20
+item	12	123	267118136	257	3	0	57	45	19	30
+item	13	0	111499522	258	11	0	47	75	0	0
+item	14	0	2057067415	258	11	0	43	71	0	0
+item	15	54	259412924	257	6	0	66	77	7	12
+item	16	0	584594107	258	11	0	65	77	0	0
+counter	dropped_items	17
+counter	premium_count	6
+counter	premium_level	1
+counter	unique_flags_nonzero	0
+counter	invflag	0
+counter	active_monsters	88

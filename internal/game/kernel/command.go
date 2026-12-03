@@ -108,6 +108,19 @@ const (
 	// KindLoot takes the item lying on the player's tile (PickItem,
 	// inv.cpp:1694-1702); no payload — the tile is the player's own.
 	KindLoot Kind = "Loot"
+	// KindItemDropped announces one floor item the kill path placed
+	// (SpawnItem -> GetSuperItemSpace, items.cpp:3422-3481). A is the Items
+	// index, B and C the tile it landed on packed as Y*SizeX+X, and Roll the
+	// seed the loot stream was re-anchored to — the dying monster's
+	// rndItemSeed (monster.cpp:4013-4015), which is what makes the drop's own
+	// rolls reproducible.
+	KindItemDropped Kind = "ItemDropped"
+	// KindItemPickedUp announces one floor item a pickup took (CleanupItems,
+	// inv.cpp:1053-1057). A is the Items index. The HANDLER is owed to the
+	// hero destination-actions slice (ACTION_PICKUP at the action frame); the
+	// kind lands here now so the trace vocabulary is complete before the first
+	// pickup can happen (ADR-018 law 5).
+	KindItemPickedUp Kind = "ItemPickedUp"
 	// KindDescended announces the level load: A the level number, B the
 	// dungeon_type that landed, C the tile the player arrived on, packed as
 	// Y*SizeX+X (the packing the MonsterDied payload already uses).

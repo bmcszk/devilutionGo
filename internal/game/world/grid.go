@@ -72,6 +72,13 @@ type WorldObject struct {
 	// Shrine ports IsShrine() — ProcessNovaBall keeps the nova alive on a
 	// shrine tile (missiles.cpp:3035-3038).
 	Shrine bool
+	// Interactive ports canInteractWith() (objects.h:173-176): selectionRegion
+	// is not None, i.e. an unopened container or a breakable object. ItemSpaceOk
+	// refuses a drop that such an object could overlap (objects.cpp:3684-3696).
+	// Recorded deviation: no producer sets it yet — the object registry is not
+	// wired (home: the object/level-init wave), so the rule is inert and the
+	// tile scan sees only solid objects.
+	Interactive bool
 }
 
 // Grid holds the world arrays the tile-property predicates read. Upstream
