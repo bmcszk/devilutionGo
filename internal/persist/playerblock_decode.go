@@ -47,6 +47,13 @@ type PlayerBlockWords struct {
 	// (loadsave.cpp:1501). It is an environment value, not hero state, so it
 	// lives here rather than on the entity.
 	Difficulty uint32
+	// PlrLevel is plrlevel, the DUNGEON level the hero stands on
+	// (loadsave.cpp:1268). It is NOT the character level: upstream writes
+	// _pLevel, getCharacterLevel(), into a different word (:1377), and the
+	// reference save carries 1 here against 2 there. Writing one word into both
+	// slots compares unequal on exactly the other slot, so this one is kept
+	// apart from entities.Player.Level.
+	PlrLevel uint32
 }
 
 // DecodePlayerBlock is the exact inverse of ComposePlayerBlock: it reads
@@ -72,7 +79,7 @@ func DecodePlayerBlock(buf []byte, mode GameMode) (entities.Player, PlayerBlockW
 
 	var words PlayerBlockWords
 
-	decodePlayerCore(&in, &player)
+	decodePlayerCore(&in, &player, &words)
 	decodePlayerAnim(&in, &player, &words)
 	decodePlayerSpells(&in, &player)
 	decodePlayerFlags(&in, &player)
@@ -136,7 +143,7 @@ func readFlag(in *recordReader) bool { return in.u8() != 0 }
 
 // decodePlayerCore reads the mode, walk path, destination and position block
 // (loadsave.cpp:1259-1296).
-func decodePlayerCore(in *recordReader, player *entities.Player) {
+func decodePlayerCore(in *recordReader, player *entities.Player, words *PlayerBlockWords) {
 	player.Mode = entities.Mode(readI32(in))
 
 	for i := range savePlayerWalkPath {
@@ -151,7 +158,7 @@ func decodePlayerCore(in *recordReader, player *entities.Player) {
 	player.DestParam2 = int(readI32(in))
 	player.DestParam3 = int(readI32(in))
 	player.DestParam4 = int(readI32(in))
-	player.Level = uint8(in.le32())
+	words.PlrLevel = in.le32()
 	player.Position.Tile.X = int(readI32(in))
 	player.Position.Tile.Y = int(readI32(in))
 	player.Position.Future.X = int(readI32(in))

@@ -138,6 +138,11 @@ func TestDecodeReferencePlayerBlockCarriesTheCensusValues(t *testing.T) {
 	assertCensusScalars(t, blocked.player, rows)
 	assertCensusGrid(t, blocked.player, rows)
 	assertCensusItems(t, blocked.player, block, rows)
+
+	// and the block's dungeon level is the save's own currlevel — the hero
+	// stands where the header says it is — while the character level is the
+	// other word family (loadsave.cpp:1268 plrlevel, :1377 _pLevel)
+	assertPlrLevelIsTheSaveLevel(t, entry, blocked)
 }
 
 // TestDecodeReferenceMonsterBlockCarriesTheCensusMonsters is the monster half's
@@ -227,6 +232,24 @@ func TestDecodeMonsterSaveRejectsShortRecords(t *testing.T) {
 	// then the short record is reported
 	if err == nil {
 		t.Fatal("a three-bytes-short monster record decoded without an error")
+	}
+}
+
+// assertPlrLevelIsTheSaveLevel pins the two level words apart: plrlevel is the
+// save header's currlevel (loadsave.cpp:1268, :2783-2787), and a decoder that
+// reads either word into both slots fails here or on the character-level census
+// row, never silently.
+func assertPlrLevelIsTheSaveLevel(t *testing.T, entry []byte, blocked decodedBlock) {
+	t.Helper()
+
+	header, _, err := persist.DecodeGameHeader(entry)
+	if err != nil {
+		t.Fatalf("DecodeGameHeader: %v", err)
+	}
+
+	if blocked.words.PlrLevel != header.CurrLevel {
+		t.Fatalf("plrlevel = %d, want the header's currlevel %d",
+			blocked.words.PlrLevel, header.CurrLevel)
 	}
 }
 
@@ -700,12 +723,15 @@ func scriptedInventory(player *entities.Player) {
 	player.HoldItem = entities.Item{Seed: 431895297, IDidx: 2, Itype: 5, Durability: 15, MaxDur: 16}
 }
 
-// scriptedBlockWords is a loaded block's derived words.
+// scriptedBlockWords is a loaded block's derived words. PlrLevel is the
+// DUNGEON level (loadsave.cpp:1268) and deliberately differs from the scripted
+// hero's character level (scriptedIdentity's 2), so the two slots cannot be
+// written from one another without the round trip showing it.
 func scriptedBlockWords() persist.PlayerBlockWords {
 	return persist.PlayerBlockWords{
 		AFNum: 9, SFNum: 12, AnimWidth: 128, AnimWidth2: 32,
 		NWidth: 96, WWidth: 96, AWidth: 96, SWidth: 96, HWidth: 96, DWidth: 96, BWidth: 96,
-		BaseToBlock: 5, NextExperience: 2000, Difficulty: 1,
+		BaseToBlock: 5, NextExperience: 2000, Difficulty: 1, PlrLevel: 1,
 	}
 }
 

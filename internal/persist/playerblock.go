@@ -78,7 +78,7 @@ func ComposePlayerBlock(player entities.Player, env PlayerBlockEnv) []byte {
 func ComposePlayerBlockWithWords(player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) []byte {
 	var out recordWriter
 
-	writePlayerCore(&out, player)
+	writePlayerCore(&out, player, words)
 	writePlayerAnim(&out, player, env, words)
 	writePlayerSpells(&out, player)
 	writePlayerFlags(&out, player)
@@ -108,8 +108,10 @@ func ComposePlayerBlockFrom(player entities.Player, ladder func(level int) uint3
 }
 
 // writePlayerCore is the head block (loadsave.cpp:1259-1296): the mode, the walk
-// path, the destination words and the five position pairs.
-func writePlayerCore(out *recordWriter, player entities.Player) {
+// path, the destination words and the five position pairs. The `level` word is
+// plrlevel (:1268), the dungeon level — words.PlrLevel, not the character level
+// (:1377 writes that one into its own slot).
+func writePlayerCore(out *recordWriter, player entities.Player, words PlayerBlockWords) {
 	out.i32(int32(player.Mode))
 	for i := range savePlayerWalkPath {
 		out.u8(uint8(player.Walkpath[i]))
@@ -127,7 +129,7 @@ func writePlayerCore(out *recordWriter, player entities.Player) {
 	out.i32(int32(player.DestParam2))
 	out.i32(int32(player.DestParam3))
 	out.i32(int32(player.DestParam4))
-	out.u32(uint32(player.Level))
+	out.u32(words.PlrLevel)
 	out.i32(int32(player.Position.Tile.X))
 	out.i32(int32(player.Position.Tile.Y))
 	out.i32(int32(player.Position.Future.X))

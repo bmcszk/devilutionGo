@@ -16,8 +16,10 @@
 # What this list no longer contains, by name: every game.player.* load-state row
 # (gold, level, experience, the nine items, InvGrid, the HP/mana words, the base
 # stats, _pLvlVisited, pDungMsgs, pOriginalCathedral, _pName, _pInvincible, the
-# spell and hotkey words) and every game.PremiumItems.*, game.AvailableItems,
-# game.ItemCount, game.UniqueItemFlags row — wave 1's own closures.
+# spell and hotkey words), the plrlevel word (its own slot — loadsave.cpp:1268 —
+# not the character level the same block writes at :1377) and every
+# game.PremiumItems.*, game.AvailableItems, game.ItemCount, game.UniqueItemFlags
+# row — wave 1's own closures.
 #
 # What it still contains, by owner: every game.monsters.* row and
 # game.MonsterKillCounts (the RNG stream decision's residual: the reference's
@@ -102,5 +104,4 @@ game.monsters.toHit	84
 game.monsters.uniqueType	1
 game.monsters.var1	88
 game.monsters.var2	88
-game.player.level	1
 game.player.pfxnum	1

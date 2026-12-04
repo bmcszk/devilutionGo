@@ -50,6 +50,9 @@ var loadedPrefixes = []string{
 	"game.player.pDungMsgs", "game.player.pOriginalCathedral", "game.player._pName",
 	"game.player._pInvincible", "game.player._pAblSpells", "game.player._pRSpell",
 	"game.player._pSBkSpell", "game.player._pSpell", "game.player._pSplHotKey",
+	// plrlevel, the dungeon level: its own word, not the character level
+	// (loadsave.cpp:1268 against :1377).
+	"game.player.level",
 	"game.PremiumItems.", "game.AvailableItems", "game.ItemCount",
 	"game.UniqueItemFlags",
 }
