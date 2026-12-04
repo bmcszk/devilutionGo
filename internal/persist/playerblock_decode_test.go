@@ -74,6 +74,7 @@ func TestDecodePlayerBlockRoundTripsTheComposedBlock(t *testing.T) {
 		{"Mode", int(decoded.Mode), int(player.Mode)},
 		{"Gold", decoded.Gold, player.Gold},
 		{"Level", int(decoded.Level), int(player.Level)},
+		{"PlrLevel", int(decoded.PlrLevel), int(player.PlrLevel)},
 		{"Experience", int(decoded.Experience), int(player.Experience)},
 		{"NumInv", decoded.NumInv, player.NumInv},
 		{"Strength", decoded.Strength, player.Strength},
@@ -247,9 +248,9 @@ func assertPlrLevelIsTheSaveLevel(t *testing.T, entry []byte, blocked decodedBlo
 		t.Fatalf("DecodeGameHeader: %v", err)
 	}
 
-	if blocked.words.PlrLevel != header.CurrLevel {
+	if blocked.player.PlrLevel != uint8(header.CurrLevel) {
 		t.Fatalf("plrlevel = %d, want the header's currlevel %d",
-			blocked.words.PlrLevel, header.CurrLevel)
+			blocked.player.PlrLevel, header.CurrLevel)
 	}
 }
 
@@ -615,6 +616,10 @@ func scriptedIdentity(player *entities.Player) {
 	player.Name = [entities.PlayerNameLength]byte{'A', 'r', 'i', 'a', 'n'}
 	player.Class = 0
 	player.Level = 2
+	// The dungeon level is its own word (loadsave.cpp:1270): it differs from the
+	// character level here on purpose, so a writer that puts one into both slots
+	// cannot round-trip.
+	player.PlrLevel = 1
 	player.Experience = 2299
 	player.Gold = 226
 	player.NumInv = 1
@@ -723,15 +728,12 @@ func scriptedInventory(player *entities.Player) {
 	player.HoldItem = entities.Item{Seed: 431895297, IDidx: 2, Itype: 5, Durability: 15, MaxDur: 16}
 }
 
-// scriptedBlockWords is a loaded block's derived words. PlrLevel is the
-// DUNGEON level (loadsave.cpp:1268) and deliberately differs from the scripted
-// hero's character level (scriptedIdentity's 2), so the two slots cannot be
-// written from one another without the round trip showing it.
+// scriptedBlockWords is a loaded block's derived words.
 func scriptedBlockWords() persist.PlayerBlockWords {
 	return persist.PlayerBlockWords{
 		AFNum: 9, SFNum: 12, AnimWidth: 128, AnimWidth2: 32,
 		NWidth: 96, WWidth: 96, AWidth: 96, SWidth: 96, HWidth: 96, DWidth: 96, BWidth: 96,
-		BaseToBlock: 5, NextExperience: 2000, Difficulty: 1, PlrLevel: 1,
+		BaseToBlock: 5, NextExperience: 2000, Difficulty: 1,
 	}
 }
 

@@ -47,13 +47,6 @@ type PlayerBlockWords struct {
 	// (loadsave.cpp:1501). It is an environment value, not hero state, so it
 	// lives here rather than on the entity.
 	Difficulty uint32
-	// PlrLevel is plrlevel, the DUNGEON level the hero stands on
-	// (loadsave.cpp:1268). It is NOT the character level: upstream writes
-	// _pLevel, getCharacterLevel(), into a different word (:1377), and the
-	// reference save carries 1 here against 2 there. Writing one word into both
-	// slots compares unequal on exactly the other slot, so this one is kept
-	// apart from entities.Player.Level.
-	PlrLevel uint32
 }
 
 // DecodePlayerBlock is the exact inverse of ComposePlayerBlock: it reads
@@ -79,7 +72,7 @@ func DecodePlayerBlock(buf []byte, mode GameMode) (entities.Player, PlayerBlockW
 
 	var words PlayerBlockWords
 
-	decodePlayerCore(&in, &player, &words)
+	decodePlayerCore(&in, &player)
 	decodePlayerAnim(&in, &player, &words)
 	decodePlayerSpells(&in, &player)
 	decodePlayerFlags(&in, &player)
@@ -135,6 +128,30 @@ func DecodeItemSave(buf []byte, mode GameMode) (ItemSave, error) {
 	return save, nil
 }
 
+// ItemFromSave projects a SaveItem record onto the live entity — the inverse of
+// ItemSaveFromEntities for every field the entity holds. The narrowing widths are
+// the entity's own (int8/uint8/int16/int); a record whose value does not fit
+// truncates exactly as the struct does.
+//
+// It is the record→entity direction the FLOOR needs too: the dropped-items block
+// is live state carried verbatim (loadsave.cpp:1838-1852), so a caller that reads
+// it with a partial projection silently zeroes every word it forgets.
+func ItemFromSave(save ItemSave) entities.Item {
+	var item entities.Item
+
+	item.Seed = save.Seed
+	item.CreateInfo = uint16(save.CreateInfo)
+	item.Itype = int8(save.Type)
+	copy(item.Name[:], save.Name[:])
+	copy(item.IName[:], save.IName[:])
+
+	itemFromSaveHead(&item, save)
+	itemFromSaveStats(&item, save)
+	itemFromSaveTail(&item, save)
+
+	return item
+}
+
 // readI32 reads one little-endian int32 (WriteLE<int32_t>).
 func readI32(in *recordReader) int32 { return int32(in.le32()) }
 
@@ -143,7 +160,7 @@ func readFlag(in *recordReader) bool { return in.u8() != 0 }
 
 // decodePlayerCore reads the mode, walk path, destination and position block
 // (loadsave.cpp:1259-1296).
-func decodePlayerCore(in *recordReader, player *entities.Player, words *PlayerBlockWords) {
+func decodePlayerCore(in *recordReader, player *entities.Player) {
 	player.Mode = entities.Mode(readI32(in))
 
 	for i := range savePlayerWalkPath {
@@ -158,7 +175,7 @@ func decodePlayerCore(in *recordReader, player *entities.Player, words *PlayerBl
 	player.DestParam2 = int(readI32(in))
 	player.DestParam3 = int(readI32(in))
 	player.DestParam4 = int(readI32(in))
-	words.PlrLevel = in.le32()
+	player.PlrLevel = uint8(in.le32())
 	player.Position.Tile.X = int(readI32(in))
 	player.Position.Tile.Y = int(readI32(in))
 	player.Position.Future.X = int(readI32(in))
@@ -377,7 +394,7 @@ func decodePlayerItems(in *recordReader, player *entities.Player, mode GameMode)
 		return err
 	}
 
-	player.HoldItem = itemFromSave(item)
+	player.HoldItem = ItemFromSave(item)
 
 	return nil
 }
@@ -390,7 +407,7 @@ func decodeItemSlots(in *recordReader, slots []entities.Item, mode GameMode) err
 			return err
 		}
 
-		slots[i] = itemFromSave(item)
+		slots[i] = ItemFromSave(item)
 	}
 
 	return nil
@@ -533,26 +550,6 @@ func decodeItemTail(in *recordReader, save *ItemSave) {
 	save.MinDex = int8(in.u8())
 	in.skip(1) // Alignment
 	save.StatFlag = in.le32()
-}
-
-// itemFromSave projects a SaveItem record onto the live entity — the inverse of
-// ItemSaveFromEntities for every field the entity holds. The narrowing widths are
-// the entity's own (int8/uint8/int16/int); a record whose value does not fit
-// truncates exactly as the struct does.
-func itemFromSave(save ItemSave) entities.Item {
-	var item entities.Item
-
-	item.Seed = save.Seed
-	item.CreateInfo = uint16(save.CreateInfo)
-	item.Itype = int8(save.Type)
-	copy(item.Name[:], save.Name[:])
-	copy(item.IName[:], save.IName[:])
-
-	itemFromSaveHead(&item, save)
-	itemFromSaveStats(&item, save)
-	itemFromSaveTail(&item, save)
-
-	return item
 }
 
 // itemFromSaveHead writes the identity and placement half of the entity, the
