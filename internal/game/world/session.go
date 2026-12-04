@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"hash/fnv"
+	"slices"
 
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
@@ -58,6 +59,46 @@ type PackSource interface {
 	// StartingPack returns the pack for a class ordinal; ok=false when the
 	// class has no pack to raise.
 	StartingPack(class int) (StartingPack, bool)
+}
+
+// LoadedState is one decoded save's session state: the world image the hydrate
+// verb writes into a live State — the grids, the hero and the level identity.
+// It is a plain value, so the decoder that produces it (persist) owns no world
+// type and world owns no save format (ADR-008, ADR-022).
+//
+// A nil grid image reports false from RestoreLoaded: a load with no level is
+// not a session.
+type LoadedState struct {
+	// Level and LevelType are the save header's currlevel and dungeon_type
+	// (loadsave.cpp:2783-2787).
+	Level, LevelType int
+	// LevelSeed is DungeonSeeds[currlevel]: the seed the level was generated
+	// from (loadsave.cpp:2824-2826).
+	LevelSeed uint32
+	// HeroTile is the tile the hero stands on — the save's view position at the
+	// pin (the census's (49,63)), which is what a loaded hero occupies.
+	HeroTile Tile
+	// Lay is the level image the grid maps onto: the pieces, the SOL
+	// classification and the transparency regions.
+	Lay *LevelLayout
+	// Flags is dFlags per cell, in the save's row-outer order
+	// (loadsave.cpp:2874-2878), indexed [y*SizeX+x].
+	Flags []uint8
+	// Monsters is the decoded dMonster grid, indexed [y*SizeX+x]
+	// (dun_tile_data.hpp:118).
+	Monsters []int32
+	// Items is the decoded dItem grid, indexed [y*SizeX+x] (the value is the
+	// item index + 1, items.cpp:100).
+	Items []uint8
+	// Objects is the decoded dObject grid, indexed [y*SizeX+x] (the value is
+	// the Objects index + 1).
+	Objects []int8
+	// CorseGrid is the decoded dCorpse grid, indexed [y*SizeX+x]; the world
+	// grid carries no corpse array yet, so it rides here for the consumers that
+	// need it later (recorded deviation, home: the corpse slice).
+	CorpseGrid []int8
+	// KillCounts is MonsterKillCounts as the save carries it (loadsave.cpp:2811-2816).
+	KillCounts []int32
 }
 
 // SessionRecord is one save slot's session: where the hero stood, the level the
@@ -351,5 +392,109 @@ func lootHandler(s *State) kernel.Handler {
 		}
 
 		return []kernel.Event{{Kind: kernel.KindLooted, A: int32(index), B: int32(tile.X), C: int32(tile.Y)}}
+	}
+}
+
+// RestoreHero puts the hero on tile and marks the session as hero-bearing: the
+// loaded sibling of CreateFromPack. It is the tile half only — the hero's stats
+// live in the diablo layer's entity, which the caller owns — so nothing here
+// derives a pack.
+//
+// The tile rules a create enforces are NOT applied: a loaded hero stands where
+// the save says it stands (LoadPlayer copies the position verbatim,
+// loadsave.cpp:1380-1400), and a save whose tile the grid now refuses is a save
+// the level generator disagrees with, not a spawn to relocate.
+func (s *State) RestoreHero(tile Tile) {
+	s.setHero(tile)
+	s.packRaised = true
+}
+
+// RestoreLoadedState writes the decoded save's world image: the level layout onto
+// the grid, dFlags/occupancy cell for cell, the hero and the level identity. It
+// is the world half of WM_DIABLOADGAME (diablo.cpp:2712-2715) and it is the
+// second boot path — a session that already raised a hero or hydrated refuses it
+// (ok=false, nothing written) so the two boots stay exclusive.
+//
+// The monster registry and the item registry are the caller's half: they are
+// wired through their own restore verbs, because their slot arrays live in the
+// diablo layer (ADR-008).
+func (s *State) RestoreLoadedState(loaded LoadedState) bool {
+	if loaded.Lay == nil || s.hydrated || s.packRaised {
+		return false
+	}
+
+	if !s.grid.loadImage(loaded.Lay) {
+		return false
+	}
+
+	s.writeLoadedFlags(loaded.Flags)
+	s.writeLoadedOccupancy(loaded)
+
+	s.setHero(loaded.HeroTile)
+	s.level = loaded.Level
+	s.levelKind = LevelKind(loaded.LevelType)
+	s.loaded = true
+	s.levelSeed = loaded.LevelSeed
+	s.killCounts = slices.Clone(loaded.KillCounts)
+	s.hydrated = true
+
+	return true
+}
+
+// Hydrated reports whether the session was hydrated from a save: the state the
+// gate's second-hydrate rule and the demo boot both read.
+func (s *State) Hydrated() bool { return s.hydrated }
+
+// LoadedLevelSeed is LevelSeeds[currlevel] as the hydrate wrote it.
+func (s *State) LoadedLevelSeed() uint32 { return s.levelSeed }
+
+// KillCounts returns MonsterKillCounts as the hydrate wrote it.
+func (s *State) KillCounts() []int32 { return slices.Clone(s.killCounts) }
+
+// writeLoadedFlags copies the save's dFlags cells onto the grid, in the save's
+// row-outer order (loadsave.cpp:2874-2878).
+func (s *State) writeLoadedFlags(flags []uint8) {
+	for y := range SizeY {
+		for x := range SizeX {
+			index := y*SizeX + x
+			if index >= len(flags) {
+				return
+			}
+
+			s.grid.Flags[y][x] = DungeonFlag(flags[index])
+		}
+	}
+}
+
+// writeLoadedOccupancy copies the save's three occupant grids onto the grid. The
+// dMonster cell keeps its sign (a negative cell is a monster in flight,
+// monster.cpp:5045-5050); dItem and dObject keep their index+1 encoding.
+func (s *State) writeLoadedOccupancy(loaded LoadedState) {
+	writeLoadedMonsters(&s.grid.Occupancy, loaded.Monsters)
+	writeLoadedIndexes(loaded.Items, func(y, x, value int) { s.grid.Occupancy.Item[y][x] = value })
+	writeLoadedIndexes(loaded.Objects, func(y, x, value int) { s.grid.Occupancy.Object[y][x] = value })
+}
+
+// writeLoadedMonsters writes the dMonster grid.
+func writeLoadedMonsters(occupancy *Occupancy, cells []int32) {
+	for y := range SizeY {
+		for x := range SizeX {
+			if index := y*SizeX + x; index < len(cells) {
+				occupancy.Monster[y][x] = cells[index]
+			}
+		}
+	}
+}
+
+// writeLoadedIndexes writes one byte- or int8-valued occupant grid through set,
+// which receives the cell's [y][x] coordinates and the decoded value. A grid the
+// caller left empty writes nothing.
+func writeLoadedIndexes[T uint8 | int8](cells []T, set func(int, int, int)) {
+	for y := range SizeY {
+		for x := range SizeX {
+			if index := y*SizeX + x; index < len(cells) {
+				set(y, x, int(cells[index]))
+			}
+		}
 	}
 }

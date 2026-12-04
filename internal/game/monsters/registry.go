@@ -35,6 +35,13 @@ type TileOccupancySetter interface {
 	OccupyMonsterCellMoving(id int, tile world.Tile)
 }
 
+// LoadedMonsters is one save's monster half: the live monsters in id order and
+// MonsterKillCounts as the save carries it (loadsave.cpp:2811-2816).
+type LoadedMonsters struct {
+	Monsters   []entities.Monster
+	KillCounts []int32
+}
+
 // Registry is the live monster set: the game's monster array plus its active
 // count. Slots are assigned in placement order, so an id is stable for the life
 // of the session and a trace hash over placed ids is reproducible.
@@ -231,6 +238,47 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 	}
 
 	return monster, spec, true
+}
+
+// Restore replaces the registry's live set with the monsters a decoded save
+// carries, in the save's own id order, and returns how many it wrote. It is the
+// loaded sibling of Add and it consumes NO RNG draw: the seeds, the hit points
+// and the animation frames are the save's words, not fresh rolls
+// (loadsave.cpp:1508-1620 restores every one of them).
+//
+// The occupancy is written as a STANDING monster (a positive dMonster cell,
+// monster.cpp:5045-5050): the saved monster block carries no in-flight marker,
+// so a loaded monster starts on its tile. An id the registry cannot address, and
+// a type index the corpus does not know, is skipped and counted out of ok.
+//
+// It is idempotent per call only in the sense that it REPLACES: a second call
+// re-writes the same slots. The exclusivity of the two boot paths is the gate's
+// rule (world.RuleAlreadyLoaded), not this method's.
+func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int {
+	r.active = r.active[:0]
+	r.died = nil
+
+	if len(r.slots) < len(monsters) {
+		r.slots = make([]entities.Monster, len(monsters))
+	}
+
+	for i := range monsters {
+		if i >= len(r.slots) {
+			break
+		}
+
+		r.slots[i] = monsters[i]
+		r.OccupyAt(i, world.Tile{X: monsters[i].Position.Tile.X, Y: monsters[i].Position.Tile.Y})
+		r.active = append(r.active, i)
+	}
+
+	for i, count := range killCounts {
+		if i < len(r.killCounts) {
+			r.killCounts[i] = count
+		}
+	}
+
+	return len(r.active)
 }
 
 // hasNoLife reports fewer than one whole hit point on the injected scale.

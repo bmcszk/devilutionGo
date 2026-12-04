@@ -33,14 +33,21 @@ type SessionState struct {
 	Mode GameMode
 	// Header is the game header the caller froze (level, level type, view).
 	Header GameHeader
-	// Hero is the encoded PlayerPack image (PlayerPackSize bytes): the HERO
-	// ENTRY's record, written to the archive's "hero" entry.
-	Hero []byte
+	// Hero is the hero the session froze, as the two records the archive carries:
+	// the entity plus the words and the environment the block writes but the
+	// entity cannot hold. Both images are composed from it here, so the hero
+	// entry and the game stream's player block cannot disagree about the same
+	// hero.
+	Hero PlayerRecord
 	// Player is SavePlayer's own image (SavePlayerSize bytes), which is what the
 	// game stream carries a hero as (loadsave.cpp:2816). It is the block with the
 	// item arrays in it, so an export that leaves it empty exports a hero pack
 	// where the game expects a player — the fallback exists only for the compose
 	// golden, and every session supplies it.
+	//
+	// A caller that supplies Hero leaves this empty and the builder composes it;
+	// the two are alternatives, never both (a caller-supplied image is the
+	// codec-level golden's, which builds around opaque bytes).
 	Player []byte
 	// LevelSeed is the seed the frozen level was generated from.
 	LevelSeed uint32
@@ -71,11 +78,40 @@ type SessionState struct {
 	// per slot (loadsave.cpp:2920-2924). nil writes the fixed blank slots the
 	// reference file carries; the stores feature owns generating a live stock.
 	PremiumItems [][]byte
+	// AutomapActive and AutoMapScaleX are the stream's last two words
+	// (loadsave.cpp:2925-2926): the automap toggle the session had, then the zoom
+	// word. They are LOADED state — a save carries them, so an import that drops
+	// them exports the zero pair and compares unequal on exactly those two keys.
+	AutomapActive bool
+	AutoMapScaleX int32
 	// Quests is the SaveQuest set the session holds, one per giNumberQuests
 	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
 	// blank records, which is wrong in every field a shareware session fixes
 	// (_qlevel, _qlvltype, _qslvl, _qmsg and the two var2 marks).
 	Quests []QuestSave
+}
+
+// PlayerRecord is one hero as a save freezes it: the entity, the words the
+// internals table does not carry, the mode the two records are encoded in and
+// the level ladder the block's _pNextExper fallback reads. It is a plain value,
+// so the builder stays pure and the caller owns the wiring.
+type PlayerRecord struct {
+	// Player is the hero entity the block's own fields come from.
+	Player entities.Player
+	// Words carries the words the block writes that the entity does not hold
+	// (_pAFNum, the animation widths, _pBaseToBlk and the two environment words).
+	Words PlayerBlockWords
+	// Mode is the game mode the two records are encoded in (the item records'
+	// index remap and the hero pack's widths are the mode's).
+	Mode GameMode
+	// Ladder is the level ladder's next-experience-threshold, used only when
+	// Words carries no _pNextExper of its own (a freshly raised hero has none).
+	// nil writes the level's own zero.
+	Ladder func(level int) uint32
+	// Pack is a pre-encoded 1266-byte hero entry image. It is the codec-level
+	// golden's shape and it is set ONLY together with SessionState.Player: a
+	// caller that supplies both is comparing opaque bytes on both sides.
+	Pack []byte
 }
 
 // SaveRequestFromSession builds the composer's input from a live session — the
@@ -95,9 +131,9 @@ type SessionState struct {
 //     and hit points are the live ones.
 //   - Object and light blocks are empty: no object or light registry is wired yet.
 func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
-	if len(session.Hero) != PlayerPackSize {
-		return SaveGameDataRequest{}, fmt.Errorf("persist: session hero is %d bytes, want %d: %w",
-			len(session.Hero), PlayerPackSize, ErrShortRecord)
+	hero, player, err := session.heroImages()
+	if err != nil {
+		return SaveGameDataRequest{}, err
 	}
 
 	if len(session.Player) != 0 && len(session.Player) != SavePlayerSize {
@@ -129,8 +165,8 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 	request := SaveGameDataRequest{
 		Mode:           session.Mode,
 		Header:         session.Header,
-		Hero:           session.Hero,
-		Player:         session.Player,
+		Hero:           hero,
+		Player:         player,
 		LevelSeeds:     levelSeeds(counts.Levels, session.LevelSeed),
 		LevelTypes:     levelTypes(counts.Levels, session.LevelType),
 		Quests:         session.Quests,
@@ -141,6 +177,8 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 		PremiumCount:   session.PremiumCount,
 		PremiumLevel:   session.PremiumLevel,
 		PremiumItems:   premium,
+		AutomapActive:  session.AutomapActive,
+		AutoMapScaleX:  session.AutoMapScaleX,
 	}
 
 	addMonsters(&request, session.Monsters)
@@ -153,6 +191,60 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 	request.Header.ActiveItems = int32(session.DroppedItems.ActiveCount)
 
 	return request, nil
+}
+
+// heroImages composes the two records the archive carries for this session's hero:
+// the 1266-byte PlayerPack (the HERO ENTRY's record) and SavePlayer's own
+// 21680-byte block (what the game stream carries, loadsave.cpp:2816). A session
+// that supplies Player directly keeps that image — the compose golden's fixture
+// builds around opaque bytes — and only the ones with a PlayerRecord are composed
+// here, which is why the two can never disagree when both are available.
+func (s SessionState) heroImages() (hero, player []byte, err error) {
+	if s.Player != nil {
+		if len(s.Player) != SavePlayerSize {
+			return nil, nil, fmt.Errorf("persist: session player block is %d bytes, want %d: %w",
+				len(s.Player), SavePlayerSize, ErrShortRecord)
+		}
+
+		if len(s.Hero.Pack) != PlayerPackSize {
+			return nil, nil, fmt.Errorf("persist: session hero is %d bytes, want %d: %w",
+				len(s.Hero.Pack), PlayerPackSize, ErrShortRecord)
+		}
+
+		return s.Hero.Pack, s.Player, nil
+	}
+
+	pack, block, err := s.Hero.compose()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return pack, block, nil
+}
+
+// compose builds the hero's two record images from the entity and the words.
+func (r PlayerRecord) compose() (hero, player []byte, err error) {
+	pack := PackPlayer(r.Player, r.Player.Level, packEnvFor(r.Mode))
+	hero = pack.Encode()
+
+	if len(hero) != PlayerPackSize {
+		return nil, nil, fmt.Errorf("persist: composed hero pack is %d bytes, want %d: %w",
+			len(hero), PlayerPackSize, ErrShortRecord)
+	}
+
+	env := PlayerBlockEnv{
+		AnimWidth:      int(r.Words.AnimWidth),
+		BaseToBlock:    int(r.Words.BaseToBlock),
+		NextExperience: r.Words.NextExperience,
+		Difficulty:     r.Words.Difficulty,
+		Mode:           r.Mode,
+	}
+
+	if env.NextExperience == 0 && r.Ladder != nil {
+		env.NextExperience = r.Ladder(int(r.Player.Level))
+	}
+
+	return hero, ComposePlayerBlockWithWords(r.Player, env, r.Words), nil
 }
 
 // MonsterRecordFromEntities projects a live monster onto its SaveMonster record
@@ -355,4 +447,10 @@ func demoHeroRecord(mode GameMode, pack []byte) (HeroRecord, error) {
 		Hellfire:    mode.Hellfire,
 		Multiplayer: mode.Multiplayer,
 	}, nil
+}
+
+// packEnvFor is the hero pack's environment for a mode: the widths and the item
+// index remaps are the mode's (pack.cpp:33-88, loadsave.cpp:2204-2302).
+func packEnvFor(mode GameMode) PackEnv {
+	return PackEnv{Hellfire: mode.Hellfire, Spawn: mode.Spawn}
 }

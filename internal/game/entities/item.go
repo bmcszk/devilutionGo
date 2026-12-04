@@ -1,6 +1,9 @@
 package entities
 
-import "github.com/bmcszk/devilutionGo/internal/engine"
+import (
+	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
+)
 
 // Item ports struct Item (items.h:189-279). Field order follows the
 // upstream declaration; upstream helper methods (isGold, isWeapon, …) are
@@ -13,6 +16,10 @@ type Item struct {
 	Itype    int8
 	AnimFlag bool
 	Position engine.Point
+	// AnimInfo (items.h:196-199): the item's own animation state, which
+	// SaveItem writes as numberOfFrames and currentFrame+1
+	// (loadsave.cpp:1184-1190).
+	AnimInfo animation.Info
 	DelFlag  bool
 	// SelectionRegion — rendering-side enum; kept as raw byte.
 	SelectionRegion uint8

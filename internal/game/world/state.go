@@ -21,6 +21,15 @@ type State struct {
 	// monsters is the liveness view the diablo layer injects: the grid stores
 	// monster ids, the registry knows which are alive (ADR-008).
 	monsters MonsterView
+	// hydrated records that a decoded save replaced the session: the state the
+	// hydrate verb sets and the gate's second-hydrate rule reads.
+	hydrated bool
+	// levelSeed is LevelSeeds[currlevel] as a hydrate wrote it
+	// (loadsave.cpp:2824-2826); zero for a generated session.
+	levelSeed uint32
+	// killCounts is MonsterKillCounts as a hydrate wrote it
+	// (loadsave.cpp:2811-2816).
+	killCounts []int32
 }
 
 // NewState builds the slice on a fresh grid with the player at origin.

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	gameitems "github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
@@ -55,8 +56,7 @@ func (l *deviceLane) exportRequest() (persist.SaveGameDataRequest, error) {
 			CurrLevel: uint32(level), LevelType: uint32(levelType),
 			ViewX: int32(heroTile.X), ViewY: int32(heroTile.Y),
 		},
-		Hero:           persist.PackPlayer(*l.hero, l.hero.Level, persist.PackEnv{}).Encode(),
-		Player:         persist.ComposePlayerBlock(*l.hero, persist.PlayerBlockEnv{}),
+		Hero:           persist.PlayerRecord{Player: laneHero(*l.hero, level), Mode: mode},
 		LevelType:      int32(levelType),
 		HeroTile:       heroTile,
 		KillCounts:     l.killCounts(),
@@ -77,6 +77,19 @@ func (l *deviceLane) exportRequest() (persist.SaveGameDataRequest, error) {
 	}
 
 	return request, nil
+}
+
+// laneHero is the hero as the save freezes it: the live entity plus the dungeon
+// level the SESSION stands on, which is plrlevel's live source (loadsave.cpp:1270).
+// A session that has loaded no level stands in town, which is plrlevel 0.
+//
+// The hero entity's own PlrLevel is the loaded save's word, kept so a hydrate can
+// be exported back; on a live session the state is the authority, and the two
+// agree because a hydrate sets both from the same save.
+func laneHero(hero entities.Player, level int) entities.Player {
+	hero.PlrLevel = uint8(level)
+
+	return hero
 }
 
 // sessionMonsters freezes the live monster set in registry order, with the

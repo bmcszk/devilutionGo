@@ -404,14 +404,20 @@ func (s *dropsParitySession) submit(command kernel.Command) {
 func (s *dropsParitySession) exportedGameEntry(t *testing.T) []byte {
 	t.Helper()
 
+	// The hero the save freezes stands on the session's own dungeon level, which
+	// is plrlevel's live source (loadsave.cpp:1270). It is NOT the character
+	// level: the scripted warrior's _pLevel is 1 forever, so writing one word into
+	// both slots would put the character level into the dungeon-level slot.
+	hero := *s.hero
+	hero.PlrLevel = uint8(dungeonLevel)
+
 	request, err := persist.SaveRequestFromSession(persist.SessionState{
 		Mode: persist.GameMode{Spawn: true},
 		Header: persist.GameHeader{
 			Spawn: true, CurrLevel: dungeonLevel, LevelType: dungeonLevelType,
 			ViewX: int32(s.state.Hero().X), ViewY: int32(s.state.Hero().Y),
 		},
-		Hero:           persist.PackPlayer(*s.hero, s.hero.Level, persist.PackEnv{Spawn: true}).Encode(),
-		Player:         persist.ComposePlayerBlock(*s.hero, persist.PlayerBlockEnv{}),
+		Hero:           persist.PlayerRecord{Player: hero, Mode: persist.GameMode{Spawn: true}},
 		LevelSeed:      scenarioSeed,
 		LevelType:      dungeonLevelType,
 		HeroTile:       s.state.Hero(),

@@ -32,6 +32,8 @@ func fillItemSaveHead(save *ItemSave, item entities.Item) {
 	save.PosX = int32(item.Position.X)
 	save.PosY = int32(item.Position.Y)
 	save.AnimFlag = boolWord(item.AnimFlag)
+	save.NumFrames = int32(item.AnimInfo.NumberOfFrames)
+	save.CurFrame = int32(item.AnimInfo.CurrentFrame)
 	save.Selection = item.SelectionRegion
 	save.PostDraw = boolWord(item.PostDraw)
 	save.Identified = boolWord(item.Identified)

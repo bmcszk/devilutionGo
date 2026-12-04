@@ -26,6 +26,7 @@ const (
 type runOptions struct {
 	headless      bool
 	ticks         int
+	tape          string
 	debug         bool
 	screenshotDir string
 }
@@ -46,7 +47,7 @@ func run(args []string, stderr io.Writer) int {
 	}
 
 	if opts.headless {
-		return runHeadless(opts.ticks)
+		return runHeadless(opts)
 	}
 
 	if err := runWindowed(args, opts.screenshotDir); err != nil {
@@ -64,6 +65,8 @@ func parseFlags(args []string, stderr io.Writer) (runOptions, error) {
 
 	flags.BoolVar(&opts.headless, "headless", false, "run without a window, then exit")
 	flags.IntVar(&opts.ticks, "ticks", 0, "with -headless, run this many 50ms game ticks, then exit 0")
+	flags.StringVar(&opts.tape, "tape", "",
+		"with -headless, replay this committed .dmo tape from the reference save (gbLoadGame path)")
 	flags.BoolVar(&opts.debug, "debug", false, "enable debug surface (cheat commands)")
 	flags.StringVar(&opts.screenshotDir, "screenshot-dir", "",
 		"write periodic screenshots to this directory (requires -debug)")

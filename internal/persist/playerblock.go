@@ -47,6 +47,11 @@ type PlayerBlockEnv struct {
 	NextExperience uint32
 	// Difficulty is sgGameInitInfo.nDifficulty (:1501).
 	Difficulty uint32
+	// Mode is the game mode the block's item records are encoded in (gbIsSpawn /
+	// gbIsHellfire gate SaveItem's index remaps and its record width,
+	// loadsave.cpp:1165-1176, :2114-2115). The zero value is retail Diablo, which
+	// is what an unsaved hero writes.
+	Mode GameMode
 }
 
 // ComposePlayerBlock writes SavePlayer's own image: the block SaveGameData
@@ -62,18 +67,27 @@ type PlayerBlockEnv struct {
 // disagree by exactly those slots (the S0 census measures five items in the pack
 // against nine in the stream).
 func ComposePlayerBlock(player entities.Player, env PlayerBlockEnv) []byte {
+	return ComposePlayerBlockWithWords(player, env, PlayerBlockWords{})
+}
+
+// ComposePlayerBlockWithWords is ComposePlayerBlock over the words a loaded block
+// carries that the entity cannot: the two action-frame counts, the seven
+// per-animation widths and the block's sprite width pair (PlayerBlockWords). A
+// session that never loaded a block passes the zero value and writes the
+// vanilla-compatible image ComposePlayerBlock always wrote.
+func ComposePlayerBlockWithWords(player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) []byte {
 	var out recordWriter
 
 	writePlayerCore(&out, player)
-	writePlayerAnim(&out, player, env)
+	writePlayerAnim(&out, player, env, words)
 	writePlayerSpells(&out, player)
 	writePlayerFlags(&out, player)
 	writePlayerStats(&out, player, env)
 	writePlayerProgress(&out, player, env)
 	writePlayerMisc(&out, player)
 	writePlayerVisited(&out, player)
-	writePlayerAnimationCounts(&out, player)
-	writePlayerItems(&out, player)
+	writePlayerAnimationCounts(&out, player, words)
+	writePlayerItems(&out, player, env.Mode)
 	writePlayerItemWords(&out, player)
 	writePlayerTail(&out, player, env)
 
@@ -94,7 +108,9 @@ func ComposePlayerBlockFrom(player entities.Player, ladder func(level int) uint3
 }
 
 // writePlayerCore is the head block (loadsave.cpp:1259-1296): the mode, the walk
-// path, the destination words and the five position pairs.
+// path, the destination words and the five position pairs. The `level` word is
+// plrlevel (:1270), the dungeon level — player.PlrLevel, not the character level
+// (:1375 writes that one into its own slot).
 func writePlayerCore(out *recordWriter, player entities.Player) {
 	out.i32(int32(player.Mode))
 	for i := range savePlayerWalkPath {
@@ -113,7 +129,7 @@ func writePlayerCore(out *recordWriter, player entities.Player) {
 	out.i32(int32(player.DestParam2))
 	out.i32(int32(player.DestParam3))
 	out.i32(int32(player.DestParam4))
-	out.u32(uint32(player.Level))
+	out.u32(uint32(player.PlrLevel))
 	out.i32(int32(player.Position.Tile.X))
 	out.i32(int32(player.Position.Tile.Y))
 	out.i32(int32(player.Position.Future.X))
@@ -135,7 +151,7 @@ func writePlayerCore(out *recordWriter, player entities.Player) {
 
 // writePlayerAnim is the animation half (loadsave.cpp:1297-1330): the direction,
 // the graphic, the four animation words and the two derived widths.
-func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockEnv) {
+func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) {
 	out.i32(int32(player.Direction))
 	out.zeroes(4) // Unused
 	out.u32(uint32(player.AnimationFrameCounts[0]))
@@ -147,11 +163,21 @@ func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockE
 
 	width := env.AnimWidth
 	if width == 0 {
+		width = int(words.AnimWidth)
+	}
+
+	if width == 0 {
 		width = savePlayerAnimWidth
 	}
 
 	out.i32(int32(width))
-	out.i32(int32((width - 64) / 2))
+
+	width2 := int(words.AnimWidth2)
+	if width2 == 0 {
+		width2 = (width - 64) / 2
+	}
+
+	out.i32(int32(width2))
 	out.zeroes(4) // Skip _peflag
 	out.i32(int32(player.LightID))
 	out.i32(savePlayerVid)
@@ -272,45 +298,45 @@ func writePlayerVisited(out *recordWriter, player entities.Player) {
 // writePlayerAnimationCounts is the per-animation frame table
 // (loadsave.cpp:1430-1466): each animation writes its frame count and skips the
 // width word and the pointer block.
-func writePlayerAnimationCounts(out *recordWriter, player entities.Player) {
+func writePlayerAnimationCounts(out *recordWriter, player entities.Player, words PlayerBlockWords) {
 	out.zeroes(4)                      // Skip _pGFXLoad
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pNAnim
 	out.i32(int32(player.AnimationFrameCounts[0]))
-	out.zeroes(4)                      // Skip _pNWidth
+	out.i32(words.NWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pWAnim
 	out.i32(int32(player.AnimationFrameCounts[1]))
-	out.zeroes(4)                      // Skip _pWWidth
+	out.i32(words.WWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pAAnim
 	out.i32(int32(player.AnimationFrameCounts[2]))
-	out.zeroes(4)                      // Skip _pAWidth
-	out.i32(0)                         // _pAFNum
+	out.i32(words.AWidth)
+	out.i32(words.AFNum)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pLAnim
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pFAnim
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pTAnim
 	out.i32(int32(player.AnimationFrameCounts[3]))
-	out.zeroes(4)                      // Skip _pSWidth
-	out.i32(0)                         // _pSFNum
+	out.i32(words.SWidth)
+	out.i32(words.SFNum)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pHAnim
 	out.i32(int32(player.AnimationFrameCounts[4]))
-	out.zeroes(4)                      // Skip _pHWidth
+	out.i32(words.HWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pDAnim
 	out.i32(int32(player.AnimationFrameCounts[5]))
-	out.zeroes(4)                      // Skip _pDWidth
+	out.i32(words.DWidth)
 	out.zeroes(savePlayerPointerArray) // Skip pointers _pBAnim
 	out.i32(int32(player.AnimationFrameCounts[6]))
-	out.zeroes(4) // Skip _pBWidth
+	out.i32(words.BWidth)
 }
 
 // writePlayerItems is the item block (loadsave.cpp:1468-1498): the seven body
 // slots, the forty inventory slots, the count, the grid, the eight belt slots
 // and the cursor item.
-func writePlayerItems(out *recordWriter, player entities.Player) {
+func writePlayerItems(out *recordWriter, player entities.Player, mode GameMode) {
 	for i := range player.InvBody {
-		out.bytes(ItemSaveFromEntities(player.InvBody[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.InvBody[i]).Encode(mode))
 	}
 
 	for i := range player.InvList {
-		out.bytes(ItemSaveFromEntities(player.InvList[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.InvList[i]).Encode(mode))
 	}
 
 	out.i32(int32(player.NumInv))
@@ -320,10 +346,10 @@ func writePlayerItems(out *recordWriter, player entities.Player) {
 	}
 
 	for i := range player.SpdList {
-		out.bytes(ItemSaveFromEntities(player.SpdList[i]).Encode(GameMode{}))
+		out.bytes(ItemSaveFromEntities(player.SpdList[i]).Encode(mode))
 	}
 
-	out.bytes(ItemSaveFromEntities(player.HoldItem).Encode(GameMode{}))
+	out.bytes(ItemSaveFromEntities(player.HoldItem).Encode(mode))
 }
 
 // writePlayerItemWords is the ten derived item words (loadsave.cpp:1499-1519).

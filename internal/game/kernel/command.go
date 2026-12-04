@@ -177,6 +177,22 @@ const (
 	// the session now holds, C the dungeon_type and the hero tile packed as
 	// levelType<<16 | Y*SizeX+X (the tile packing Descended already uses).
 	KindLoadedSlot Kind = "LoadedSlot"
+	// KindHydrateSession replaces the session with the state a decoded save
+	// carries — the `gbLoadGame = true` boot (timedemo_test.cpp:69-76 ->
+	// diablo.cpp:2712-2715, WM_DIABLOADGAME). It is a command with no payload
+	// because it acts on the whole session, not on one tile: the handler writes
+	// the loaded grids, the hero, the monster registry, the floor and the level
+	// identity from the source the caller registered.
+	//
+	// It is the SECOND boot path, exclusive with KindCreatePack: the gate refuses
+	// it in a session that already hydrated or that raised a hero from a pack
+	// (world.RuleAlreadyLoaded).
+	KindHydrateSession Kind = "HydrateSession"
+	// KindSessionHydrated announces the hydrated session: A is the level the save
+	// carries, B the hero tile packed as Y*SizeX+X (the packing Descended uses)
+	// and C the monster count the registry now holds — the loaded sibling of
+	// KindCreatedPack.
+	KindSessionHydrated Kind = "SessionHydrated"
 
 	// KindProcessMonsters runs the monster AI's one ordered per-tick pass
 	// (ProcessMonsters, monster.cpp:4266-4349). It is a command with no

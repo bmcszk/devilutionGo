@@ -90,7 +90,15 @@ type Player struct {
 	// InvGrid[InventoryGridCells] (player.h:298).
 	InvGrid [InventoryGridCells]int8
 
-	Level      uint8
+	// Level is _pLevel, the CHARACTER level (player.h:305,
+	// getCharacterLevel). It is not the dungeon level: plrlevel is
+	// (player.h:301).
+	Level uint8
+	// PlrLevel is plrlevel, the dungeon level the hero stands on
+	// (player.h:301), not the character level. SavePlayer writes it into its
+	// own slot (loadsave.cpp:1268/1270), so the two must never be confused.
+	// Zero is the town, which is where a fresh boot raises the hero.
+	PlrLevel   uint8
 	OnSetLevel bool
 	// Position (player.h:302, ActorPosition, engine/actor_position.hpp:11).
 	Position ActorPosition
