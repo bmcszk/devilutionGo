@@ -78,6 +78,12 @@ type SessionState struct {
 	// per slot (loadsave.cpp:2920-2924). nil writes the fixed blank slots the
 	// reference file carries; the stores feature owns generating a live stock.
 	PremiumItems [][]byte
+	// AutomapActive and AutoMapScaleX are the stream's last two words
+	// (loadsave.cpp:2925-2926): the automap toggle the session had, then the zoom
+	// word. They are LOADED state — a save carries them, so an import that drops
+	// them exports the zero pair and compares unequal on exactly those two keys.
+	AutomapActive bool
+	AutoMapScaleX int32
 	// Quests is the SaveQuest set the session holds, one per giNumberQuests
 	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
 	// blank records, which is wrong in every field a shareware session fixes
@@ -171,6 +177,8 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 		PremiumCount:   session.PremiumCount,
 		PremiumLevel:   session.PremiumLevel,
 		PremiumItems:   premium,
+		AutomapActive:  session.AutomapActive,
+		AutoMapScaleX:  session.AutoMapScaleX,
 	}
 
 	addMonsters(&request, session.Monsters)

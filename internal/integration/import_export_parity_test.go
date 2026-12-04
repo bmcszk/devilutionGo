@@ -8,10 +8,11 @@ package integration_test
 // the project's own detail diff (pfile.cpp:307-470). The differing-key set must be
 // exactly the committed list MINUS the keys this wave owns.
 //
-// The committed list (demo_0.parity_diff_keys.tsv) SHRINKS deliberately as waves
-// land, so the test reads it at runtime and fails on any row that vanished without
-// the list being updated — the same negative-space instrument slice D uses
-// (drops_parity_test.go:74-98).
+// The committed list (demo_0.import_export_diff_keys.tsv) SHRINKS deliberately as
+// waves land, so the test reads it at runtime and fails on any row that vanished
+// without the list being updated — the same negative-space instrument slice D uses
+// (drops_parity_test.go:74-98). Slice D's own list (demo_0.parity_diff_keys.tsv)
+// measures a FROM-SCRATCH session and is read by that test alone.
 
 import (
 	"os"
@@ -55,6 +56,9 @@ var loadedPrefixes = []string{
 	"game.player.level",
 	"game.PremiumItems.", "game.AvailableItems", "game.ItemCount",
 	"game.UniqueItemFlags",
+	// The stream's last two words (loadsave.cpp:2925-2926): the automap toggle and
+	// the zoom. A save carries them, so the import supplies them.
+	"game.AutoMapScale", "game.AutomapActive",
 }
 
 // pinSession is the live session the pin hydrates and exports.
@@ -74,6 +78,10 @@ type pinSession struct {
 	// words are the player block's derived words, kept so the export writes the
 	// block it was loaded from instead of re-deriving them.
 	words persist.PlayerBlockWords
+	// automapActive and autoMapScale are the stream's last two words, kept here
+	// for the same reason: the export states the save's values (loadsave.cpp:2925-2926).
+	automapActive bool
+	autoMapScale  int32
 }
 
 // fixedSpanSource is the LoadSource the pin hydrates from.
@@ -187,6 +195,7 @@ func hydrateFromSpan(t *testing.T, loaded session.Loaded, span referenceSpan) *p
 		state: state, registry: registry, floor: floor, kernel: kernel.New(nil, nil),
 		hero: loaded.Hero, words: span.Words,
 		premiumCount: span.PremiumCount, premiumLevel: span.PremiumLevel, premiumItems: span.PremiumItems,
+		automapActive: span.AutomapActive, autoMapScale: span.AutoMapScale,
 		view: &session.Session{State: state, Monsters: registry, Floor: floor, Hero: loaded.Hero},
 	}
 
@@ -227,6 +236,8 @@ func (p *pinSession) exportedGameEntry(t *testing.T) []byte {
 		PremiumCount:   p.premiumCount,
 		PremiumLevel:   p.premiumLevel,
 		PremiumItems:   p.premiumItems,
+		AutomapActive:  p.automapActive,
+		AutoMapScaleX:  p.autoMapScale,
 	})
 	if err != nil {
 		t.Fatalf("SaveRequestFromSession: %v", err)

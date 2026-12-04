@@ -17,7 +17,8 @@
 # (gold, level, experience, the nine items, InvGrid, the HP/mana words, the base
 # stats, _pLvlVisited, pDungMsgs, pOriginalCathedral, _pName, _pInvincible, the
 # spell and hotkey words), the plrlevel word (its own slot — loadsave.cpp:1268 —
-# not the character level the same block writes at :1377) and every
+# not the character level the same block writes at :1377), the stream's last two
+# words (AutomapActive, AutoMapScale — a save carries them, :2925-2926) and every
 # game.PremiumItems.*, game.AvailableItems, game.ItemCount, game.UniqueItemFlags
 # row — wave 1's own closures.
 #
@@ -36,8 +37,6 @@ game.ActiveLightCount	1
 game.ActiveLights	31
 game.ActiveMonsters	137
 game.ActiveObjects	75
-game.AutoMapScale	1
-game.AutomapActive	1
 game.AutomapView	530
 game.AvailableObjects	127
 game.MonsterKillCounts	10
