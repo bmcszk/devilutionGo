@@ -12,6 +12,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -63,6 +64,9 @@ type deviceLane struct {
 	contentErr error
 	// hero is the hero entity the attack formula reads, raised from the pack.
 	hero *entities.Player
+	// session is the hydrate verb's session: the world state, the two registries
+	// and the hero entity, as the save restore writes them.
+	session *session.Session
 	// floor is the session's floor-item set: the death flow writes it (a kill's
 	// drop) and the export reads it.
 	floor *gameitems.Registry
@@ -176,6 +180,7 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 		game: g, state: state, monsters: registry,
 		content: content, contentErr: contentErr, hero: content.hero, streams: streams,
 		floor: floor, input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
+		session: &session.Session{State: state, Monsters: registry, Floor: floor, Hero: content.hero},
 	}
 }
 
@@ -217,12 +222,13 @@ func (l *deviceLane) attachSaveLoad(archive world.SessionArchive, levels world.L
 
 // demoHydrate is the demo replay's hydrate source: the command that boots the
 // session from the save the tape starts from — upstream's gbLoadGame = true path
-// (timedemo_test.cpp:69-76). It exists so the headless lane can run a tape from
-// the committed reference instead of from a fresh warrior.
+// (timedemo_test.cpp:69-76).
 //
 // The from-scratch lane raises a hero from a pack, so the gate refuses this
 // hydrate there: a lane that means to replay from a save must be built WITHOUT
-// the pack raise (bootDeviceLaneFromSave).
+// the pack raise (bootDeviceLaneFromSave), and the save boot must ALSO register
+// the handler and the load source (registerHydrateFromReference) — a bare command
+// into an empty handler chain is an empty session with a plausible-looking log.
 func (*deviceLane) demoHydrate() game.HydrateSource {
 	return hydrateCommandSource{}
 }
@@ -231,6 +237,21 @@ func (*deviceLane) demoHydrate() game.HydrateSource {
 // the session's registered handler reads the save through its own source.
 func (hydrateCommandSource) HydrateCommand() (kernel.Command, bool) {
 	return kernel.Command{Kind: kernel.KindHydrateSession}, true
+}
+
+// registerHydrateFromReference wires the save boot the tape needs: the hydrate
+// verb over the lane's own session, with a LoadSource that decodes the committed
+// reference save. It returns the error the boot must fail on — a lane that cannot
+// load its save cannot play the tape.
+func (l *deviceLane) registerHydrateFromReference() error {
+	source, err := loadReferenceSource()
+	if err != nil {
+		return err
+	}
+
+	session.RegisterHydrate(l.game.Kernel, l.session, laneSource{inner: source, hero: l.hero})
+
+	return nil
 }
 
 // bootDeviceLaneFromSave is the lane's SAVE boot: the same wiring as

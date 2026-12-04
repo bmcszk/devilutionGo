@@ -12,6 +12,8 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
 // exitTapeFailed is the code a tape that cannot be read or replayed exits with:
@@ -76,9 +78,14 @@ func tapeHexColumn(line string) string {
 }
 
 // runHeadlessTape replays the tape at opts.tape and returns the process exit
-// code. The lane boots WITHOUT a pack raise (bootDeviceLaneFromSave), which is
-// what leaves the hydrate verb room to boot the session from the save the tape
-// starts from.
+// code. The lane boots WITHOUT a pack raise (bootDeviceLaneFromSave) and REGISTERS
+// the hydrate verb over the committed reference save, so the tape's first command
+// boots the session the rest of the tape plays on.
+//
+// A run that does not hydrate is a FAILURE and not a quiet success: the previous
+// shape set its "hydrated" flag from Submit's return, so a kernel with no handler
+// logged hydrated=true over 14560 passes of an empty session (trace hash
+// 0xcbf29ce484222325, FNV-1a's offset basis over zero events).
 func runHeadlessTape(opts runOptions) int {
 	raw, err := readTapeBytes(opts.tape)
 	if err != nil {
@@ -91,6 +98,12 @@ func runHeadlessTape(opts runOptions) int {
 	g := game.NewGame(src)
 	lane := bootDeviceLaneFromSave(src, g)
 
+	if err := lane.registerHydrateFromReference(); err != nil {
+		slog.Error("headless tape: save boot", "tape", opts.tape, "err", err)
+
+		return exitTapeFailed
+	}
+
 	replay := game.NewDemoReplay(g.Kernel).WithHydrate(lane.demoHydrate())
 
 	hash, err := replay.ReplayUpstream(bytes.NewReader(raw))
@@ -100,9 +113,38 @@ func runHeadlessTape(opts runOptions) int {
 		return exitTapeFailed
 	}
 
+	if !replay.Stats().Hydrated {
+		slog.Error("headless tape: the session never hydrated", "tape", opts.tape)
+
+		return exitTapeFailed
+	}
+
 	stats := replay.Stats()
 	slog.Info("headless tape complete", "tape", opts.tape, "ticks", stats.Ticks,
-		"commands", stats.Commands, "hydrated", stats.Hydrated, "hash", fmt.Sprintf("%#x", hash))
+		"commands", stats.Commands, "hydrated", stats.Hydrated, "hash", fmt.Sprintf("%#x", hash),
+		"monsters", lane.monsters.Count(), "floor", lane.floor.Count(),
+		"level", laneLevel(lane.state), "hero_gold", heroGold(lane.hero))
 
 	return 0
+}
+
+// laneLevel reports the level the session stands on, or -1 when it stands on
+// none: the headless log's proof that the hydrate carried the save's level.
+func laneLevel(state *world.State) int {
+	level, _, ok := state.Level()
+	if !ok {
+		return -1
+	}
+
+	return level
+}
+
+// heroGold reports the hero's gold, or -1 when no hero exists: the headless log's
+// one-word proof that the save's own hero is the one on the field.
+func heroGold(hero *entities.Player) int {
+	if hero == nil {
+		return -1
+	}
+
+	return hero.Gold
 }

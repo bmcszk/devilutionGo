@@ -21,6 +21,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
@@ -91,13 +92,12 @@ type fixedSpanSource struct {
 
 // TestImportEqualsExportZeroTicks is the pin.
 func TestImportEqualsExportZeroTicks(t *testing.T) {
-	// given the reference game stream decoded into a session
+	// given the reference game stream decoded by the production import
 	reference := referenceStreamEntry(t)
-	span := readReferenceSpan(t)
-	loaded := span.loaded(t)
+	source := referenceSource(t)
 
-	// and that session hydrated, with ZERO ticks played
-	live := hydrateFromSpan(t, loaded, span)
+	// and that session hydrated from it, with ZERO ticks played
+	live := hydrateFromSpan(t, source)
 	actual := live.exportedGameEntry(t)
 
 	// when the project's own detail diff walks both streams
@@ -125,11 +125,11 @@ func TestImportEqualsExportZeroTicks(t *testing.T) {
 // side: two hydrates from the same bytes export byte-identical streams.
 func TestImportExportIsDeterministic(t *testing.T) {
 	// given two hydrates from the same decoded save
-	span := readReferenceSpan(t)
+	source := referenceSource(t)
 
 	// when both export with zero ticks played
-	first := hydrateFromSpan(t, span.loaded(t), span).exportedGameEntry(t)
-	second := hydrateFromSpan(t, span.loaded(t), span).exportedGameEntry(t)
+	first := hydrateFromSpan(t, source).exportedGameEntry(t)
+	second := hydrateFromSpan(t, source).exportedGameEntry(t)
 
 	// then the two exports agree byte for byte
 	if len(first) != len(second) {
@@ -180,11 +180,17 @@ func assertNoClosedKeys(t *testing.T, got, want map[string]int) {
 	}
 }
 
-// hydrateFromSpan builds a fresh session, hydrates it from the decoded save and
-// returns it.
-func hydrateFromSpan(t *testing.T, loaded session.Loaded, span referenceSpan) *pinSession {
+// hydrateFromSpan builds a fresh session, hydrates it from the production import
+// and returns it.
+func hydrateFromSpan(t *testing.T, source gamesave.Source) *pinSession {
 	t.Helper()
 
+	loaded, ok := source.Loaded()
+	if !ok {
+		t.Fatal("the production import could not decode the reference save")
+	}
+
+	span := source.Span()
 	state := world.NewState()
 	floor := items.NewRegistry(state)
 	registry := monsters.NewRegistry(nil, state, monsters.Options{Capacity: entities.MaxMonsters})

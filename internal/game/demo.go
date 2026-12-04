@@ -44,9 +44,9 @@ type DemoReplay struct {
 	// tape's `gbLoadGame = true` path (timedemo_test.cpp:69-76 -> diablo.cpp:2712-2715),
 	// where the hero at tick 0 is the reference save's and not a fresh raise.
 	hydrate HydrateSource
-	// hydrated records that the hydrate command was submitted, so a second replay
-	// on the same adapter does not boot twice.
-	hydrated bool
+	// booted records that the hydrate command was submitted, so a second replay on
+	// the same adapter does not boot twice.
+	booted bool
 }
 
 // DemoReplayStats is the accounting of one replay: the record histogram, the
@@ -227,8 +227,14 @@ func (d *DemoReplay) drain(stream io.Reader, framing demo.Framing) (uint64, erro
 // bootFromSave submits the hydrate command the wired source states, ONCE: the
 // pass that dispatches it is the tick the save's hero already exists on, and the
 // tape's own records follow it (ADR-018 laws 1 and 3).
+//
+// A KERNEL WITH NO REGISTERED HYDRATE HANDLER accepts the command and emits
+// nothing, so "accepted" is not "booted": the booted flag is set from the
+// KindSessionHydrated EVENT the pass actually emitted. That distinction is the
+// difference between a tape that plays the reference session and a tape that
+// plays an empty one with a plausible-looking log.
 func (d *DemoReplay) bootFromSave() {
-	if d.hydrate == nil || d.hydrated {
+	if d.hydrate == nil || d.booted {
 		return
 	}
 
@@ -237,12 +243,20 @@ func (d *DemoReplay) bootFromSave() {
 		return
 	}
 
-	command.Tick = d.tick
-	d.hydrated = true
+	d.booted = true
 	d.stats.Commands++
 
-	if d.kernel.Submit(command) {
-		d.stats.Hydrated = true
+	command.Tick = d.tick
+	d.kernel.Submit(command)
+}
+
+// noteHydrated records the boot the pass actually produced: the flag is set from
+// the KindSessionHydrated EVENT, which only a registered handler can emit.
+func (d *DemoReplay) noteHydrated(events []kernel.Event) {
+	for _, event := range events {
+		if event.Kind == kernel.KindSessionHydrated {
+			d.stats.Hydrated = true
+		}
 	}
 }
 
@@ -258,7 +272,7 @@ func (d *DemoReplay) pass() {
 
 	d.pending = nil
 
-	d.kernel.Pass(d.tick)
+	d.noteHydrated(d.kernel.Pass(d.tick))
 	d.tick++
 }
 
