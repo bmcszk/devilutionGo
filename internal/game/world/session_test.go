@@ -10,6 +10,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
+	"github.com/bmcszk/devilutionGo/internal/light"
 )
 
 // The cathedral level and dungeon_type the fixtures use (gendung.cpp:326-344:
@@ -428,6 +429,46 @@ func TestLoadSlot_EmptySlotChangesNothing(t *testing.T) {
 	}
 }
 
+// TestRestoreLoadedStateDefaultsTheLightGrid is InitGlobals' dLight default on
+// the hydrate path (levels/gendung.cpp:301-307): a dungeon starts DARK
+// (LightsMax) and only the town starts bright (0). A hydrated session that
+// skipped the call would keep the zero value -- the town type and an all-zero
+// (fully bright) grid -- so a cathedral save must land on the cathedral type and
+// on LightsMax everywhere, in both grids.
+func TestRestoreLoadedStateDefaultsTheLightGrid(t *testing.T) {
+	// given a decoded cathedral save
+	loaded := loadedState(cathLevel, int(light.DTYPE_CATHEDRAL))
+	state := world.NewState()
+
+	// when the hydrate writes it
+	if !state.RestoreLoadedState(loaded) {
+		t.Fatal("the hydrate refused a decoded save, want it written")
+	}
+
+	// then the light state carries the level's default image
+	lights := state.Lights()
+
+	if got := lights.LevelType(); got != light.DTYPE_CATHEDRAL {
+		t.Fatalf("hydrated light level type = %d, want %d (the save's dungeon_type)", got, light.DTYPE_CATHEDRAL)
+	}
+
+	assertLightGrid(t, lights, loaded.HeroTile, light.LightsMax)
+}
+
+// TestRestoreLoadedStateKeepsTheTownBright is the town half of the same rule
+// (levels/gendung.cpp:302): DTYPE_TOWN takes 0, so a town hydrate stays bright.
+func TestRestoreLoadedStateKeepsTheTownBright(t *testing.T) {
+	// given a decoded town save
+	loaded := loadedState(0, int(light.DTYPE_TOWN))
+	state := world.NewState()
+
+	// when the hydrate writes it
+	state.RestoreLoadedState(loaded)
+
+	// then the grid is fully bright
+	assertLightGrid(t, state.Lights(), loaded.HeroTile, 0)
+}
+
 func TestLoadSlot_ForeignLevelSeedChangesNothing(t *testing.T) {
 	// given a slot written from one level seed
 	saved, source := loadedSession(t)
@@ -567,5 +608,32 @@ func assertFrozenRecord(t *testing.T, rec world.SessionRecord, slot int, seed ui
 
 	if rec.Hero != hero || rec.Pack != warriorPack {
 		t.Fatalf("record hero/pack = (%v,%+v), want (%v,%+v)", rec.Hero, rec.Pack, hero, warriorPack)
+	}
+}
+
+// loadedState builds the decoded save world_test hydrates from: an open level
+// image, the hero on a mid-level tile and the level identity under test.
+func loadedState(level, levelType int) world.LoadedState {
+	return world.LoadedState{
+		Level:     level,
+		LevelType: levelType,
+		HeroTile:  world.Tile{X: 49, Y: 63},
+		Lay:       openLayout(),
+	}
+}
+
+// assertLightGrid pins the shade of both grids at the origin and at the hero's
+// tile: InitGlobals memsets the whole image, so a wrong default shows there.
+func assertLightGrid(t *testing.T, lights *world.Lights, hero world.Tile, want uint8) {
+	t.Helper()
+
+	for _, tile := range []world.Tile{{X: 0, Y: 0}, hero} {
+		if got := lights.Current[tile.X][tile.Y]; got != want {
+			t.Fatalf("hydrated dLight at %v = %d, want %d", tile, got, want)
+		}
+
+		if got := lights.Pre[tile.X][tile.Y]; got != want {
+			t.Fatalf("hydrated dPreLight at %v = %d, want %d", tile, got, want)
+		}
 	}
 }

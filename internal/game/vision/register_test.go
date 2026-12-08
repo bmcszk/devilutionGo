@@ -1,7 +1,7 @@
 package vision_test
 
 // Slice 3b: the per-tick pass. Register wires ONE kernel command that runs
-// ProcessVisionList THEN ProcessLightList (diablo.cpp:1544-1545 order) for the
+// ProcessLightList THEN ProcessVisionList (diablo.cpp:1544-1545 order) for the
 // single player, and it announces the reveal it made — and nothing when the
 // lists were already clean (ADR-018 law 2).
 //

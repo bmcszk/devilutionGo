@@ -8,6 +8,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/light"
 )
 
 // spawnSearchRadius is the FindClosestValidPosition bound of the spawn search
@@ -418,6 +419,12 @@ func (s *State) RestoreHero(tile Tile) {
 // The monster registry and the item registry are the caller's half: they are
 // wired through their own restore verbs, because their slot arrays live in the
 // diablo layer (ADR-008).
+//
+// The light grids take InitGlobals' default for the loaded level type
+// (levels/gendung.cpp:301-307): 0 in town, LightsMax everywhere else. Upstream
+// does not load dLight from the save either — it recreates it from the light
+// list (loadsave.cpp:2093-2095) — so the default image, not the file, is what a
+// hydrate starts from.
 func (s *State) RestoreLoadedState(loaded LoadedState) bool {
 	if loaded.Lay == nil || s.hydrated || s.packRaised {
 		return false
@@ -431,6 +438,7 @@ func (s *State) RestoreLoadedState(loaded LoadedState) bool {
 	s.writeLoadedOccupancy(loaded)
 
 	s.setHero(loaded.HeroTile)
+	s.lights.InitLight(light.LevelType(loaded.LevelType))
 	s.level = loaded.Level
 	s.levelKind = LevelKind(loaded.LevelType)
 	s.loaded = true
