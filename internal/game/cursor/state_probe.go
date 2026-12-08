@@ -1,0 +1,71 @@
+package cursor
+
+import (
+	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
+)
+
+// StateProbe is the PRODUCTION cursor probe over a live session: the monster
+// registry answers the selection words and the session grid's own dFlags answer
+// the light gate (IsTileLit, levels/dun_tile_data.hpp:214-217).
+//
+// It is what the live click path builds. The registry is the game layer's own
+// monster set (internal/game/monsters), so the probe reads the same slots the AI
+// and the attack path read — one monster array, one answer.
+type StateProbe struct {
+	state    *world.State
+	registry *monsters.Registry
+}
+
+// NewStateProbe builds the production probe over a session grid and the monster
+// registry living on it.
+func NewStateProbe(state *world.State, registry *monsters.Registry) *StateProbe {
+	return &StateProbe{state: state, registry: registry}
+}
+
+// MonsterAt is the selection half of the probe: the monster standing on the
+// tile, its type row's selection region and whether it is selectable at all
+// (IsValidMonsterForSelection, cursor.cpp:70-78).
+//
+// A tile with no monster answers ok=false; a monster with no life or a player's
+// minion answers ok=true with Selectable=false, so a caller's probe order stays
+// readable.
+func (p *StateProbe) MonsterAt(tile world.Tile) (Selection, bool) {
+	id, ok := p.state.MonsterIDAt(tile)
+	if !ok {
+		return Selection{}, false
+	}
+
+	selection := Selection{ID: id, Selectable: p.selectable(id)}
+
+	if spec, ok := p.registry.Type(id); ok {
+		selection.Region = spec.SelectionRegion
+	}
+
+	return selection, true
+}
+
+// TileLit is IsTileLit (levels/dun_tile_data.hpp:214-217): the tile is in the
+// dungeon and a reveal has raised DungeonFlag::Lit on it.
+func (p *StateProbe) TileLit(tile world.Tile) bool {
+	return p.state.Grid().IsTileLit(tile.X, tile.Y)
+}
+
+// selectable is IsValidMonsterForSelection (cursor.cpp:70-78): a monster with no
+// life and a player's minion are not selectable.
+//
+// The hidden clause (MFLAG_HIDDEN, :73-74) has no producer in the session — no
+// behaviour sets it and the entity carries no such word yet — so it is recorded
+// as a gap rather than restated against a field that does not exist.
+func (p *StateProbe) selectable(id int) bool {
+	monster, ok := p.registry.At(id)
+	if !ok {
+		return false
+	}
+
+	if !p.registry.Alive(id) || monster.Summoned {
+		return false
+	}
+
+	return true
+}

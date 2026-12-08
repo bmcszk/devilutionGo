@@ -28,6 +28,10 @@ const (
 	sessionMonsterGap = 6
 	// sessionLightRadius is _pLightRad's default (player.cpp:2334).
 	sessionLightRadius = 10
+	// strayVisionSlack bounds how much the flagged-tile count may drift across a
+	// move: the two corridor ends are not identically shaped, so a handful of
+	// tiles differ; a missing DoUnVision adds the whole old footprint (~320).
+	strayVisionSlack = 20
 )
 
 // sessionRig is one live session with the vision slot activated and the light
@@ -187,6 +191,48 @@ func TestActivateAtHydrateIsTheRegistrationSeam(t *testing.T) {
 	assertVisionEvents(t, k.Pass(1), 1, world.Tile{X: sessionHeroX, Y: sessionHeroY}, sessionLightRadius)
 }
 
+// TestProcessVisionClearsTheOldTileOnAMove is the DoUnVision half, and the guard
+// for this wave's first mutation probe: when the hero moves, the reveal around
+// the OLD tile must be cleared before the new one is cast (lighting.cpp:449-459),
+// so nothing behind the hero stays Visible or Lit.
+//
+// The move is far enough that the new reveal cannot reach the old centre —
+// a one-tile move legitimately re-reveals the tile the hero left, which would
+// make a short-move assertion pass for the wrong reason. Skip DoUnVision on the
+// old tile and the old footprint stays flagged: the "stray Lit tiles" the probe
+// names, and the flag count grows by a whole second footprint.
+func TestProcessVisionClearsTheOldTileOnAMove(t *testing.T) {
+	// given a session revealed at the hero's tile
+	live := newSessionRig(t)
+	k := kernel.New(nil, nil)
+	vision.Register(k, live.state, live.visions, live.lights)
+
+	k.Submit(kernel.Command{Kind: kernel.KindProcessVision})
+	k.Pass(1)
+
+	before := countVisionFlags(live.state)
+
+	// when the hero teleports well beyond the radius and the next pass runs
+	far := light.Point{X: sessionHeroX + 3*sessionLightRadius, Y: sessionHeroY}
+	live.visions.ChangeXY(0, far)
+	k.Submit(kernel.Command{Kind: kernel.KindProcessVision})
+	k.Pass(2)
+
+	// then the tile the hero LEFT carries neither reveal bit
+	if live.state.Grid().IsTileVisible(sessionHeroX, sessionHeroY) ||
+		live.state.Grid().IsTileLit(sessionHeroX, sessionHeroY) {
+		t.Fatal("the tile the hero left is still revealed, want DoUnVision to have cleared it")
+	}
+
+	// and the flagged-tile count did not grow by a second footprint: the corridor
+	// the wall bounds is the same size at both ends, so the count may drift by a
+	// few tiles but a MISSING DoUnVision adds a whole footprint (measured: 323
+	// before, 329 after with the clear, 646 without it)
+	if after := countVisionFlags(live.state); after > before+strayVisionSlack {
+		t.Fatalf("vision-flagged tiles grew %d -> %d after the move, want no stray reveal", before, after)
+	}
+}
+
 // newSessionRig builds the corridor session the REDs walk.
 func newSessionRig(t *testing.T) *sessionRig {
 	t.Helper()
@@ -221,4 +267,21 @@ func assertVisionEvents(t *testing.T, events []kernel.Event, count int, tile wor
 	if got.Kind != want.Kind || got.A != want.A || got.B != want.B {
 		t.Fatalf("event = %+v, want %+v", got, want)
 	}
+}
+
+// countVisionFlags counts the tiles carrying either reveal bit: the number the
+// stray-vision probe reads.
+func countVisionFlags(state *world.State) int {
+	grid := state.Grid()
+	count := 0
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			if grid.Flags[y][x]&(world.FlagVisible|world.FlagLit) != 0 {
+				count++
+			}
+		}
+	}
+
+	return count
 }
