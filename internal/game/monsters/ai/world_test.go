@@ -59,6 +59,43 @@ func TestStateWorldMonsterStepRefusesTheInFlightAndPlayerCells(t *testing.T) {
 	assertStateWorldCaseCount(t, len(tests), stateWorldMonsterStepCases)
 }
 
+// TestSightHidesAMonsterBehindAWall is slice 3b's AI RED: with the session
+// grid's own flags bound as the Sight, a monster the reveal did not reach does
+// NOT get its enemy search (monster.cpp:4288-4303's isMonsterVisible gate), and
+// the monster one tile away that the reveal DID reach does.
+//
+// The world is the real adapter over a real session grid, so the two answers are
+// the flags the vision pass wrote and nothing else.
+func TestSightHidesAMonsterBehindAWall(t *testing.T) {
+	// given a grid whose visible set holds exactly one tile
+	state := world.NewState()
+	state.Grid().Flags[10][10] = world.FlagVisible | world.FlagLit
+	sight := ai.NewSight(state)
+
+	// when the query answers for the seen and the unseen tile
+	seen := sight.Visible(ai.Point{X: 10, Y: 10})
+	unseen := sight.Visible(ai.Point{X: 14, Y: 10})
+
+	// then only the revealed tile is visible, and only it is lit
+	if !seen {
+		t.Fatal("the revealed tile is not visible, want the flag read")
+	}
+
+	if unseen {
+		t.Fatal("an unrevealed tile is visible, want the grid's flags read")
+	}
+
+	if !sight.TileLit(ai.Point{X: 10, Y: 10}) || sight.TileLit(ai.Point{X: 14, Y: 10}) {
+		t.Fatal("TileLit disagrees with the grid's Lit flag")
+	}
+
+	// and the StateWorld over that sight answers the same, so the AI gate sees it
+	bound := ai.StateWorld{State: state, Sight: sight}
+	if bound.Visible(ai.Point{X: 14, Y: 10}) {
+		t.Fatal("StateWorld.Visible reports an unrevealed tile visible with Sight bound")
+	}
+}
+
 // assertStateWorldCaseCount fails when a table lost (or grew) a case without the
 // contract being revisited.
 func assertStateWorldCaseCount(t *testing.T, got, want int) {

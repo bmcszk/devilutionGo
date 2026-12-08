@@ -192,6 +192,11 @@ func (l *LightList) ProcessLightList(grid LightGrid) {
 	l.updateLighting = false
 }
 
+// Pending reports UpdateLighting (lighting.cpp:43): a mutator changed the pool
+// and ProcessLightList has not drawn it yet. The session's per-tick command reads
+// it to announce a redraw ONLY when one happened (ADR-018 law 2).
+func (l *LightList) Pending() bool { return l.updateLighting }
+
 // CloseLights drops every light. Upstream has no such call: a level change
 // re-runs InitLighting (diablo.cpp:3495), which does not clear the pool. This
 // resets the pool and zeroes it, so an id surviving a level change cannot

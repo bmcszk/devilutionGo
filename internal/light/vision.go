@@ -130,6 +130,12 @@ func (v *VisionList) ProcessVisionList(players []PlayerView, grid VisionGrid) {
 	v.update = false
 }
 
+// Pending reports UpdateVision (lighting.cpp:44): a mutator changed the list and
+// ProcessVisionList has not revealed it yet. It is the read the session's
+// per-tick command needs to announce a reveal ONLY when one happened (ADR-018
+// law 2), which the pass itself cannot report.
+func (v *VisionList) Pending() bool { return v.update }
+
 // markChanged is the shared ChangeVision* prologue (lighting.cpp:419-422,
 // :429-432): flag the slot and snapshot the footprint currently revealed.
 func (v *VisionList) markChanged(id int) *Light {

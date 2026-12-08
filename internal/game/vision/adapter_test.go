@@ -35,6 +35,8 @@ const (
 	traceWallPiece          = 1
 	traceSolFloor      byte = 0
 	traceSolBlockLight byte = 1 << 1
+	// traceSolSolid is TileProperties::Solid (dun_tile.hpp:106-114).
+	traceSolSolid byte = 1 << 0
 	// savedFlags is DungeonFlag::SavedFlags (dun_tile_data.hpp:50):
 	// Populated | Lit | Explored, the mask the save writes.
 	savedFlags uint8 = 0xC8
@@ -135,13 +137,13 @@ func traceState(t *testing.T) *world.State {
 		setTraceWall(layout, corner[0], corner[1])
 	}
 
+	spawn := world.Tile{X: 12, Y: 12}
+
 	fillTraceRegion(layout, 4, 4, 8, 8, 3)
 	fillTraceRegion(layout, 18, 16, 22, 20, 7)
 	fillTraceRegion(layout, 20, 2, 22, 4, 9)
 
-	if _, ok := state.LoadLevel(layout, world.Tile{X: 12, Y: 12}, 1, 1); !ok {
-		t.Fatal("the trace scenario's level did not load")
-	}
+	loadTraceCorridor(t, state, layout, spawn)
 
 	return state
 }
@@ -158,13 +160,25 @@ func corridorState(t *testing.T, gap int) *world.State {
 		SOL:   []byte{traceSolFloor, traceSolBlockLight},
 	}
 
-	setTraceWall(layout, 10+gap, 10)
+	spawn := world.Tile{X: 10, Y: 10}
 
-	if _, ok := state.LoadLevel(layout, world.Tile{X: 10, Y: 10}, 1, 1); !ok {
-		t.Fatal("the corridor level did not load")
-	}
+	setTraceWall(layout, 10+gap, 10)
+	// a wall is also solid, which the light pool's "hidden in a wall" skip reads
+	// (lighting.cpp:392): the SOL byte carries Solid as well as BlockLight.
+	layout.SOL[traceWallPiece] = traceSolBlockLight | traceSolSolid
+
+	loadTraceCorridor(t, state, layout, spawn)
 
 	return state
+}
+
+// loadTraceCorridor loads a level image at the hero's spawn tile.
+func loadTraceCorridor(t *testing.T, state *world.State, layout *world.LevelLayout, spawn world.Tile) {
+	t.Helper()
+
+	if _, ok := state.LoadLevel(layout, spawn, 1, 1); !ok {
+		t.Fatal("the trace scenario's level did not load")
+	}
 }
 
 // setTraceWall makes one tile the BlockLight wall piece (Piece is x-major,

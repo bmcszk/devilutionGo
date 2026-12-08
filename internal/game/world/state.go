@@ -30,6 +30,8 @@ type State struct {
 	// killCounts is MonsterKillCounts as a hydrate wrote it
 	// (loadsave.cpp:2811-2816).
 	killCounts []int32
+	// lights is the dLight/dPreLight pair the reveal and the light pool write.
+	lights Lights
 }
 
 // NewState builds the slice on a fresh grid with the player at origin.

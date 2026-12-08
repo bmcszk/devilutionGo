@@ -226,11 +226,24 @@ func (*Game) ProcessMissiles() {}
 // ProcessItems (diablo.cpp:1543 dungeon branch, diablo.cpp:1550 town branch).
 func (*Game) ProcessItems() {}
 
-// ProcessLightList (diablo.cpp:1544).
-func (*Game) ProcessLightList() {}
+// ProcessVision runs the lighting subsystem's one ordered per-tick pass: it
+// SUBMITS the KindProcessVision command, which the kernel dispatches in the
+// tick's ordered pass (ADR-018 laws 1 and 3) — the same shape ProcessMonsters
+// uses.
+//
+// Upstream calls the two passes as separate functions, ProcessLightList then
+// ProcessVisionList (diablo.cpp:1544-1545); the kernel vocabulary keeps them ONE
+// command because they are one subsystem's one tick: their handler runs both, in
+// that order, so no other command can land between a light's cone and the reveal
+// that reads the grid it drew. A kernel with no vision registered dispatches
+// nothing, which is what keeps every landed oracle's trace hash unchanged.
+func (g *Game) ProcessVision() {
+	if g.Kernel == nil {
+		return
+	}
 
-// ProcessVisionList (diablo.cpp:1545).
-func (*Game) ProcessVisionList() {}
+	g.Kernel.Submit(kernel.Command{Tick: g.TickCount, Kind: kernel.KindProcessVision})
+}
 
 // ProcessTowners (diablo.cpp:1548).
 func (*Game) ProcessTowners() {}
@@ -263,8 +276,7 @@ func (g *Game) runGameTick() {
 		g.ProcessObjects()
 		g.ProcessMissiles()
 		g.ProcessItems()
-		g.ProcessLightList()
-		g.ProcessVisionList()
+		g.ProcessVision()
 	} else {
 		g.ProcessTowners()
 		g.ProcessItems()

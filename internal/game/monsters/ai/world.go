@@ -9,8 +9,8 @@ const MyPlayerID = 0
 // SightView is the vision and light surface the behaviours query: whether the player
 // can see a tile and whether it is drawn lit (monster.cpp:4288-4326 reads both).
 //
-// It is a separate view because this build has not wired the passes that answer it:
-// a game supplies them when its vision and light passes exist.
+// A session supplies it through NewSight, which reads the grid's flags; a bare test
+// world scripts its own.
 type SightView interface {
 	// Visible is IsTileVisible.
 	Visible(tile Point) bool
@@ -31,10 +31,10 @@ type HeroView interface {
 // transparency region, the occupancy and the hero's tile all come from the
 // world.State, so a game with no extra surfaces needs nothing but the state.
 //
-// The two surfaces a session may not have yet are delegates: Sight (vision and light)
-// and Heroes (the hero query and the damage write). A nil delegate answers the
-// documented default — every tile visible and lit, no hero — which is exactly what a
-// build without those passes must answer.
+// Sight (vision and light) is bound to the grid by NewSight — the session grid
+// carries dFlags, so the query needs no wiring beyond the state. Heroes stays a
+// delegate: the hero entity lives above this layer, so a nil Heroes reports no hero
+// and drops the damage, which is what a world without a damage formula must answer.
 type StateWorld struct {
 	// State is the session grid the queries read.
 	State *world.State
@@ -43,6 +43,21 @@ type StateWorld struct {
 	// Heroes is the hero surface; nil reports no hero and drops the damage.
 	Heroes HeroView
 }
+
+// gridSight is SightView over the session grid's own flags: the two predicates
+// upstream's monster pass and cursor read (levels/dun_tile_data.hpp:204-217).
+type gridSight struct{ state *world.State }
+
+// NewSight binds the vision and light query to a session grid, so a world built
+// over a live session answers the flags the reveal pass wrote instead of the
+// every-tile-visible default.
+func NewSight(state *world.State) SightView { return gridSight{state: state} }
+
+// Visible is IsTileVisible (levels/dun_tile_data.hpp:204-207).
+func (g gridSight) Visible(tile Point) bool { return g.state.Grid().IsTileVisible(tile.X, tile.Y) }
+
+// TileLit is IsTileLit (levels/dun_tile_data.hpp:214-217).
+func (g gridSight) TileLit(tile Point) bool { return g.state.Grid().IsTileLit(tile.X, tile.Y) }
 
 // MonsterStep implements World: IsTileAvailable's occupied half plus the tile's
 // solidity (monster.cpp:1794-1801, :3125-3155).
@@ -81,9 +96,8 @@ func (w StateWorld) Region(tile Point) int8 {
 
 // Visible implements World.
 //
-// A nil Sight answers TRUE for every tile: the recorded deviation of a build whose
-// vision pass is not wired (the query is injected, so wiring it changes the delegate
-// alone).
+// A nil Sight answers TRUE for every tile: a kernel built by hand for a probe that
+// cares about monster behaviour and not about light. A session binds NewSight.
 func (w StateWorld) Visible(tile Point) bool {
 	if w.Sight == nil {
 		return true
@@ -94,8 +108,7 @@ func (w StateWorld) Visible(tile Point) bool {
 
 // TileLit implements World.
 //
-// A nil Sight answers TRUE for every tile: as Visible — the light pass is not wired
-// either.
+// A nil Sight answers TRUE for every tile, for the same reason as Visible.
 func (w StateWorld) TileLit(tile Point) bool {
 	if w.Sight == nil {
 		return true

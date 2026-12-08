@@ -13,7 +13,9 @@ import (
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
+	"github.com/bmcszk/devilutionGo/internal/game/vision"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
+	"github.com/bmcszk/devilutionGo/internal/light"
 )
 
 // Device lane boot constants: the kernel seed and stream name are fixed so two
@@ -75,6 +77,13 @@ type deviceLane struct {
 	streams *kernel.Streams
 	input   *inputbridge.Session
 	clock   *frameClock
+
+	// visions is the session's vision list: the hero's slot, activated at hydrate
+	// or at a level load (player.cpp:2510). lights is the runtime light pool the
+	// session's torch and the monsters' lights are drawn from
+	// (lighting.cpp:254-430).
+	visions *light.VisionList
+	lights  *light.LightList
 
 	// outcomes are the decision-outcome flows the screens arm: create
 	// (KindCreatePack -> KindCreatedPack), load (KindLoadSlot ->
@@ -172,16 +181,33 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The boot's
 	// type table is empty until the level-generation wiring lands, so no monster is
 	// placed yet and the step is a no-op on the trace; it is registered so a placed
-	// monster acts from the tick it exists.
-	monsterai.Register(k, coreai.StateWorld{State: state}, registry)
+	// monster acts from the tick it exists. Its vision query is the SESSION GRID's
+	// own flags (coreai.NewSight): a monster the reveal did not reach runs no enemy
+	// search (monster.cpp:4288-4303).
+	monsterai.Register(k, coreai.StateWorld{State: state, Sight: coreai.NewSight(state)}, registry)
+
 	g.Kernel = k
 
-	return &deviceLane{
+	lane := &deviceLane{
 		game: g, state: state, monsters: registry,
 		content: content, contentErr: contentErr, hero: content.hero, streams: streams,
 		floor: floor, input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
 		session: &session.Session{State: state, Monsters: registry, Floor: floor, Hero: content.hero},
+		visions: light.NewVisionList(), lights: light.NewLightList(),
 	}
+
+	// The hydrate verb's vision half: a loaded save starts the hero's reveal slot
+	// on the tile it puts the hero on (ActivateVision, player.cpp:2510).
+	lane.session.Vision = vision.NewSessionVision(lane.visions)
+
+	// The lighting subsystem's per-tick pass: ProcessLightList then
+	// ProcessVisionList in ONE command (diablo.cpp:1544-1545). Registering it is
+	// what makes runGameTick's phase write the grid's Lit/Visible flags every
+	// tick; a kernel that builds its handlers by hand does not register it and
+	// dispatches nothing, so those oracles' traces stay what they were.
+	vision.Register(k, state, lane.visions, lane.lights)
+
+	return lane
 }
 
 // PushStick hands one classified left-stick decision to the submit site and
