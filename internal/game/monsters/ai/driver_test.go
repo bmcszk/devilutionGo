@@ -10,6 +10,9 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+// hiddenMonsterCases is how many tiles the sight gate is probed at.
+const hiddenMonsterCases = 2
+
 // reanchorRow is one R6 case: the mode word, the aiSeed words the test plants and
 // the values the tick must leave behind.
 type reanchorRow struct {
@@ -326,6 +329,52 @@ func TestMultiplayerGatesThePerTickAiSeedReanchor(t *testing.T) {
 				placed: placed, rolls: rolls, want: tc, next: kernel.StreamNext(streams, kernel.VanillaStream)(),
 			})
 		})
+	}
+}
+
+// TestProcessMonstersSkipsTheEnemySearchOutOfSight is slice 3b's AI RED at the
+// driver: ProcessMonsters runs UpdateEnemy ONLY for a monster whose tile is
+// visible (monster.cpp:4288-4303), so a monster the reveal did not reach keeps
+// the no-enemy bit its last search left — the wall between it and the hero means
+// it never even looks.
+func TestProcessMonstersSkipsTheEnemySearchOutOfSight(t *testing.T) {
+	tests := []struct {
+		name    string
+		visible bool
+		wantNo  bool
+	}{
+		{name: "a hidden monster runs no enemy search", visible: false, wantNo: true},
+		{name: "a visible monster runs the search", visible: true, wantNo: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// given a monster whose tile's visibility the world decides
+			h := newHarness(t)
+			monster := h.spawn(world.Tile{X: 40, Y: 40})
+			monster.Flags = ai.FlagNoEnemy
+			// activeForTicks == 0 is the second half of the gate
+			// (monster.cpp:4288): the search runs on a monster that has been idle.
+			monster.ActiveForTicks = 0
+			h.world.targets = []ai.Target{
+				{ID: 0, Tile: ai.Point{X: 30, Y: 40}, Future: ai.Point{X: 30, Y: 40}},
+			}
+			// the monster's own tile is the one the reveal answers for
+			h.world.visible[world.Tile{X: 40, Y: 40}] = test.visible
+
+			// when one monster pass runs over the kernel state
+			ai.ProcessMonsters(h.kernelState(), nil, 1)
+
+			// then the search ran exactly when the tile was visible
+			gotNoEnemy := monster.Flags&ai.FlagNoEnemy != 0
+			if gotNoEnemy != test.wantNo {
+				t.Fatalf("no-enemy bit = %v on a %v tile, want %v", gotNoEnemy, test.visible, test.wantNo)
+			}
+		})
+	}
+
+	if hiddenMonsterCases != 2 {
+		t.Fatalf("the sight gate has %d cases, want 2", hiddenMonsterCases)
 	}
 }
 

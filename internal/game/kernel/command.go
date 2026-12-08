@@ -194,6 +194,18 @@ const (
 	// KindCreatedPack.
 	KindSessionHydrated Kind = "SessionHydrated"
 
+	// KindProcessVision runs the lighting subsystem's one ordered per-tick pass:
+	// ProcessLightList THEN ProcessVisionList, in diablo.cpp:1544-1545's order,
+	// so the light cones are drawn before the reveal reads the grid. It is a
+	// command with no payload because it acts on the whole session's light and
+	// vision pools, not on one tile.
+	KindProcessVision Kind = "ProcessVision"
+	// KindVisionProcessed announces one reveal: A is the tile the pass revealed
+	// around, packed as Y*SizeX+X, and B the radius it used. It is emitted once
+	// per pass in which the lists were dirty, and not at all otherwise
+	// (ADR-018 law 2): UpdateVision/UpdateLighting were both false).
+	KindVisionProcessed Kind = "VisionProcessed"
+
 	// KindProcessMonsters runs the monster AI's one ordered per-tick pass
 	// (ProcessMonsters, monster.cpp:4266-4349). It is a command with no
 	// payload because it acts on the whole registry, not on one monster; the

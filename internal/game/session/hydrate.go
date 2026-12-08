@@ -73,6 +73,17 @@ type HeroState interface {
 	Hero() world.Tile
 }
 
+// Vision is the lighting subsystem's activation seam: the hero's reveal slot,
+// which a load starts on the tile the save puts the hero on (ActivateVision,
+// InitPlayer, player.cpp:2510). A session with no lighting subsystem supplies
+// nil, and the loaded session then reveals nothing until something else
+// activates the slot.
+type Vision interface {
+	// ActivateHero starts the local hero's vision slot on tile with the light
+	// radius the hero block carries (_pLightRad).
+	ActivateHero(tile world.Tile, radius uint8)
+}
+
 // Session is the live session the hydrate verb writes: the three states and the
 // hero entity the export reads back.
 type Session struct {
@@ -81,6 +92,9 @@ type Session struct {
 	Floor    Floor
 	// Hero is the entity the save carries, kept for the export and the formulas.
 	Hero *entities.Player
+	// Vision is the lighting subsystem's activation seam; nil leaves the hero's
+	// reveal slot alone.
+	Vision Vision
 }
 
 // RegisterHydrate wires the session's load verb: a HydrateSession command writes
@@ -120,9 +134,23 @@ func (s *Session) hydrate(loaded Loaded) bool {
 	}
 
 	s.State.RestoreHero(loaded.World.HeroTile)
+	s.activateVision(loaded)
 	s.Monsters.Restore(loaded.Monsters.Monsters, loaded.Monsters.KillCounts)
 	s.Floor.Restore(loaded.Floor)
 	s.Hero = loaded.Hero
 
 	return true
+}
+
+// activateVision starts the hero's reveal slot where the save put it — the
+// ActivateVision half of InitPlayer (player.cpp:2510). The radius is the block's
+// own _pLightRad, so a hero who equipped a brighter torch reveals further
+// without a second rule. A session with no vision wired, and a save with no hero
+// entity, activate nothing.
+func (s *Session) activateVision(loaded Loaded) {
+	if s.Vision == nil || loaded.Hero == nil {
+		return
+	}
+
+	s.Vision.ActivateHero(loaded.World.HeroTile, uint8(loaded.Hero.LightRad))
 }

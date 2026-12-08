@@ -19,15 +19,23 @@ const (
 	TileSolid        TileProperties = 1 << 0
 	TileBlockMissile TileProperties = 1 << 1
 	TileOpaque       TileProperties = 1 << 2
-	TileTrap         TileProperties = 1 << 3
+	// TileBlockLight is TileProperties::BlockLight (levels/dun_tile.hpp:106-114):
+	// the tile stops the vision ray (TileAllowsLight, lighting.cpp:81-88).
+	TileBlockLight TileProperties = 1 << 3
+	// TileTrap is TileProperties::Trap. It moves one bit up from 1 << 3 so the
+	// BlockLight flag can live in this dense word; the SOL record keeps
+	// upstream's bit (solTrap below).
+	TileTrap TileProperties = 1 << 4
 )
 
 // SOL flag bits (levels/dun_tile.hpp:106-114). The grid packs the flags its
-// predicates test densely (TileSolid, TileBlockMissile, TileTrap); the SOL
-// record keeps the upstream layout, where BlockLight sits between Solid and
-// BlockMissile and the three transparency bits between BlockMissile and Trap.
+// predicates test densely (TileSolid, TileBlockMissile, TileBlockLight,
+// TileTrap); the SOL record keeps the upstream layout, where BlockLight sits
+// between Solid and BlockMissile and the three transparency bits between
+// BlockMissile and Trap.
 const (
 	solSolid        byte = 1 << 0
+	solBlockLight   byte = 1 << 1
 	solBlockMissile byte = 1 << 2
 	solTrap         byte = 1 << 7
 )
@@ -129,14 +137,20 @@ type Occupancy struct {
 }
 
 // SOLTileProperties maps one SOL record byte onto the grid's property word.
-// Only the flags a grid predicate reads are carried over: BlockLight and the
+// Only the flags a grid predicate reads are carried over: the three
 // transparency bits steer rendering, and TileOpaque has no SOL source at all
 // (upstream marks visibility through the transparency bits, not an opaque bit).
+// BlockLight is carried because the vision ray tests it (TileAllowsLight,
+// lighting.cpp:81-88).
 func SOLTileProperties(sol byte) TileProperties {
 	var props TileProperties
 
 	if sol&solSolid != 0 {
 		props |= TileSolid
+	}
+
+	if sol&solBlockLight != 0 {
+		props |= TileBlockLight
 	}
 
 	if sol&solBlockMissile != 0 {
@@ -216,6 +230,29 @@ func (g *Grid) IsTileSolid(x, y int) bool {
 	}
 
 	return g.TileHasAny(x, y, TileSolid)
+}
+
+// IsTileVisible is IsTileVisible (levels/dun_tile_data.hpp:204-207): the tile is
+// in the dungeon and a reveal has raised DungeonFlag::Visible on it. Only the
+// monster AI routines read it today, which is why an unrevealed session answers
+// false for every tile.
+func (g *Grid) IsTileVisible(x, y int) bool {
+	if !InDungeonBounds(x, y) {
+		return false
+	}
+
+	return g.Flags[y][x]&FlagVisible != 0
+}
+
+// IsTileLit is IsTileLit (levels/dun_tile_data.hpp:214-217): the tile is in the
+// dungeon and a visible reveal has raised DungeonFlag::Lit on it. The cursor
+// probe's selection gate reads it (cursor.cpp:88).
+func (g *Grid) IsTileLit(x, y int) bool {
+	if !InDungeonBounds(x, y) {
+		return false
+	}
+
+	return g.Flags[y][x]&FlagLit != 0
 }
 
 // IsTileWalkable ports tile_properties.cpp:31-45 (object occupancy,

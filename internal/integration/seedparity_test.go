@@ -41,46 +41,53 @@ var committedSeeds = []uint32{
 // StateHashes is unchanged, because the draws are per-monster values and the
 // stage hash reads the walk's canonical state, not the placement trace. The
 // literal-change list (old -> new) is recorded in the wave log.
+//
+// Refrozen by the goal7 vision wave (slice 3a): the grid's SOL property word now
+// carries TileProperties::BlockLight (world/grid.go, dun_tile.hpp:106-114), and
+// LayoutDigest folds that word, so the six stages from dungeon-enter on move for
+// every seed while the three walk stages BEFORE the level loads do not. The
+// tick-log fold is unchanged — no roll moved, only the digest a stage hash reads.
+// The literal-change list (old -> new, per seed) is recorded in the wave log.
 var pinnedSeedTrails = []pinnedTrail{
 	{2588, 0xc7b50b0b621404d4, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x434bc4d4456839f3, 0x22e1c49713239885, 0x2238a0e0bba6b242,
-		0x5c24612269a886b9, 0x9969b049a43b11a6, 0x16a7958ec7ea644f,
+		0x13e3716d3b21b439, 0x5cddd2a3edac7d07, 0x91849c36da281760,
+		0x84d91572fa76a983, 0x356d49cdcd05568c, 0xe837e70de2ed143d,
 	}},
 	{743271966, 0x192e31b006633d03, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0xb61a2a2eca5b345b, 0xe5f63bacc3121bdb, 0x7d682e53d5b7bf8a,
-		0x8293059efde4b889, 0xf2b32e7056cc43fe, 0xf7aad8777b3ba0ab,
+		0xba3ff79260de2ae2, 0x47cc32cf1887e3f2, 0x8ce0cbe3d5b0d2e3,
+		0x65c8fbaf21f4ed54, 0xe8077c979417b9bf, 0xd359e6f26e8849c6,
 	}},
 	{1383137027, 0x91390e8b21dcd764, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x447a8ed3d6b6ed91, 0xc56c0dfc1436a849, 0x335fd1f951b304c8,
-		0xa9bc15da3a0e0cd3, 0xf97ea96c5ec95954, 0x8a98e7169d7ec965,
+		0x81f8adf890bbc0d6, 0x48046b78167a39be, 0x2183e5d0c7536f67,
+		0x9ad42b9f7e1d3a7c, 0x86329e5dd7a0732b, 0x056ed2e7bcde2cba,
 	}},
 	{844660068, 0x05c32a596287d40c, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0xf47243c192352018, 0x7f7a23996a85e748, 0x4d890d4b673b9cf5,
-		0x39ed72e47b78b69a, 0x76bb04bbf427a549, 0x66d1b3d4a1ea598c,
+		0xf6aaac876d56fcd1, 0x98de84f79e372f59, 0x2a3140bbf524801c,
+		0x78f16f2e20ecd96b, 0x4a59f17dcffd5350, 0xf37d87c456207521,
 	}},
 	{19770182, 0x277a8c8d7b5ecdd6, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x2221ae55c68e2027, 0xf0a2dafe2d10d3b3, 0x75b0b3a51d6c660e,
-		0xc57b446b814d4545, 0x09ee665adb5393be, 0xa1a2e0ed36148977,
+		0x4aa32bd492241512, 0x4dfc786cb8e621e6, 0xbabdb58bb77c848b,
+		0xa87c5701c8d325d8, 0x7a76bddc6f42a53b, 0xbf0da642df5bb496,
 	}},
 	{1522546307, 0xabb1fff3fa4c37d6, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x58da9e35a62b3686, 0xcdc083bdce297ace, 0xc1ed3aeb6b347cc3,
-		0x2a3fcad2e8137188, 0xd33c42a00f52bd8f, 0x15724e510558c0d6,
+		0x8fab6a72128e4bd3, 0x73f69d2a1d65356b, 0x89446f9ea270d056,
+		0xf9f286b260a6402d, 0xc8ff8bf38735b22a, 0x12b316a42e4b3cab,
 	}},
 	{125121312, 0x17a574eb8ed73b39, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x977adcd9e8ef0481, 0xe712265ca02016aa, 0x064074e5a78b5e2f,
-		0x12e740f4ed544f08, 0x1e394d661fef0fcf, 0x2ede104d3d2fcafe,
+		0xfa1941e07c27808c, 0x8a5d756263d3b873, 0xbe4b651964be70f2,
+		0xf75fc27ad2ced005, 0x6ad52100ee2e3a12, 0x01fa75609f69ec5f,
 	}},
 	{1511478689, 0xd3cc8d15f09d17c5, []uint64{
 		0x4e645f013c56620d, 0x4f9b29731d9af0d5, 0x3bb0f5f6ee811ecf,
-		0x091650ee28b0dd34, 0x6546c37634e1dfa4, 0xa4a06e01b626a599,
-		0xcd835d05f41943f2, 0x3104d29cf97230bd, 0x468d357f7dca210c,
+		0xf7c844d802848d5f, 0x24650c29e4d9b737, 0xdd3b69f7b936c232,
+		0x5ccc41fd20f889bd, 0x57495d67bb0273a6, 0x621c4a37c65b1c4f,
 	}},
 }
 

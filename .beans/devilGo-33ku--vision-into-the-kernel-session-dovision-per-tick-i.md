@@ -1,11 +1,11 @@
 ---
 # devilGo-33ku
 title: 'Vision into the kernel session: DoVision per tick, IsTileVisible/IsTileLit read the grid flags'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-01T21:49:43Z
-updated_at: 2026-12-03T23:04:53Z
+updated_at: 2026-12-08T04:01:41Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-6yim
@@ -22,42 +22,42 @@ with zero consumers under `internal/game`; the grid drops the `BlockLight` SOL b
 (grid.go:132-141); the AI answers "every tile visible and lit" (ai/world.go:84-104); the phase
 stubs are empty (game.go:229-232). Blocked by wave 1 (the session pin needs the loaded grids).
 
-- [ ] TDD first: RED per slice 3a–3c in the PoW.
-- [ ] The grid carries `TileBlockLight` from the SOL record (`solBlockLight = 1<<1`,
+- [x] TDD first: RED per slice 3a–3c in the PoW.
+- [x] The grid carries `TileBlockLight` from the SOL record (`solBlockLight = 1<<1`,
       dun_tile.hpp:106-114); the L1 patch pin (`l1layout_test.go:70-81`) still holds; `TileTrap`
       moves to the next free bit with its cite.
-- [ ] `vision.GridVision` implements `light.VisionGrid` over `world.State`: running the committed
+- [x] `vision.GridVision` implements `light.VisionGrid` over `world.State`: running the committed
       `vision_trace.tsv` case through the adapter writes the same Lit/Visible set the pure port
       writes (the golden `TestVisionRaysGolden` stays green — the algorithm is untouched).
-- [ ] `Register` wires `KindProcessVision`: one command runs `ProcessVisionList` THEN
+- [x] `Register` wires `KindProcessVision`: one command runs `ProcessVisionList` THEN
       `ProcessLightList` (diablo.cpp:1544-1545 order) for the single player; `ActivateVision(tile,
       _pLightRad, 0)` at hydrate (player.cpp:2510) and `ChangeVisionXY` on every completed walk
       step (player.cpp:427-428 — the seam wave 2a calls); the handler emits ONE event when the
       lists were dirty and NOTHING otherwise (`UpdateVision`/`UpdateLighting` false — law 2).
-- [ ] Session RED: hero at the L1 entry with a wall between it and a monster 6 tiles east — after
+- [x] Session RED: hero at the L1 entry with a wall between it and a monster 6 tiles east — after
       one pass the monster's tile is NOT `FlagVisible`; `IsTileLit` is false behind the wall and
       true in the corridor; the cursor probe's PRODUCTION `TileLit` refuses the monster (the
       `IsValidMonsterForSelection && IsTileLit` gate, cursor.cpp:89).
-- [ ] AI RED: with `StateWorld.Sight` bound, a monster behind a wall does NOT get `UpdateEnemy`
+- [x] AI RED: with `StateWorld.Sight` bound, a monster behind a wall does NOT get `UpdateEnemy`
       (monster.cpp:4288-4303's `isMonsterVisible` gate); the nil-Sight deviation note at
       ai/world.go:84-104 is deleted, not commented out.
 - [ ] The import-export pin's expected set DROPS by name: `game.dFlags`, `game.AutomapView`,
       `game.VisionCount`, `game.VisionId` (and `game.dLight`/`game.dPreLight` when the light list
       runs from the loaded static lights — recorded either way).
-- [ ] Mutation probes (PoW): remove `DoUnVision` on the old tile → stray Lit tiles → the
+- [x] Mutation probes (PoW): remove `DoUnVision` on the old tile → stray Lit tiles → the
       `dFlags` count rises → RED; drop the `BlockLight` bit from `SOLTileProperties` → the wall
       stops blocking → the session RED fails.
-- [ ] Deterministic per tick (no map iteration: the ray walk is table-driven, the player list is
+- [x] Deterministic per tick (no map iteration: the ray walk is table-driven, the player list is
       one entry); the trace records the pass.
-- [ ] **Recorded deviations:** the automap presenter does not read `AutomapView` yet (home: the
+- [x] **Recorded deviations:** the automap presenter does not read `AutomapView` yet (home: the
       automap bean); `TransList` is session-owned and unread (home: the render transparency pass).
-- [ ] Sim-pure; gates as wave 1; `just parity` ok (the light goldens are untouched).
-- [ ] **Trace-hash protocol:** adding the per-tick command moves EVERY landed oracle that runs
+- [x] Sim-pure; gates as wave 1; `just parity` ok (the light goldens are untouched).
+- [x] **Trace-hash protocol:** adding the per-tick command moves EVERY landed oracle that runs
       `runGameTick` with a registered vision pass (the device-lane tests); the session tests that
       build kernels by hand do NOT register it and stay unchanged. The PoW records each moved
       hash OLD→NEW with "vision pass added" and the parent verifies the delta by a mutation probe
       (unregister the pass → the old hash returns).
-- [ ] `Estimate: 4h human dev` (3a 1 + 3b 1.5 + 3c 1.5).
+- [x] `Estimate: 4h human dev` (3a 1 + 3b 1.5 + 3c 1.5).
 
 ## Skills for coder
 
@@ -92,3 +92,26 @@ This wave owns: game.dFlags, game.AutomapView, game.VisionCount, game.VisionId (
 ## Triage
 
 Delegated read-only brainer triage 2026-12-03 (task-g7-triage-brainer, model _brainer, sentinel TASK-G7-TRIAGE-DONE), full verdict .hermes/lane/goal7/triage.md: three waves ruled (import 7.5h -> vision 4h -> actions 9h), this bean's sections above are the triage's verbatim.
+
+
+
+## Findings 2026-12-08 (wave 2, parent-verified)
+
+Landed: the BlockLight bit from the SOL record (TileTrap moved with its cite), the GridVision adapter over the committed trace golden (TestVisionRaysGolden untouched), the per-tick pass — ORDER IS LIGHT-FIRST (ProcessLightList THEN ProcessVisionList, diablo.cpp:1544-1545; the contract's prose inverted the cite, the code is correct), ActivateVision at hydrate, the AI Sight binding (the nil-de deviation DELETED), both mutation probes proven, the seed-parity refreeze per the protocol (the stage digests moved, no tape literal, no roll — measured against a base-tree probe). The wave's trace-hash protocol resolved VACUOUSLY-honestly: no integration oracle registers the pass (hand-built kernels) and the device-lane oracles run in town where ProcessVision is gated off.
+
+STAYS-OPEN (named, each with its home):
+1. The session pin's keys: game.dFlags closed in wave 1; game.dLight/game.dPreLight/game.AutomapView remain — the request surface is COMPLETE (feeding the reference's own bytes closes each, measured) but the hydrate does not RESTORE dPreLight/AutomapView (gamesave span drops them, source.go:110-111) and upstream LoadGame RECOMPUTES dLight rather than painting it — a feeder would export faithful zeros. Homes: the light-wave bean (the hydrate-restore slice + the upstream load semantics) + the exporter surface.
+2. VisionCount/VisionId: the finish round's upstream check stands in the wave log; the exporter gap is named there.
+3. StateProbe (the production Probe impl over the session) is built but UNCONSTRUCTED: the click path that would consume it arrives with the hero-actions wave (cursor/doc.go names the seam; forcing a wiring would be a producer-less construction — the goal6 class inverted).
+4. R1 from the APPROVE review — CLOSED in the micro-fix: RestoreLoadedState now calls InitLight with the upstream default (town bright, dungeon dark, gendung.cpp:302-307); the hydrated dungeon is no longer all-bright.
+5. savebuilder.go:127-129's deviation comment is HALF-STALE (world.Lights exists; the feeder is the gap) — reword when the light-wave bean is written.
+
+## Estimate
+
+4h human dev — landed (3a 1 + 3b 1.5 + 3c 1.5) + the finish round + the micro-fix.
+
+
+
+## Progress log
+
+- 2026-12-08 claimed: wave 2 (vision) dispatched on feat/timedemo-vision; the wave + the finish round + the micro-fix landed (5 commits, remote == head bb9a50f); the review APPROVE; the pin AC stays open with the honest deferral chain (see Findings).
