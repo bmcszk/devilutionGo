@@ -30,9 +30,40 @@ type AttackConfig struct {
 	Rnd kernel.RndSource
 }
 
-// RegisterAttack wires the kill path on k: a KindMouseAttack command resolves the
-// monster id, asks the content's Resolve for the damage word, applies it and
+// HitMonster resolves ONE hero blow on a monster id — the damage half of DoAttack
+// (player.cpp:820-824, `if (didhit && DamageWeapon(player, 30))`): the same
+// attackTarget guard, the same content Resolve and the same kill flow the click
+// handler used to run inline, now called from the hero's action frame instead
+// (internal/game/player's BlowResolver seam).
+//
+// It is the reason a click is no longer a blow: the click ARMS a destination and
+// this runs on the frame the swing lands (_pAFNum-1).
+func HitMonster(
+	reg *Registry, hero *entities.Player, cfg AttackConfig, id int, streams *kernel.Streams,
+) []kernel.Event {
+	command := kernel.Command{Kind: kernel.KindMouseAttack, B: VerbIDAttack, C: int32(id)}
+
+	monster, spec, ok := attackTarget(reg, command)
+	if !ok {
+		return nil
+	}
+
+	// The roll happens ONLY once the content accepted the target: a corpse or an
+	// unhittable monster consumes no draw (attackTarget's own clause).
+	draw := attackRnd(cfg)(streams)
+
+	return settleAttack(reg, command, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw, cfg.Stream)
+}
+
+// RegisterAttack wires the DAMAGE verb on k: a KindMouseAttack command resolves
+// the monster id, asks the content's Resolve for the damage word, applies it and
 // announces a death (ADR-018 laws 2 and 3).
+//
+// It is the content layer's own one-blow verb — the damage formula's proof and
+// the hand-built oracles' driver. The LIVE click path does not use it: a click
+// arms a destination and the blow lands on the hero's action frame, which is
+// HitMonster's caller (internal/game/player). A session that registered both
+// this verb and the click verb on one kind would strike twice per click.
 //
 // The resolution itself is content (ADR-022's Resolver seam): Diablo's
 // PlrHitMonstCore lives in internal/diablo/combat and the diablo pack injects it.

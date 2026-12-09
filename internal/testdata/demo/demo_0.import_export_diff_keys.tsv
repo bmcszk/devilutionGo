@@ -30,7 +30,10 @@
 # lighting waves); the game.items.* content rows (the item-generation wave); and
 # the game.player.* PLAY-state rows (_pmode, currentFrame, the dest/future/tile/
 # old/last words, walkpath, the five _*Frames words, _pLightRad, plractive,
-# pfxnum, _ptargx/_ptargy) — wave 2's.
+# _ptargx/_ptargy) — the hero-destination-actions wave's. The pfxnum row closed
+# WITH that wave: the entity carries _pgfxnum (GFXNum) and the block decoder reads
+# it off the image (playerblock_decode.go:decodePlayerAnim), so a re-composed
+# export writes the save's own graphic word instead of a zero.
 #
 # key	count
 game.ActiveLightCount	1
@@ -89,4 +92,3 @@ game.monsters.toHit	84
 game.monsters.uniqueType	1
 game.monsters.var1	88
 game.monsters.var2	88
-game.player.pfxnum	1

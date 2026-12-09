@@ -15,6 +15,9 @@ const (
 	heroY = 0
 )
 
+// pathView is the gate's path seam, scripted: the tiles a walk reaches.
+type pathView map[world.Tile]bool
+
 // scriptedSession is the SessionView a test scripts: a level word plus a
 // blocked-tile table, so the create rule is provable without a level.
 type scriptedSession struct {
@@ -52,21 +55,29 @@ func (s scriptedSession) SpawnAllowed(tile world.Tile) bool { return !s.blocked[
 
 func (s scriptedSession) HeroRaised() bool { return s.hero }
 
-func TestGate_RejectsClickBeyondReach(t *testing.T) {
-	// given
+// TestGate_DropsAClickNoPathReaches pins the reach rule's retirement for the
+// click rows: a click is a DESTINATION, so its reach is the path's own length,
+// never one tile (RuleNoPath, MakePlrPath's search, player.cpp:3114-3130). A far
+// tile a path reaches is accepted; a tile no path reaches is dropped and emits
+// nothing (ADR-018 law 6).
+func TestGate_DropsAClickNoPathReaches(t *testing.T) {
+	// given a gate whose path search reaches only one of the two clicked tiles
+	far := world.Tile{X: heroX + 5, Y: heroY}
+	unreachable := world.Tile{X: heroX + 9, Y: heroY}
 	gate := world.NewGate(scriptedView{state: world.NewState()}, 0)
+	gate.SetPathView(pathView{far: true})
 
 	// when
-	atReach := gate.Reject(tileCommand(kernel.KindPlayerMove, 0, world.Tile{X: heroX + world.StepReach, Y: heroY}))
-	beyond := gate.Reject(tileCommand(kernel.KindPlayerMove, 0, world.Tile{X: heroX + world.StepReach + 1, Y: heroY}))
+	reachable := gate.Reject(tileCommand(kernel.KindPlayerMove, 0, far))
+	blocked := gate.Reject(tileCommand(kernel.KindPlayerMove, 0, unreachable))
 
 	// then
-	if atReach != world.RuleAccepted {
-		t.Fatalf("click at reach %d rejected with %q, want accepted", world.StepReach, atReach)
+	if reachable != world.RuleAccepted {
+		t.Fatalf("a five-tile click a path reaches judged %q, want accepted", reachable)
 	}
 
-	if beyond != world.RuleOutOfRange {
-		t.Fatalf("click past reach rejected with %q, want %q", beyond, world.RuleOutOfRange)
+	if blocked != world.RuleNoPath {
+		t.Fatalf("a click no path reaches judged %q, want %q", blocked, world.RuleNoPath)
 	}
 }
 
@@ -222,18 +233,41 @@ func TestGate_AcceptsACreateOnAWalkableSpawn(t *testing.T) {
 	}
 }
 
-func TestGate_RejectsAMouseWalkBeyondReach(t *testing.T) {
-	// given a gate over the real slice, with the hero at the origin
+func TestGate_JudgesAMouseWalkByItsPath(t *testing.T) {
+	// given a gate whose path search reaches one of the two tiles the bridge's
+	// walk row names
+	near := world.Tile{X: heroX + 1, Y: heroY}
+	far := world.Tile{X: heroX + 6, Y: heroY}
 	gate := world.NewGate(scriptedView{state: world.NewState()}, 0)
+	gate.SetPathView(pathView{near: true})
 
-	// when the bridge's walk row names a tile at reach and one step further
-	atReach := gate.Reject(tileCommand(kernel.KindMouseWalk, 0, world.Tile{X: heroX + world.StepReach, Y: heroY}))
-	beyond := gate.Reject(tileCommand(kernel.KindMouseWalk, 0, world.Tile{X: heroX + world.StepReach + 1, Y: heroY}))
+	// when
+	reachable := gate.Reject(tileCommand(kernel.KindMouseWalk, 0, near))
+	blocked := gate.Reject(tileCommand(kernel.KindMouseWalk, 0, far))
 
-	// then the walk row is judged like the click it is: the reach rule owns it
-	if atReach != world.RuleAccepted || beyond != world.RuleOutOfRange {
-		t.Fatalf("mouse walk at reach judged %q, beyond reach judged %q, want %q and %q",
-			atReach, beyond, world.RuleAccepted, world.RuleOutOfRange)
+	// then the walk row is judged like the destination it is
+	if reachable != world.RuleAccepted || blocked != world.RuleNoPath {
+		t.Fatalf("a reachable walk judged %q, an unreachable walked judged %q, want %q and %q",
+			reachable, blocked, world.RuleAccepted, world.RuleNoPath)
+	}
+}
+
+// TestGate_KeepsTheStepReachForAStickPush pins the reach StepReach still owns:
+// a stick push walks exactly one tile (WalkInDir, plrctrls.cpp:1725-1747), so a
+// push whose sector leaves it two tiles away is out of range whatever the path
+// search says — the click rule never judges a push.
+func TestGate_KeepsTheStepReachForAStickPush(t *testing.T) {
+	// given a gate whose path search reaches the tile the push would leave the
+	// hero two steps from
+	gate := world.NewGate(scriptedView{state: world.NewState()}, 0)
+	gate.SetPathView(pathView{})
+
+	// when a firm push names its sector with the hero already one tile out
+	k := kernel.Command{Kind: kernel.KindStickPush, A: 2, B: 2, C: 0}
+
+	// then the push's own one-tile reach judges it, not the path search
+	if got := gate.Reject(k); got != world.RuleAccepted {
+		t.Fatalf("a firm push judged %q, want accepted: the reach rule owns a step, not a click", got)
 	}
 }
 
@@ -306,3 +340,6 @@ func TestGate_DropsTickRateOutsideTheUpstreamRange(t *testing.T) {
 func tileCommand(kind kernel.Kind, tick uint32, tile world.Tile) kernel.Command {
 	return kernel.Command{Tick: tick, Kind: kind, A: int32(tile.X), B: int32(tile.Y)}
 }
+
+// PathExists reports whether the scripted path reaches tile.
+func (v pathView) PathExists(tile world.Tile) bool { return v[tile] }

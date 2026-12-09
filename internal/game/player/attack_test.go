@@ -1,0 +1,241 @@
+package player_test
+
+// Slice 2b: the blow is NOT instant. The click arms ACTION_ATTACKMON in its own
+// pass, and the damage lands on the animation's ACTION FRAME
+// (`currentFrame == _pAFNum-1`, player.cpp:792), the hero standing on the last
+// frame (player.cpp:851).
+//
+// Hand-derived from the committed class row (SwordShieldFrames 16,
+// SwordShieldActionFrame 9):
+//
+//   - the swing's frames are 0..15, so the blow's frame is _pAFNum-1 = 8;
+//   - StartAttack's dungeon skip is 0 and ProcessAnimationPending advances one
+//     frame in the click's own tick, so the frame at the start of tick N is N;
+//   - hence the blow lands on the tick numbered 8 — the swing's NINTH tick — and
+//     the hero stands on the tick numbered 15 (frames 0..15 = 16 frames).
+
+import (
+	"testing"
+
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/player"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
+)
+
+// TestAttackIsNotInstant pins the destination semantics end to end: the click
+// arms the destination and rolls nothing, the blow lands on the action frame, and
+// the hero stands on the last frame.
+//
+//nolint:revive,cyclop // the tick x phase matrix is the AC; splitting it would hide which cell failed
+func TestAttackIsNotInstant(t *testing.T) {
+	// given a hero standing next to a live monster
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
+
+	// when the attack click's tick and the ticks after it run
+	click := attackClick(0)
+	events := h.step(&click)
+
+	// then the destination was armed in the click's own pass and no blow was
+	// rolled yet
+	if got := h.hero.DestAction; got != player.ActionAttackMon {
+		t.Fatalf("destAction = %d after the click's pass, want ACTION_ATTACKMON %d", got, player.ActionAttackMon)
+	}
+
+	if h.blows != 0 {
+		t.Fatalf("blows = %d in the click's pass, want 0: the blow waits for the action frame", h.blows)
+	}
+
+	if got := h.hero.Mode; got != entities.ModeAttack {
+		t.Fatalf("mode = %d after the click's pass, want PM_ATTACK", got)
+	}
+
+	// the click's own tick already advanced the animation one frame:
+	// ProcessAnimationPending means processAnimation runs in the tick the
+	// animation starts (animationinfo.cpp:203-216), so frame 0 was shown and
+	// frame 1 is current
+	if got := h.hero.AnimInfo.CurrentFrame; got != 1 {
+		t.Fatalf("currentFrame = %d after the click's pass, want 1 (the pending tick's advance)", got)
+	}
+
+	// and the trace recorded the stance change
+	if indexOfKind(events, kernel.KindPlayerModeChanged) < 0 {
+		t.Fatalf("click tick events = %v, want a PlayerModeChanged to PM_ATTACK", events)
+	}
+
+	// when the swing plays out. The stance is read off the TRACE, not off the
+	// end of the tick: an armed ACTION_ATTACKMON re-arms the next swing in the
+	// same tick the hero stands (upstream re-attacks while the monster lives), so
+	// the stand is one event among two.
+	hitTick := -1
+	standTick := -1
+	diedTick := -1
+
+	for tick := uint32(1); tick <= 20; tick++ {
+		events := h.step(nil)
+
+		if hitTick < 0 && h.blows > 0 {
+			hitTick = int(tick)
+		}
+
+		if standTick < 0 && hasModeChange(events, entities.ModeStand) {
+			standTick = int(tick)
+		}
+
+		if indexOfKind(events, kernel.KindMonsterDied) >= 0 && diedTick < 0 {
+			diedTick = int(tick)
+		}
+	}
+
+	// then no roll for the eight ticks before the action frame, the blow on the
+	// action frame, and the stand on the last frame
+	if hitTick != 8 {
+		t.Fatalf("the blow landed on tick %d, want tick 8 (currentFrame == _pAFNum-1 == 8)", hitTick)
+	}
+
+	if diedTick != 8 {
+		t.Fatalf("KindMonsterDied on tick %d, want tick 8", diedTick)
+	}
+
+	if standTick != 15 {
+		t.Fatalf("the hero stood on tick %d, want tick 15 (currentFrame == numberOfFrames-1 == 15)", standTick)
+	}
+}
+
+// TestRangeThreeClickWalksThenAttacks pins the walk-then-attack shape: the click
+// paths to the monster (endspace=false, so the approach stops one tile short),
+// the hero walks the steps, and only then starts the swing whose blow lands on
+// its own action frame (player.cpp:1116-1135).
+//
+//nolint:revive // the walk-then-swing matrix is the AC; splitting it would hide which cell failed
+func TestRangeThreeClickWalksThenAttacks(t *testing.T) {
+	// given a monster three tiles from the hero
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 3, Y: hero.Y})
+
+	// when
+	click := attackClick(0)
+	events := h.step(&click)
+
+	// then the click path holds two steps (three tiles, one dropped)
+	if indexOfKind(events, kernel.KindPlayerPathed) < 0 {
+		t.Fatalf("click events = %v, want the path it armed", events)
+	}
+
+	if got := h.hero.Mode; got != entities.ModeWalk {
+		t.Fatalf("mode = %d after a ranged click, want PM_WALK: the hero walks first", got)
+	}
+
+	if h.blows != 0 {
+		t.Fatal("the ranged click rolled a blow in its own pass")
+	}
+
+	// and the hero closes the distance before striking
+	hitTick := -1
+	walkedTiles := 0
+
+	for tick := uint32(1); tick <= 40; tick++ {
+		events := h.step(nil)
+		walkedTiles += countKind(events, kernel.KindPlayerStep)
+
+		if hitTick < 0 && h.blows > 0 {
+			hitTick = int(tick)
+		}
+	}
+
+	// two steps complete on ticks 9 and 17 (the walk table), the swing starts in
+	// the second step's own tick, and its action frame follows eight ticks later
+	if walkedTiles != 2 {
+		t.Fatalf("PlayerStep events = %d, want the 2 steps the approach dropped one from", walkedTiles)
+	}
+
+	if hitTick != 25 {
+		t.Fatalf("the blow landed on tick %d, want tick 25 (17 for the second step + 8 to the action frame)", hitTick)
+	}
+}
+
+// TestCanChangeActionChainsOnlyFromTheActionFrame pins the ported guard
+// (player.h:761-774) and the distribution it governs: a second attack before
+// _pAFNum is refused, and from _pAFNum on the chained animation carries the
+// previous attack's skipped frames (animationinfo.cpp:94-101), which the
+// rendering frame proves — the cold swing renders frame 0, the chained one
+// renders frame 10.
+func TestCanChangeActionChainsOnlyFromTheActionFrame(t *testing.T) {
+	// given a hero mid-swing on its first frame
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.s.StartAttackNow(player.DirSouthEast)
+	cold := h.hero.AnimInfo.FrameToUseForRendering(&animation.ProgressSink{})
+
+	// when the guard is consulted on that frame and the swing plays out to the
+	// action frame
+	refused := h.s.CanChangeAction()
+	for h.hero.AnimInfo.CurrentFrame < h.hero.AFNum {
+		h.step(nil)
+	}
+
+	// then it refused before _pAFNum, opens from _pAFNum on, and a chained start
+	// carries the previous swing's skipped frames (animationinfo.cpp:94-101)
+	if refused {
+		t.Fatal("CanChangeAction on the swing's first frame = true, want false before _pAFNum")
+	}
+
+	if !h.s.CanChangeAction() {
+		t.Fatalf("CanChangeAction at currentFrame %d = false, want true from _pAFNum",
+			h.hero.AnimInfo.CurrentFrame)
+	}
+
+	chainedFrame := h.hero.AnimInfo.CurrentFrame
+	h.s.StartAttackNow(player.DirSouthEast)
+
+	chained := h.hero.AnimInfo.FrameToUseForRendering(&animation.ProgressSink{})
+
+	// and the two rendering frames are the hand-derived pair: a cold swing shows
+	// frame 0 and a swing chained at frame 9 shows frame 10 (16 - (16-9-1))
+	if cold != 0 {
+		t.Fatalf("the cold swing's rendering frame = %d, want 0", cold)
+	}
+
+	if chainedFrame != 9 {
+		t.Fatalf("the chain started at frame %d, want _pAFNum 9", chainedFrame)
+	}
+
+	if chained != 10 {
+		t.Fatalf("the chained swing's rendering frame = %d, want 10", chained)
+	}
+}
+
+// TestAttackClickOnACorpseArmsNothing pins the content guard: a click on a
+// monster with no life changes nothing, so no destination is armed and no event
+// is raised (ADR-018 law 2).
+func TestAttackClickOnACorpseArmsNothing(t *testing.T) {
+	// given a hero with no monster under the click
+	h := newHarness(t, world.Tile{X: 10, Y: 10})
+
+	// when
+	events := h.s.AttackMonster(0)
+
+	// then
+	if len(events) != 0 {
+		t.Fatalf("a click on no monster emitted %v, want nothing", events)
+	}
+
+	if h.hero.DestAction != player.ActionNone {
+		t.Fatalf("destAction = %d, want ACTION_NONE", h.hero.DestAction)
+	}
+}
+
+// hasModeChange reports whether the tick announced a transition into mode.
+func hasModeChange(events []kernel.Event, mode entities.Mode) bool {
+	for _, event := range events {
+		if event.Kind == kernel.KindPlayerModeChanged && event.A == int32(mode) {
+			return true
+		}
+	}
+
+	return false
+}

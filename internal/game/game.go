@@ -198,8 +198,20 @@ func (g *Game) TickDelay() time.Duration {
 	return g.tickDelay
 }
 
-// ProcessPlayers (diablo.cpp:1530).
-func (*Game) ProcessPlayers() {}
+// ProcessPlayers (diablo.cpp:1530) runs the hero's one ordered per-tick pass: it
+// SUBMITS the KindProcessPlayers command, which the kernel dispatches in the
+// tick's ordered pass (ADR-018 laws 1 and 3) — the same shape ProcessMonsters
+// uses, and the seam internal/game/player's handler fills.
+//
+// A kernel with no player handler registered dispatches nothing, which is what
+// makes every landed oracle that builds its kernel by hand unchanged.
+func (g *Game) ProcessPlayers() {
+	if g.Kernel == nil {
+		return
+	}
+
+	g.Kernel.Submit(kernel.Command{Tick: g.TickCount, Kind: kernel.KindProcessPlayers})
+}
 
 // ProcessMonsters (diablo.cpp:1537) runs the monster AI's one ordered per-tick
 // pass: it SUBMITS the KindProcessMonsters command, which the kernel dispatches in
@@ -265,14 +277,27 @@ func (*Game) ProcessQuests() {}
 // ProcessInput exactly as upstream (X:diablo.cpp:229-232); only the kernel
 // pass runs, so a queued SetTickRate lands on a tick that actually runs.
 func (g *Game) runGameTick() {
-	g.runKernelPass()
-
-	// diablo.cpp:1528-1531 guards ProcessPlayers with gbProcessPlayers, which
-	// is not ported yet, so the player phase always runs.
+	// THE PASS-ORDER CORRECTION (diablo.cpp:1526-1545): upstream's GameLogic runs
+	// ProcessInput, then the per-tick verbs. Our kernel pass IS the ProcessInput
+	// position, so the player's and the monsters' per-tick commands are SUBMITTED
+	// before it: a click the input phase queued for this tick is then dispatched
+	// before the pass that reads the destination it armed, and the walk/attack
+	// action frame lands on the tick the verb ran. One ordered pass per tick is
+	// preserved (ADR-018 law 3) — nothing passes twice.
+	//
+	// diablo.cpp:1528-1531 guards ProcessPlayers with gbProcessPlayers, which is
+	// not ported yet, so the player phase always runs.
 	g.ProcessPlayers()
 
 	if g.LevelType != LevelTypeTown {
 		g.ProcessMonsters()
+	}
+
+	g.runKernelPass()
+
+	// The phase order after the verbs (diablo.cpp:1537-1552). Objects, missiles,
+	// items and the light/vision pair follow the monsters.
+	if g.LevelType != LevelTypeTown {
 		g.ProcessObjects()
 		g.ProcessMissiles()
 		g.ProcessItems()

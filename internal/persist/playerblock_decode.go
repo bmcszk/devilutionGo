@@ -195,12 +195,13 @@ func decodePlayerCore(in *recordReader, player *entities.Player) {
 	}
 }
 
-// decodePlayerAnim reads the direction, frame counts and the two derived widths
-// (loadsave.cpp:1297-1330).
+// decodePlayerAnim reads the direction, the weapon graphic and the four animation
+// words (loadsave.cpp:1297-1330). The frame table itself is the LATER block
+// (decodePlayerAnimationCounts); this slot carries _pgfxnum.
 func decodePlayerAnim(in *recordReader, player *entities.Player, words *PlayerBlockWords) {
 	player.Direction = uint8(readI32(in))
 	in.skip(4) // Unused
-	player.AnimationFrameCounts[0] = int8(in.le32())
+	player.GFXNum = uint8(in.le32())
 	in.skip(4) // Skip pointer _pAnimData
 	player.AnimInfo.TicksPerFrame = int8(readI32(in) + 1)
 	player.AnimInfo.TickCounterOfCurrentFrame = int8(readI32(in))

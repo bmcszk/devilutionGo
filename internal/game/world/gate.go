@@ -5,10 +5,11 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 )
 
-// StepReach is the furthest tile one click command may act on. The slice
-// executes one grid step per command, so a click beyond an adjacent tile is out
-// of range until the path-following bean turns a click into a path (ADR-018
-// law 6 drops the rest).
+// StepReach is the furthest tile one grid STEP may act on: the stick-push verb
+// walks one tile per decision (WalkInDir, plrctrls.cpp:1725-1747). A mouse click
+// is a DESTINATION and is no longer measured by reach — it is judged by whether
+// a path reaches it (RuleNoPath), which is the hero-destination-actions slice's
+// change; RuleOutOfRange keeps only its tick-rate-unrelated tile rows.
 const StepReach = 1
 
 // Gate rules, in decision order: the first failing rule names the rejection.
@@ -20,7 +21,14 @@ const (
 	RuleBlockedSpawn GateRule = "blocked-spawn"
 	// RuleNoHero drops a save in a session that raised no hero: there is
 	// nothing to freeze, so the pass could not change anything (heroRule).
-	RuleNoHero     GateRule = "no-hero"
+	RuleNoHero GateRule = "no-hero"
+	// RuleNoPath drops a click no path reaches: the hero cannot stand on or
+	// beside anything the search cannot get to, so the pass could change nothing
+	// (ADR-018 law 6). It replaces RuleOutOfRange for the click rows, whose reach
+	// is the path's own length (MakePlrPath, player.cpp:3114-3130).
+	RuleNoPath GateRule = "no-path"
+	// RuleOutOfRange keeps the one-step reach a STICK push is held to
+	// (StepReach): a push walks exactly one tile (WalkInDir, plrctrls.cpp:1725).
 	RuleOutOfRange GateRule = "out-of-range"
 	RuleDeadTarget GateRule = "dead-target"
 	RuleCooldown   GateRule = "cooldown"
@@ -84,6 +92,15 @@ type HydrateView interface {
 	Hydrated() bool
 }
 
+// PathView is the read-only path state a click is judged by: whether a walk path
+// reaches a tile. It is a consumer-defined seam — the world slice answers it over
+// the same FindPath the destination machine runs — so a test can script a refusal
+// without a level. A gate with no PathView judges no path.
+type PathView interface {
+	// PathExists reports whether the hero can walk to tile.
+	PathExists(tile Tile) bool
+}
+
 // PlacementView is the read-only state the placement rules consult. It is a
 // consumer-defined seam: the diablo layer's monster registry fills it, so this
 // layer judges a placement without holding the monster table (ADR-008).
@@ -119,6 +136,7 @@ type Gate struct {
 	hero     HeroView
 	place    PlacementView
 	hydrate  HydrateView
+	path     PathView
 	cooldown uint32
 	last     map[kernel.Kind]uint32
 }
@@ -146,6 +164,11 @@ func NewSessionGate(view View, session SessionView, cooldown uint32) *Gate {
 // state is built on top of the gate's world slice. A gate with no view judges no
 // hydrate.
 func (g *Gate) SetHydrateView(view HydrateView) { g.hydrate = view }
+
+// SetPathView wires the path view a click is judged by. It is set after the gate
+// exists for the same reason SetPlacementView is: the world slice that answers it
+// is built on top of the gate's view.
+func (g *Gate) SetPathView(view PathView) { g.path = view }
 
 // SetPlacementView wires the monster placement view. It is set after the gate
 // exists because the registry that fills it is built on top of the same world
@@ -184,10 +207,10 @@ func (g *Gate) tileRule(c kernel.Command) GateRule {
 	return g.rejection(c, tile)
 }
 
-// rejection applies the three rules in order: reach, target, cooldown.
+// rejection applies the three rules in order: path, target, cooldown.
 func (g *Gate) rejection(c kernel.Command, tile Tile) GateRule {
-	if g.view.Range(tile) > StepReach {
-		return RuleOutOfRange
+	if reaches := g.reachRule(c, tile); reaches != RuleAccepted {
+		return reaches
 	}
 
 	if c.Kind == kernel.KindPlayerAttack {
@@ -197,6 +220,26 @@ func (g *Gate) rejection(c kernel.Command, tile Tile) GateRule {
 	}
 
 	return g.cooldownRule(c)
+}
+
+// reachRule judges a command's reach: a click is a DESTINATION and passes when a
+// walk path reaches its tile (RuleNoPath), a stick push keeps the one-tile reach
+// it walks (StepReach, RuleOutOfRange). A gate with no PathView judges no click:
+// a gate that owns no path search must not invent one.
+func (g *Gate) reachRule(c kernel.Command, tile Tile) GateRule {
+	if c.Kind == kernel.KindStickPush {
+		if g.view.Range(tile) > StepReach {
+			return RuleOutOfRange
+		}
+
+		return RuleAccepted
+	}
+
+	if g.path == nil || g.path.PathExists(tile) {
+		return RuleAccepted
+	}
+
+	return RuleNoPath
 }
 
 // cooldownRule drops a command that arrives before the previous one of its kind

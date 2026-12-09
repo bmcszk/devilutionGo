@@ -206,6 +206,31 @@ const (
 	// (ADR-018 law 2): UpdateVision/UpdateLighting were both false).
 	KindVisionProcessed Kind = "VisionProcessed"
 
+	// KindProcessPlayers runs the hero's one ordered per-tick pass
+	// (ProcessPlayers, player.cpp:2973-3061): the armed destination steps the
+	// walk path once, fires the action frame it names, and advances the
+	// animation. It is a command with no payload because it acts on the whole
+	// hero, not on one tile; the verbs it runs are part of the trace like every
+	// other handler's (ADR-018 laws 1 and 3).
+	//
+	// It is submitted by the tick driver BEFORE the pass, in the ProcessInput
+	// position (diablo.cpp:1526-1531), so the click a tick's input phase queued
+	// is dispatched before the pass that reads the destination it armed.
+	KindProcessPlayers Kind = "ProcessPlayers"
+	// KindPlayerPathed announces a click turned into a walk path (MakePlrPath,
+	// player.cpp:3114-3130): A is the number of steps the path holds, B and C
+	// the target tile packed as Y*SizeX+X.
+	KindPlayerPathed Kind = "PlayerPathed"
+	// KindPlayerStep announces one completed walk step — the animation frame the
+	// hero's TILE moves on (DoWalk's `position.tile = position.temp`,
+	// player.cpp:417-422): A is the direction the step walked, B and C the tile
+	// it arrived on, packed as Y*SizeX+X.
+	KindPlayerStep Kind = "PlayerStep"
+	// KindPlayerModeChanged announces one hero stance transition (Player::_pmode,
+	// player.h:110-122): A is the mode word. The mode gates every action frame,
+	// so the trace records it.
+	KindPlayerModeChanged Kind = "PlayerModeChanged"
+
 	// KindProcessMonsters runs the monster AI's one ordered per-tick pass
 	// (ProcessMonsters, monster.cpp:4266-4349). It is a command with no
 	// payload because it acts on the whole registry, not on one monster; the

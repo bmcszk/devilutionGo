@@ -84,9 +84,22 @@ type Player struct {
 
 	// AnimInfo (player.h:262): current animation state.
 	AnimInfo animation.Info
-	// AnimationFrameCounts ports AnimationData[enum_size<player_graphic>]
-	// (player.h:286): frame counts per player_graphic (Stand..Block, 9).
+	// AnimationFrameCounts is the save block's per-animation frame table, in the
+	// SAVE's record order — _pNFrames, _pWFrames, _pAFrames, _pSFrames,
+	// _pHFrames, _pDFrames, _pBFrames, then the two unused slots
+	// (loadsave.cpp:1430-1466; the upstream Player keeps them as seven separate
+	// int8 fields, player.h:278-291). The player package's named slots map a
+	// player_graphic onto its own record here.
 	AnimationFrameCounts [9]int8
+	// AFNum is _pAFNum (player.h:279): the attack animation frame the blow
+	// lands on (DoAttack, player.cpp:792). SetPlrAnims writes it from the
+	// class row's weapon action frame.
+	AFNum int8
+	// SFNum is _pSFNum (player.h:280): the casting action frame.
+	SFNum int8
+	// GFXNum is _pgfxnum (loadsave.cpp:428): the low nibble is the equipped
+	// weapon graphic (player.h:98-110), the high nibble the armour graphic.
+	GFXNum uint8
 	// InvGrid[InventoryGridCells] (player.h:298).
 	InvGrid [InventoryGridCells]int8
 
