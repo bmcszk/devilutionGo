@@ -23,7 +23,10 @@ func TestStructSizesPinned(t *testing.T) {
 		// Player grew by 896 bytes for the same reason: its seven body slots, forty
 		// inventory slots, eight belt slots and the cursor item are Items, so the
 		// item's AnimInfo widening carries through (56 x 16).
-		{"Player", func() uintptr { return unsafe.Sizeof(entities.Player{}) }, 20608},
+		// Player grew by 8 bytes when the destination machine landed: _pAFNum and
+		// _pSFNum (the two action-frame words the class row fills) plus the
+		// _pgfxnum byte, padded to the word boundary (player.h:284-291).
+		{"Player", func() uintptr { return unsafe.Sizeof(entities.Player{}) }, 20616},
 		{"Monster", func() uintptr { return unsafe.Sizeof(entities.Monster{}) }, 224},
 		{"Object", func() uintptr { return unsafe.Sizeof(entities.Object{}) }, 144},
 		// Item grew by 16 bytes when AnimInfo landed (items.h:196-199): SaveItem

@@ -26,15 +26,30 @@ var faceDir = [3][3]int8{
 	{6, 5, 7}, // RIGHT: East, NorthEast, SouthEast
 }
 
-// RegisterMovement wires the walk verbs that own the grid slice onto k: the
-// tile commands (a PlayerMove click and the bridge's KindMouseWalk row, both
+// RegisterMovement wires the LEGACY single-step walk verbs onto k: the tile
+// commands (a PlayerMove click and the bridge's KindMouseWalk row, both
 // carrying x/y) step to the tile they name, and a firm KindStickPush steps one
 // tile toward its sector (WalkInDir, plrctrls.cpp:1725-1747). Each announces
 // PlayerMoved; a step the grid refuses changes nothing and emits nothing
 // (ADR-018 laws 2 and 3).
+//
+// It is the world slice's own wiring (its tests and the smoke harness); a lane
+// that runs the hero's destination machine registers RegisterStickMovement
+// instead — the walk kinds then belong to the click verbs ALONE, so an adjacent
+// click arms a path instead of teleporting (review F1: two handlers on one kind
+// dispatch in registration order, and the instant one ran first).
 func RegisterMovement(k *kernel.Kernel, s *State) {
 	k.Register(kernel.KindPlayerMove, moveHandler(s))
 	k.Register(kernel.KindMouseWalk, moveHandler(s))
+	k.Register(kernel.KindStickPush, stickPushHandler(s))
+}
+
+// RegisterStickMovement wires ONLY the stick push onto k: the window's arrow
+// keys walk one tile per firm push (WalkInDir, plrctrls.cpp:1725-1747), while
+// the walk CLICK kinds (KindPlayerMove, KindMouseWalk) are the destination
+// machine's (player.RegisterClicks) — it arms the whole path and DoWalk moves
+// the tile at the walk animation's last frame, so the click never teleports.
+func RegisterStickMovement(k *kernel.Kernel, s *State) {
 	k.Register(kernel.KindStickPush, stickPushHandler(s))
 }
 

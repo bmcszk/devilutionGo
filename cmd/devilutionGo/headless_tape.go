@@ -104,7 +104,10 @@ func runHeadlessTape(opts runOptions) int {
 		return exitTapeFailed
 	}
 
-	replay := game.NewDemoReplay(g.Kernel).WithHydrate(lane.demoHydrate())
+	replay := game.NewDemoReplay(g.Kernel).
+		WithHydrate(lane.demoHydrate()).
+		WithPerTickVerbs(lane.perTickVerbs).
+		WithClickRouter(lane.clickRouter())
 
 	hash, err := replay.ReplayUpstream(bytes.NewReader(raw))
 	if err != nil {

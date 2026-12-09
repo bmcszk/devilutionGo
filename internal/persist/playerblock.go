@@ -154,7 +154,7 @@ func writePlayerCore(out *recordWriter, player entities.Player) {
 func writePlayerAnim(out *recordWriter, player entities.Player, env PlayerBlockEnv, words PlayerBlockWords) {
 	out.i32(int32(player.Direction))
 	out.zeroes(4) // Unused
-	out.u32(uint32(player.AnimationFrameCounts[0]))
+	out.u32(uint32(player.GFXNum))
 	out.zeroes(4) // Skip pointer _pAnimData
 	out.i32(int32(max(int(player.AnimInfo.TicksPerFrame)-1, 0)))
 	out.i32(int32(player.AnimInfo.TickCounterOfCurrentFrame))

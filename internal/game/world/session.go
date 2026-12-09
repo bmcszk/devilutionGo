@@ -170,7 +170,7 @@ func (s *State) spawnNear(spawn Tile) (Tile, bool) {
 	}
 
 	near, ok := engine.FindClosestValidPosition(
-		func(p engine.Point) bool { return s.posOkPlayer(Tile{X: p.X, Y: p.Y}) },
+		func(p engine.Point) bool { return s.PosOkPlayer(Tile{X: p.X, Y: p.Y}) },
 		engine.Point{X: spawn.X, Y: spawn.Y}, 1, spawnSearchRadius,
 	)
 
@@ -182,7 +182,7 @@ func (s *State) spawnNear(spawn Tile) (Tile, bool) {
 func (s *State) spawnInWindow(spawn Tile) (Tile, bool) {
 	for _, offset := range syncInitOffsets {
 		tile := Tile{X: spawn.X + offset[0], Y: spawn.Y + offset[1]}
-		if s.posOkPlayer(tile) {
+		if s.PosOkPlayer(tile) {
 			return tile, true
 		}
 	}
@@ -225,7 +225,7 @@ func (g *Grid) tileProperties(x, y int) TileProperties {
 	return g.SOLData[piece]
 }
 
-// posOkPlayer is this slice's share of PosOkPlayer (player.cpp:3086-3112): the
+// PosOkPlayer is PosOkPlayer (player.cpp:3086-3112): the
 // tile must be inside the dungeon, walkable, and free of a living monster. The
 // other-player branch needs the multiplayer player registry, which this slice
 // does not carry yet, so it stops there instead of inventing occupancy.
@@ -233,7 +233,7 @@ func (g *Grid) tileProperties(x, y int) TileProperties {
 // The monster branch is upstream's, in its order: a town session blocks every
 // occupied tile (dMonster ids only exist on a loaded dungeon level), and on a
 // dungeon level only a corpse leaves the tile free (player.cpp:3099-3109).
-func (s *State) posOkPlayer(tile Tile) bool {
+func (s *State) PosOkPlayer(tile Tile) bool {
 	if !InDungeonBounds(tile.X, tile.Y) || !s.grid.IsTileWalkable(tile.X, tile.Y) {
 		return false
 	}
@@ -505,4 +505,42 @@ func writeLoadedIndexes[T uint8 | int8](cells []T, set func(int, int, int)) {
 			}
 		}
 	}
+}
+
+// CanStep is CanStep for two session tiles (tile_properties.cpp:66-86): the path
+// search's step predicate, so a walk path is built over the same corner rules a
+// single step is judged by.
+func (s *State) CanStep(from, to Tile) bool {
+	return s.grid.CanStep(from.X, from.Y, to.X, to.Y)
+}
+
+// MoveHero writes the hero onto tile — the tile write every completed walk step
+// performs (DoWalk's `player.position.tile = player.position.temp`,
+// player.cpp:417-422): the old dPlayer cell is cleared, the new one claimed, and
+// the tile is marked explored (the reveal that rides the same step,
+// player.cpp:427-428).
+func (s *State) MoveHero(tile Tile) {
+	s.setHero(tile)
+
+	if InDungeonBounds(tile.X, tile.Y) {
+		s.grid.Flags[tile.Y][tile.X] |= FlagExplored
+	}
+}
+
+// PathExists reports whether FindPath reaches tile from the hero over the same
+// predicates MakePlrPath uses. The gate's RuleNoPath reads it: a click no path
+// reaches cannot change anything (ADR-018 law 6).
+func (s *State) PathExists(tile Tile) bool {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return false
+	}
+
+	path := make([]int8, engine.MaxPathLengthPlayer)
+
+	steps := engine.FindPath(
+		func(from, to engine.Point) bool { return s.CanStep(Tile{X: from.X, Y: from.Y}, Tile{X: to.X, Y: to.Y}) },
+		func(point engine.Point) bool { return s.PosOkPlayer(Tile{X: point.X, Y: point.Y}) },
+		engine.Point{X: s.hero.X, Y: s.hero.Y}, engine.Point{X: tile.X, Y: tile.Y}, path)
+
+	return steps > 0
 }

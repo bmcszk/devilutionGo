@@ -72,6 +72,14 @@ func TestHeadlessTapeBootsFromTheReferenceSave(t *testing.T) {
 	if boot.hash == emptyTraceHash {
 		t.Fatal("the tape's trace hash is the empty-trace basis: no command reached a handler")
 	}
+
+	// and the tape's clicks are NOT vacuous: the lane's real screen-to-tile seam
+	// resolves recorded presses onto tiles the hero does not stand on, so walk
+	// commands reach the destination machine (review F3: the stub resolved every
+	// press to the hero's own tile and armed nothing)
+	if got := boot.walkCommands(); got == 0 {
+		t.Fatal("the replay dispatched no walk command, want the tape's clicks armed as paths")
+	}
 }
 
 // TestHeadlessTapeHydratesAtTickZero pins the ORDER on the production wiring: the
@@ -141,6 +149,21 @@ func TestHeadlessTapeWithoutTheHydrateRegistrationBootsNothing(t *testing.T) {
 	}
 }
 
+// walkCommands counts the walk commands the replay dispatched over every pass.
+func (b tapeBoot) walkCommands() int {
+	total := 0
+
+	for tick := range uint32(b.replay.Stats().Ticks) {
+		for _, command := range b.lane.game.Kernel.TraceCommandsAt(tick) {
+			if command.Kind == kernel.KindMouseWalk || command.Kind == kernel.KindMouseAttack {
+				total++
+			}
+		}
+	}
+
+	return total
+}
+
 // assertTapeLoadState pins the session's OBSERVABLE state after the run: the
 // hydrated monster set, floor, level and hero — never the Submit that queued the
 // command.
@@ -187,7 +210,14 @@ func bootTapeLikeTheCommandLine(t *testing.T) tapeBoot {
 		t.Fatalf("registerHydrateFromReference: %v", err)
 	}
 
-	replay := game.NewDemoReplay(g.Kernel).WithHydrate(lane.demoHydrate())
+	// the command line's own wiring: the per-tick verbs (the hero's pass, the
+	// monsters' AI pass and the reveal pass) and the click router that resolves a
+	// recorded press through the lane's real screen-to-tile seam (review F3 — a
+	// boot without them would not exercise the lane the binary runs).
+	replay := game.NewDemoReplay(g.Kernel).
+		WithHydrate(lane.demoHydrate()).
+		WithPerTickVerbs(lane.perTickVerbs).
+		WithClickRouter(lane.clickRouter())
 
 	hash, err := replay.ReplayUpstream(bytes.NewReader(raw))
 	if err != nil {

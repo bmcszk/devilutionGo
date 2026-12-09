@@ -62,7 +62,7 @@ func (s *State) Level() (level, levelType int, ok bool) {
 // starting vitals. The tile must be somewhere the player may stand, so a hero is
 // never raised into a wall; ok=false changes nothing.
 func (s *State) CreateFromPack(pack StartingPack, tile Tile) bool {
-	if !s.posOkPlayer(tile) {
+	if !s.PosOkPlayer(tile) {
 		return false
 	}
 
@@ -85,13 +85,17 @@ func (s *State) HeroRaised() bool { return s.packRaised }
 
 // SpawnAllowed reports whether a hero may be raised on tile: the tile rules the
 // player's own position already answers, so a create cannot land in a wall.
-func (s *State) SpawnAllowed(tile Tile) bool { return s.posOkPlayer(tile) }
+func (s *State) SpawnAllowed(tile Tile) bool { return s.PosOkPlayer(tile) }
 
-// StepTo walks the player to tile when the step is possible: the destination is
-// one tile away inside the dungeon, and the grid lets the player step there
-// (CanStep reads the diagonal corners, tile_properties.cpp:66-86). Longer walks
-// are a path, which this slice does not carry yet; a refused step moves nobody,
-// so the handler emits no event (law 2).
+// StepTo walks the player ONE tile — the stick path's step (WalkInDir,
+// plrctrls.cpp:1725-1747): the destination must be one tile away inside the
+// dungeon, and the grid must let the player step there (CanStep reads the
+// diagonal corners, tile_properties.cpp:66-86). A refused step moves nobody, so
+// the handler emits no event (law 2).
+//
+// A CLICK is not a step: the destination machine (player.WalkTo) builds the
+// whole path and DoWalk writes the tile at the walk animation's last frame, so
+// no walk click reaches this function in the device lane (review F1/N7).
 func (s *State) StepTo(tile Tile) bool {
 	if s.Range(tile) != StepReach || !InDungeonBounds(tile.X, tile.Y) {
 		return false

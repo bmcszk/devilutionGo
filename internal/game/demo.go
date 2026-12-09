@@ -47,6 +47,12 @@ type DemoReplay struct {
 	// booted records that the hydrate command was submitted, so a second replay on
 	// the same adapter does not boot twice.
 	booted bool
+	// verbs is the per-tick phase hook: the driver submits the tick's gameplay
+	// commands (ProcessPlayers and its siblings) AFTER the recorded inputs are
+	// buffered and BEFORE the pass, which is the ProcessInput -> ProcessPlayers
+	// order a real GameLogic runs (diablo.cpp:1526-1531). A nil hook leaves the
+	// replay driving the recorded input alone.
+	verbs func(tick uint32)
 }
 
 // DemoReplayStats is the accounting of one replay: the record histogram, the
@@ -108,6 +114,21 @@ func (d *DemoReplay) WithClickRouter(router *ClickRouter) *DemoReplay {
 // (timedemo_test.cpp:69-76). A nil source leaves the replay booting as before.
 func (d *DemoReplay) WithHydrate(source HydrateSource) *DemoReplay {
 	d.hydrate = source
+
+	return d
+}
+
+// WithPerTickVerbs wires the per-tick phase hook: after the tick's recorded inputs
+// are buffered and before the pass, the hook submits the tick's gameplay commands
+// — the hero's KindProcessPlayers, the monsters' KindProcessMonsters — so a
+// replayed tape advances the DESTINATION machine exactly as the window's Game
+// does. Without it a replay carries inputs and dispatches them, but no phase ever
+// reads the state they armed.
+//
+// The order is load-bearing: the buffered input is submitted first, so the click
+// is dispatched before the pass that reads the destination it set.
+func (d *DemoReplay) WithPerTickVerbs(verbs func(tick uint32)) *DemoReplay {
+	d.verbs = verbs
 
 	return d
 }
@@ -271,6 +292,10 @@ func (d *DemoReplay) pass() {
 	}
 
 	d.pending = nil
+
+	if d.verbs != nil {
+		d.verbs(d.tick)
+	}
 
 	d.noteHydrated(d.kernel.Pass(d.tick))
 	d.tick++
