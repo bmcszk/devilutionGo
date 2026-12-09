@@ -104,11 +104,17 @@ var waveOwnedKeys = []string{
 // GamemenuNewGame writes, gamemenu.cpp:105-108) and upstream loads it through
 // `LoadGame(true)` -> `LoadGameLevel(firstflag, ENTRY_LOAD)`, where
 // `LoadGameLevelInitPlayers` SKIPS `InitPlayer` exactly for `ENTRY_LOAD`
-// (diablo.cpp:3223-3224). So upstream's own ProcessPlayers do-while never runs
-// CheckNewPath for a PM_QUIT hero (the stand/new-level/quit arm reports "not
-// finished", player.cpp:3023-3028) and the reference walkpath stays all WALK_NONE
-// while the tape's clicks still arm paths. Reproducing that IS the parity: the
-// differing slots are the clicks' tails the hero never consumed.
+// (diablo.cpp:3223-3224).
+//
+// Upstream's ProcessPlayers do-while DOES call CheckNewPath for that hero — the
+// call is unconditional in the loop body (player.cpp:3056); what makes it a
+// no-op is CheckNewPath's OWN `_pmode == PM_STAND` guards (player.cpp:1119,
+// :1192), which a PM_QUIT hero never passes, so the clicked path is never
+// stepped and the reference walkpath stays all WALK_NONE while the tape's clicks
+// still arm paths. Reproducing that IS the parity. (The 4 differing slots are
+// the camera seam's too: the replay starts from the END-state save, so the
+// original recording's click targets and the replay's differ — PM_QUIT only
+// explains why NEITHER side consumes the path.)
 var waveDeviationKeys = []string{"game.player.walkpath"}
 
 // tapeRun is one finished tape replay: the session it played on, its kernel, the

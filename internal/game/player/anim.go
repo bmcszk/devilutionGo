@@ -114,9 +114,17 @@ func (s *Session) applyAttackFrames(row AnimRow, weapon uint8) {
 }
 
 // applyWeaponIndependentFrames writes the death and casting rows, which do not
-// depend on the weapon (player.cpp:2269-2272). The Warrior's bow idle override
-// (player.cpp:2270-2271) is part of the same unreachable armour branch and stays
-// with it.
+// depend on the weapon (player.cpp:2267-2269).
+//
+// Two of upstream's three sibling writes in that block are NOT ported, and they
+// are NOT the same branch (review N2):
+//   - the Warrior/Barbarian BOW idle override `_pNFrames = 8`
+//     (player.cpp:2270-2271) IS reachable — it is guarded on the class, the bow
+//     graphic and leveltype != DTYPE_TOWN, independent of the armour index — so
+//     a warrior holding a bow keeps the row's 10 idle frames here where upstream
+//     writes 8 (recorded deviation, home: the class-row/equipment bean);
+//   - the armour death override `_pDFrames = 15` (player.cpp:2272-2273) is
+//     unreachable this session: _pgfxnum's armour half has no producer.
 func (s *Session) applyWeaponIndependentFrames(row AnimRow) {
 	hero, _ := s.hero()
 
