@@ -322,6 +322,65 @@ func TestDeviceLane_ClickOffTheHeroTileArmsThePath(t *testing.T) {
 	}
 }
 
+// TestDeviceLane_GateDropsAnUnreachableWalk pins the production gate's path view
+// (review F4): a walk click NO PATH REACHES is dropped before dispatch (ADR-018
+// law 6, RuleNoPath), not dispatched into a handler that silently emits nothing.
+// assembleDeviceLane wires SetPathView beside the placement and hydrate views;
+// without it the gate judged no click at all.
+func TestDeviceLane_GateDropsAnUnreachableWalk(t *testing.T) {
+	// given the booted lane with the hero walled in by a ring of solid tiles
+	src := &engine.MockTickSource{}
+	g := game.NewGame(src)
+	lane := bootDeviceLane(src, g)
+	requireKernel(t, g)
+	hero := lane.state.Hero()
+	wallRing(lane.state, hero)
+
+	// when a walk click names a tile outside the ring
+	outside := world.Tile{X: hero.X + 3, Y: hero.Y - 3}
+	click := kernel.Command{Kind: kernel.KindMouseWalk, A: int32(outside.X), B: int32(outside.Y), Tick: g.TickCount}
+	if lane.input.SubmitDecision(click) {
+		t.Fatalf("gate accepted the walk to %v, want RuleNoPath to drop it", outside)
+	}
+
+	lane.frame(func() {})
+
+	// then it never reached a handler (the trace carries no walk click)
+	for _, command := range g.Kernel.TraceCommandsAt(0) {
+		if command.Kind == kernel.KindMouseWalk {
+			t.Fatalf("the unreachable walk was dispatched: tick 0 commands = %v", g.Kernel.TraceCommandsAt(0))
+		}
+	}
+}
+
+// wallRing walls a tile in: its eight neighbours become solid, so no path
+// reaches anything outside the ring.
+func wallRing(state *world.State, center world.Tile) {
+	for deltaX := -1; deltaX <= 1; deltaX++ {
+		for deltaY := -1; deltaY <= 1; deltaY++ {
+			if deltaX == 0 && deltaY == 0 {
+				continue
+			}
+
+			makeSolid(state, world.Tile{X: center.X + deltaX, Y: center.Y + deltaY})
+		}
+	}
+}
+
+// makeSolid walls one tile of the session grid: the SOL record a solid piece
+// carries, so PosOkPlayer and the path search both refuse it.
+func makeSolid(state *world.State, tile world.Tile) {
+	const solidPiece = 1
+
+	state.Grid().Piece[tile.Y][tile.X] = solidPiece
+
+	if len(state.Grid().SOLData) <= solidPiece {
+		state.Grid().SOLData = append(state.Grid().SOLData, world.TileSolid)
+	}
+
+	state.Grid().SOLData[solidPiece] = world.TileSolid
+}
+
 // requireKernel stops a test at a named failure when the boot left the kernel
 // nil, so a wiring regression reports itself instead of panicking inside the
 // kernel's accessors (review s6e F1's "assert the boot" clause).

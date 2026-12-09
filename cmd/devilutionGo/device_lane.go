@@ -197,6 +197,10 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// The hydrate verb's exclusivity rule: a session that raised a hero from a
 	// class pack cannot then be replaced by a save (ADR-018 law 6).
 	gate.SetHydrateView(state)
+	// The walk click's own reach: a click is a DESTINATION and the gate drops one
+	// no path reaches (RuleNoPath, ADR-018 law 6). Without this view the gate
+	// judges no click and dispatches it into a handler that emits nothing.
+	gate.SetPathView(state)
 
 	k := kernel.New(gate, streams)
 	// The stick push is the window's walk verb (the arrow keys); the walk CLICK
