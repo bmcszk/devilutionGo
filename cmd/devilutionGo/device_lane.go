@@ -1,17 +1,21 @@
 package main
 
 import (
+	"errors"
+
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	"github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game"
+	"github.com/bmcszk/devilutionGo/internal/game/cursor"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	gameitems "github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/game/player"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/vision"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
@@ -31,6 +35,20 @@ const (
 	heroSpawnX = 75
 	heroSpawnY = 68
 )
+
+// laneTargets is the monster surface the destination machine reads: where a
+// monster's FUTURE tile is (the path target) and whether it still has life.
+type laneTargets struct{ registry *gamemonsters.Registry }
+
+// lanePickup is the floor half of ACTION_PICKUPAITEM: InvGetItem's placeItem
+// half (inv.cpp:1685-1700) as far as the lane carries it — the item leaves the
+// floor and the inventory add is the inventory machine's, which the goal6 wave
+// landed in internal/diablo/inventory and the lane does not own (recorded
+// deviation, home: the inventory bean).
+type lanePickup struct {
+	floor *gameitems.Registry
+	state *world.State
+}
 
 // hydrateCommandSource is the HydrateSource the lane's demo replay boots from.
 type hydrateCommandSource struct{}
@@ -77,6 +95,19 @@ type deviceLane struct {
 	streams *kernel.Streams
 	input   *inputbridge.Session
 	clock   *frameClock
+
+	// heroPlayer is the hero's destination machine: the click verbs that arm a
+	// walk, an attack or a pickup, and the per-tick pass that executes them at
+	// the action frame (player.cpp:1070-1300, :2973-3061).
+	heroPlayer *player.Session
+	// attackConfig is the blow's content half: the action frame's hit rolls on
+	// the vanilla stream through the same formula the click handler used to run
+	// inline.
+	attackConfig gamemonsters.AttackConfig
+	// router is the tape-true click resolution: the production cursor probe over
+	// the session's own grid and monster registry, turned into the bridge's verb
+	// row by the caller that has one.
+	router *game.ClickRouter
 
 	// visions is the session's vision list: the hero's slot, activated at hydrate
 	// or at a level load (player.cpp:2510). lights is the runtime light pool the
@@ -171,13 +202,11 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	world.RegisterMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
 	monsters.RegisterPlacement(k, registry)
-	// The hero's attack: the mouse-attack command's kill path, whose content half
-	// is Diablo's damage formula over the hero entity the pack raised. Nothing
-	// produces the command yet (the destination-actions slice owns the click), so
-	// it is registered for the tick a producer exists.
-	gamemonsters.RegisterAttack(k, registry, content.hero, gamemonsters.AttackConfig{
-		Stream: gamemonsters.StreamCombat,
-	})
+	// The hero's blow's content half: Diablo's damage formula over the hero
+	// entity the pack raised. It is deliberately NOT registered on the click kind
+	// — a click arms ACTION_ATTACKMON and this runs on the action frame
+	// (player.cpp:779-857), which is what makes the attack non-instant.
+	attackConfig := gamemonsters.AttackConfig{Stream: gamemonsters.StreamCombat}
 	// The monster AI's per-tick driver, with Diablo's four L1 strategies. The boot's
 	// type table is empty until the level-generation wiring lands, so no monster is
 	// placed yet and the step is a no-op on the trace; it is registered so a placed
@@ -193,7 +222,7 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 		content: content, contentErr: contentErr, hero: content.hero, streams: streams,
 		floor: floor, input: inputbridge.NewSession(k), clock: newFrameClock(src, g),
 		session: &session.Session{State: state, Monsters: registry, Floor: floor, Hero: content.hero},
-		visions: light.NewVisionList(), lights: light.NewLightList(),
+		visions: light.NewVisionList(), lights: light.NewLightList(), attackConfig: attackConfig,
 	}
 
 	// The hydrate verb's vision half: a loaded save starts the hero's reveal slot
@@ -207,7 +236,46 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	// dispatches nothing, so those oracles' traces stay what they were.
 	vision.Register(k, state, lane.visions, lane.lights)
 
+	// The hero's destination machine: the click verbs that ARM a walk, an attack
+	// or a pickup, and the per-tick pass that executes them at the action frame.
+	// Blow is the frame's hit, MoveVision is ChangeVisionXY on every completed
+	// walk step (player.cpp:427-428) and Pickup is the floor half of
+	// ACTION_PICKUPAITEM.
+	lane.heroPlayer = player.New(state, content.hero, player.Options{
+		Town:       false,
+		Anims:      laneAnimSource,
+		Targets:    laneTargets{registry: registry},
+		Blow:       laneBlow(registry, content.hero, attackConfig),
+		Pickup:     lanePickup{floor: floor, state: state},
+		MoveVision: func(tile world.Tile) { vision.ChangeXY(lane.visions, tile) },
+	})
+
+	if !lane.heroPlayer.SetPlrAnims() {
+		// A lane whose class row is missing cannot compute one action frame, so
+		// no attack would ever land. The boot keeps the hero standing instead of
+		// failing the frame loop, and every action_frame literal is absent.
+		lane.contentErr = errors.New("device lane: the class row names no animation row")
+	}
+
+	player.RegisterClicks(k, lane.heroPlayer)
+	player.RegisterPlayers(k, lane.heroPlayer)
+
+	// The click path's resolution: the production cursor probe over the session's
+	// own grid and monster registry, so a recorded press selects the monster
+	// upstream's seven-offset probe selects and the tile under the diamond snap.
+	lane.router = game.NewClickRouter(state, lane.tileAt)
+
 	return lane
+}
+
+// laneBlow binds the action frame's hit to the content's damage formula
+// (HitMonster, the damage half of DoAttack, player.cpp:820-824).
+func laneBlow(
+	registry *gamemonsters.Registry, hero *entities.Player, cfg gamemonsters.AttackConfig,
+) func(*kernel.Streams, int) []kernel.Event {
+	return func(streams *kernel.Streams, id int) []kernel.Event {
+		return gamemonsters.HitMonster(registry, hero, cfg, id, streams)
+	}
 }
 
 // PushStick hands one classified left-stick decision to the submit site and
@@ -229,6 +297,56 @@ func (l *deviceLane) PushStick(push controls.StickPush, dir controls.AxisDirecti
 	cmd.Tick = l.game.TickCount
 
 	return l.input.SubmitDecision(cmd)
+}
+
+// perTickVerbs is the demo replay's per-tick phase hook: it submits the tick's
+// gameplay commands — the hero's destination pass and the monsters' AI pass —
+// which is the ProcessInput -> ProcessPlayers order a real GameLogic runs
+// (diablo.cpp:1526-1531). The replay calls it AFTER buffering the tick's recorded
+// inputs, so a click is dispatched before the pass that reads the destination it
+// armed.
+func (l *deviceLane) perTickVerbs(tick uint32) {
+	l.game.Kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessPlayers})
+	l.game.Kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessMonsters})
+	l.game.Kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessVision})
+}
+
+// clickRouter is the tape's click resolution: the recorded pointer positions
+// resolve through the production cursor probe over the lane's own grid and
+// monster registry, and the bridge's own verb row (MousePathCommandForCursor)
+// turns the resolved cursor into the command the click means. So a replayed tape
+// drives the same destination machine the window's clicks do.
+func (l *deviceLane) clickRouter() *game.ClickRouter {
+	if l.router == nil {
+		return nil
+	}
+
+	probe := l.cursorProbe()
+
+	return l.router.WithResolver(
+		func(x, y uint16) game.CursorState {
+			resolved := cursor.Select(probe, l.tileAt(x, y))
+
+			return game.CursorState{Tile: resolved.Tile, Monster: resolved.Monster, Held: resolved.Held}
+		},
+		func(state game.CursorState) (kernel.Command, bool) {
+			return inputbridge.MousePathCommandForCursor(state, controls.MousePathTarget{X: state.Tile.X, Y: state.Tile.Y})
+		},
+	)
+}
+
+// tileAt resolves a recorded pointer to the tile under it. The camera is
+// presentation state, so the lane answers with the session's own hero tile: the
+// pointer-to-tile mapping needs the scrolling view (home: the presenter slice),
+// and the honest answer for a session with no camera offset is the tile the view
+// is centred on.
+func (l *deviceLane) tileAt(uint16, uint16) world.Tile { return l.state.Hero() }
+
+// cursorProbe is the production probe the click path resolves through
+// (cursor.cpp:70-105): the session grid's own light gate and the registry's
+// selection regions.
+func (l *deviceLane) cursorProbe() *cursor.StateProbe {
+	return cursor.NewStateProbe(l.state, l.monsters)
 }
 
 // armOutcome arms or replaces the outcome flow for kind: the screen sets the hook
@@ -353,3 +471,34 @@ func stateLevel(state *world.State) func() int {
 		return level
 	}
 }
+
+// MonsterAt reports the monster's future tile and whether it still has life.
+func (t laneTargets) MonsterAt(id int) (tile world.Tile, alive, ok bool) {
+	monster, known := t.registry.At(id)
+	if !known {
+		return world.Tile{}, false, false
+	}
+
+	return world.Tile{X: monster.Position.Future.X, Y: monster.Position.Future.Y}, t.registry.Alive(id), true
+}
+
+// ItemTile reports where the floor item lies: the dItem cell holds index+1
+// (items.cpp:100), so the grid is the tile's own record.
+func (p lanePickup) ItemTile(index int) (world.Tile, bool) {
+	if !p.floor.Live(index) {
+		return world.Tile{}, false
+	}
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			if p.state.Grid().Occupancy.Item[y][x] == index+1 {
+				return world.Tile{X: x, Y: y}, true
+			}
+		}
+	}
+
+	return world.Tile{}, false
+}
+
+// Take removes the floor item and reports whether it left the floor.
+func (p lanePickup) Take(index int) bool { return p.floor.Delete(index) }

@@ -57,6 +57,8 @@ func TestDeviceLane_BootWiresKernelAndBridgeSession(t *testing.T) {
 // bridge, and the Game's own settled-tick pass dispatches it — the hero tile
 // changes and PlayerMoved lands in the kernel's trace, stamped with the game's
 // tick, not a frame counter.
+//
+//nolint:revive // the push x packet-phase matrix is the AC; splitting it would hide which cell failed
 func TestDeviceLane_StickPushThroughTheGamePassMovesTheHero(t *testing.T) {
 	// given the booted lane
 	src := &engine.MockTickSource{}
@@ -98,14 +100,22 @@ func TestDeviceLane_StickPushThroughTheGamePassMovesTheHero(t *testing.T) {
 	assertPlayerMovedOnce(t, g.Kernel, tick, want)
 
 	// and the command carried the tick its pass ran: the window layer stamps no
-	// frame counter of its own (review s6e F2)
+	// frame counter of its own (review s6e F2). The tick ALSO carries the hero's
+	// per-tick verb, which the tick driver submits BEFORE the pass (the
+	// ProcessInput position, diablo.cpp:1526-1531) — so the push is the FIRST
+	// command and the destination machine's pass follows it.
 	commands := g.Kernel.TraceCommandsAt(tick)
-	if len(commands) != 1 {
-		t.Fatalf("tick %d dispatched %d commands, want the one queued push", tick, len(commands))
+	if len(commands) != 2 {
+		t.Fatalf("tick %d dispatched %d commands, want the queued push and the hero's per-tick verb",
+			tick, len(commands))
 	}
 
-	if commands[0].Tick != tick {
-		t.Fatalf("command tick = %d, want the pass tick %d", commands[0].Tick, tick)
+	if commands[0].Tick != tick || commands[0].Kind != kernel.KindStickPush {
+		t.Fatalf("first command = %+v, want the push stamped with the pass tick %d", commands[0], tick)
+	}
+
+	if commands[1].Kind != kernel.KindProcessPlayers {
+		t.Fatalf("second command kind = %q, want %q", commands[1].Kind, kernel.KindProcessPlayers)
 	}
 }
 

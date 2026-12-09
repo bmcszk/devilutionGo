@@ -142,14 +142,15 @@ func placeProbeMonster(t *testing.T, lane *deviceLane, g *game.Game, typeIndex, 
 
 	tile := world.Tile{X: heroSpawnX - attempt, Y: heroSpawnY + 1}
 
-	tick := uint32(attempt*2 + 1)
 	if !g.Kernel.Submit(kernel.Command{
-		Kind: kernel.KindPlaceMonster, A: int32(typeIndex), B: int32(tile.X), C: int32(tile.Y), Tick: tick,
+		Kind: kernel.KindPlaceMonster, A: int32(typeIndex), B: int32(tile.X), C: int32(tile.Y), Tick: g.TickCount,
 	}) {
 		t.Fatalf("gate refused the placement on %v", tile)
 	}
 
-	g.Kernel.Pass(tick)
+	// the game's own tick driver: it submits the hero's per-tick verb and runs the
+	// tick's one ordered pass (diablo.cpp:1526-1531)
+	g.GameLogic()
 
 	if lane.monsters.Count() != attempt+1 {
 		t.Fatalf("monster count = %d, want %d", lane.monsters.Count(), attempt+1)
@@ -160,23 +161,27 @@ func placeProbeMonster(t *testing.T, lane *deviceLane, g *game.Game, typeIndex, 
 	return ids[len(ids)-1]
 }
 
-// killProbeMonster attacks id through the production attack handler until it dies,
-// one command per tick (the kernel runs one pass per tick).
+// killProbeMonster clicks id ONCE and lets the hero's own tick driver play the
+// swing out: the click ARMS ACTION_ATTACKMON and the blow lands on the action
+// frame (_pAFNum-1, player.cpp:792), so a kill takes a swing, not a command.
 func killProbeMonster(t *testing.T, lane *deviceLane, g *game.Game, id int) {
 	t.Helper()
 
-	for tick := uint32(2); tick < dropProbeTicks; tick++ {
+	if !g.Kernel.Submit(kernel.Command{
+		Kind: kernel.KindMouseAttack, B: gamemonsters.VerbIDAttack, C: int32(id), Tick: g.TickCount,
+	}) {
+		t.Fatalf("gate refused the attack click on monster %d", id)
+	}
+
+	for range dropProbeTicks {
 		if !lane.monsters.Alive(id) {
 			return
 		}
 
-		g.Kernel.Submit(kernel.Command{
-			Kind: kernel.KindMouseAttack, B: gamemonsters.VerbIDAttack, C: int32(id), Tick: tick,
-		})
-		g.Kernel.Pass(tick)
+		g.GameLogic()
 	}
 
-	t.Fatalf("the hero did not kill monster %d in %d attacks", id, dropProbeTicks)
+	t.Fatalf("the hero did not kill monster %d in %d ticks", id, dropProbeTicks)
 }
 
 // assertLootEvent pins the drop the trace must carry: one ItemDropped on the loot
