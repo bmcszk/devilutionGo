@@ -36,13 +36,14 @@ func TestAttackIsNotInstant(t *testing.T) {
 	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
 
 	// when the attack click's tick and the ticks after it run
-	click := attackClick(0)
+	click := attackClick()
 	events := h.step(&click)
 
-	// then the destination was armed in the click's own pass and no blow was
-	// rolled yet
-	if got := h.hero.DestAction; got != player.ActionAttackMon {
-		t.Fatalf("destAction = %d after the click's pass, want ACTION_ATTACKMON %d", got, player.ActionAttackMon)
+	// then the destination was armed and consumed in the click's own pass: the
+	// swing started (PM_ATTACK) and upstream's PM_STAND tail cleared the
+	// destination (player.cpp:1304-1306), so the swing cannot re-fire itself
+	if got := h.hero.DestAction; got != player.ActionNone {
+		t.Fatalf("destAction = %d after the click's pass, want ACTION_NONE %d", got, player.ActionNone)
 	}
 
 	if h.blows != 0 {
@@ -67,9 +68,10 @@ func TestAttackIsNotInstant(t *testing.T) {
 	}
 
 	// when the swing plays out. The stance is read off the TRACE, not off the
-	// end of the tick: an armed ACTION_ATTACKMON re-arms the next swing in the
-	// same tick the hero stands (upstream re-attacks while the monster lives), so
-	// the stand is one event among two.
+	// end of the tick: the hero stands on its last frame and the stand's own
+	// PM_STAND tail already cleared the destination, so this click swings ONCE
+	// (a repeat is the input layer re-sending ATTACKID on a held button, i.e. a
+	// second click — never a re-armed destination).
 	hitTick := -1
 	standTick := -1
 	diedTick := -1
@@ -118,7 +120,7 @@ func TestRangeThreeClickWalksThenAttacks(t *testing.T) {
 	h.placeMonster(0, world.Tile{X: hero.X + 3, Y: hero.Y})
 
 	// when
-	click := attackClick(0)
+	click := attackClick()
 	events := h.step(&click)
 
 	// then the click path holds two steps (three tiles, one dropped)
@@ -227,6 +229,78 @@ func TestAttackClickOnACorpseArmsNothing(t *testing.T) {
 	if h.hero.DestAction != player.ActionNone {
 		t.Fatalf("destAction = %d, want ACTION_NONE", h.hero.DestAction)
 	}
+}
+
+// TestOneClickSwingsOnce pins upstream's PM_STAND tail (player.cpp:1304-1306):
+// after the standing branch's switch — hit or not — CheckNewPath runs
+// FixPlayerLocation(player, player._pdir) and clears the destination. So ONE
+// click swings exactly ONCE; a repeat is the input layer re-sending ATTACKID on
+// a held button, which is a second click, not a re-armed destination.
+//
+//nolint:revive // the one-click x swing matrix is the AC; splitting it would hide which cell failed
+func TestOneClickSwingsOnce(t *testing.T) {
+	// given a hero standing next to a live monster
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
+
+	// when ONE click's pass starts the swing and the swing plays out with no
+	// further click
+	events := h.step(ptr(attackClick()))
+
+	if !hasModeChange(events, entities.ModeAttack) {
+		t.Fatalf("click events = %v, want the swing's PM_ATTACK", events)
+	}
+
+	stances := countAttackStance(events)
+
+	for range uint32(40) {
+		stances += countAttackStance(h.step(nil))
+	}
+
+	// then exactly one blow landed and one swing was ever started — the PM_STAND
+	// tail cleared the destination in the click's own pass
+	if h.blows != 1 {
+		t.Fatalf("blows after one click = %d, want exactly 1: an armed destination re-fires every swing", h.blows)
+	}
+
+	if stances != 1 {
+		t.Fatalf("swing stances after one click = %d, want exactly 1", stances)
+	}
+
+	if h.hero.Mode != entities.ModeStand || h.hero.DestAction != player.ActionNone {
+		t.Fatalf("after the swing mode = %d destAction = %d, want standing and ACTION_NONE",
+			h.hero.Mode, h.hero.DestAction)
+	}
+
+	// and a SECOND click chains: the destination is armed again and the next
+	// swing starts in that click's pass
+	second := h.step(ptr(attackClick()))
+	if !hasModeChange(second, entities.ModeAttack) {
+		t.Fatalf("the second click's events = %v, want a fresh PM_ATTACK", second)
+	}
+
+	for range uint32(20) {
+		h.step(nil)
+	}
+
+	if h.blows != 2 {
+		t.Fatalf("blows after two clicks = %d, want 2: a click is one swing", h.blows)
+	}
+}
+
+// countAttackStance counts the tick's announcements of a transition INTO
+// PM_ATTACK (the swing's only stance event).
+func countAttackStance(events []kernel.Event) int {
+	count := 0
+
+	for _, event := range events {
+		if event.Kind == kernel.KindPlayerModeChanged && event.A == int32(entities.ModeAttack) {
+			count++
+		}
+	}
+
+	return count
 }
 
 // hasModeChange reports whether the tick announced a transition into mode.

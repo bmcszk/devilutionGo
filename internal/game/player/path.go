@@ -296,20 +296,33 @@ func (s *Session) approachConverted(rec *tickRecorder, pmWillBeCalled bool) bool
 	return true
 }
 
-// runDestination is CheckNewPath's no-path branch (player.cpp:1190-1300): the
-// standing hero executes the armed destination if it is in reach.
+// runDestination is CheckNewPath's no-path branch (player.cpp:1190-1306): the
+// standing hero executes the armed destination if it is in reach, and the
+// PM_STAND tail then fixes the location and CLEARS the destination — upstream
+// runs `FixPlayerLocation(player, player._pdir); player.destAction = ACTION_NONE;`
+// after the switch for EVERY row, hit or not (player.cpp:1304-1306). One click is
+// therefore one swing (or one request); a repeat is a new click.
 func (s *Session) runDestination(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
 	_ = streams
 
-	switch s.Hero.DestAction {
+	hero, ok := s.hero()
+	if !ok {
+		return
+	}
+
+	switch hero.DestAction {
 	case ActionAttackMon:
 		s.destinationAttackMon(rec, pmWillBeCalled)
 	case ActionPickupItem, ActionPickupAItem:
 		s.destinationPickup(rec)
 	default:
-		// The remaining rows (ACTION_* objects, spells, talk) are recorded
-		// deviations with their own beans; a session that armed one stays armed.
+		// The remaining rows (ACTION_* objects, spells, talk) execute nothing
+		// yet — they are recorded deviations with their own beans — but the
+		// tail below still clears them, exactly as upstream's switch does.
 	}
+
+	s.fixPlayerLocation(hero.Direction)
+	hero.DestAction = ActionNone
 }
 
 // destinationAttackMon is ACTION_ATTACKMON's standing branch
@@ -341,7 +354,9 @@ func (s *Session) destinationAttackMon(rec *tickRecorder, pmWillBeCalled bool) {
 // (player.cpp:1274-1293): an item within one tile is picked up. Upstream sends
 // the request and guards it with _iRequest (a second request while the first is
 // in flight changes nothing); the local session takes the item directly, and the
-// guard is the sink's own refusal.
+// guard is the sink's own refusal. The row itself clears nothing: the PM_STAND
+// tail does (runDestination), so a refused request leaves the hero standing with
+// no destination, exactly as upstream.
 func (s *Session) destinationPickup(rec *tickRecorder) {
 	hero, _ := s.hero()
 
@@ -352,8 +367,6 @@ func (s *Session) destinationPickup(rec *tickRecorder) {
 	if !s.Pickup.Take(hero.DestParam1) {
 		return
 	}
-
-	hero.DestAction = ActionNone
 
 	if rec != nil {
 		rec.note(kernel.KindItemPickedUp, int32(hero.DestParam1), 0, 0)

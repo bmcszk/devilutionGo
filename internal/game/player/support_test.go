@@ -181,9 +181,10 @@ func walkClick(tile world.Tile) kernel.Command {
 	return kernel.Command{Kind: kernel.KindMouseWalk, A: int32(tile.X), B: int32(tile.Y)}
 }
 
-// attackClick is the attack command a left press on monster id raises.
-func attackClick(id int) kernel.Command {
-	return kernel.Command{Kind: kernel.KindMouseAttack, C: int32(id)}
+// attackClick is the attack command a left press on the harness's monster raises:
+// the tests place one monster, id 0, so the click names id 0.
+func attackClick() kernel.Command {
+	return kernel.Command{Kind: kernel.KindMouseAttack, C: 0}
 }
 
 // pickupClick is the pickup command a left press on item index raises.

@@ -98,8 +98,10 @@ func TestPickupTakesAnAdjacentItemInTheClicksOwnPass(t *testing.T) {
 }
 
 // TestPickupRefusedByTheSinkAnnouncesNothing pins the _iRequest guard's shape
-// (player.cpp:1276, :1286): a request already in flight changes nothing, so the
-// row stays armed and no second pickup event is raised.
+// (player.cpp:1276, :1286): a request already in flight changes nothing, so no
+// pickup is taken and no second pickup event is raised — and upstream's PM_STAND
+// tail still clears the destination after the row ran (player.cpp:1304-1306), so
+// the hero is left standing, not re-armed.
 func TestPickupRefusedByTheSinkAnnouncesNothing(t *testing.T) {
 	// given a sink that refuses the take, as the in-flight guard does
 	hero := world.Tile{X: 10, Y: 10}
@@ -111,13 +113,18 @@ func TestPickupRefusedByTheSinkAnnouncesNothing(t *testing.T) {
 	click := pickupClick(2)
 	events := h.step(&click)
 
-	// then nothing was announced and the destination is still armed
+	// then nothing was announced, nothing was taken, and the destination was
+	// cleared by the stand's tail
 	if indexOfKind(events, kernel.KindItemPickedUp) >= 0 {
 		t.Fatalf("events = %v, want no pickup: the request was refused", events)
 	}
 
-	if h.hero.DestAction != player.ActionPickupAItem {
-		t.Fatalf("destAction = %d, want the row to stay armed for the next tick", h.hero.DestAction)
+	if len(h.pickup.taken) != 0 {
+		t.Fatalf("taken = %v, want nothing: the request was refused", h.pickup.taken)
+	}
+
+	if h.hero.DestAction != player.ActionNone {
+		t.Fatalf("destAction = %d, want ACTION_NONE: the stand's tail clears it", h.hero.DestAction)
 	}
 }
 
