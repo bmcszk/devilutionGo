@@ -199,7 +199,10 @@ func assembleDeviceLane(src *engine.MockTickSource, g *game.Game) *deviceLane {
 	gate.SetHydrateView(state)
 
 	k := kernel.New(gate, streams)
-	world.RegisterMovement(k, state)
+	// The stick push is the window's walk verb (the arrow keys); the walk CLICK
+	// kinds belong to the hero's destination machine registered below, so one
+	// click arms a path instead of teleporting (review F1).
+	world.RegisterStickMovement(k, state)
 	world.RegisterCreatePack(k, state, lanePackSource)
 	monsters.RegisterPlacement(k, registry)
 	// The hero's blow's content half: Diablo's damage formula over the hero

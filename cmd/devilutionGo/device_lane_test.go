@@ -238,6 +238,44 @@ func TestDeviceLane_FramePausedRunsThePassNotTheWorld(t *testing.T) {
 	}
 }
 
+// TestDeviceLane_MouseWalkArmsThePathNotATeleport pins the walk click on the
+// PRODUCTION lane: a KindMouseWalk one tile east announces the PATH it armed and
+// moves nobody in the click's pass, and the destination machine then walks the
+// hero there on the walk animation's ninth tick. The legacy instant step handler
+// must not own the walk kinds in this lane (review F1): two handlers on one kind
+// would teleport an adjacent click and stamp a PlayerMoved the destination
+// machine never raises.
+func TestDeviceLane_MouseWalkArmsThePathNotATeleport(t *testing.T) {
+	// given the booted lane, the hero standing on the spawn tile
+	src := &engine.MockTickSource{}
+	g := game.NewGame(src)
+	lane := bootDeviceLane(src, g)
+	requireKernel(t, g)
+	start := lane.state.Hero()
+	// one tile East is DisplacementOf::fromDirection(East) = (+1,-1)
+	// (engine/displacement.hpp:247-275).
+	target := world.Tile{X: start.X + 1, Y: start.Y - 1}
+
+	// when a walk click names the neighbour tile and the frame settles
+	click := kernel.Command{Kind: kernel.KindMouseWalk, A: int32(target.X), B: int32(target.Y), Tick: g.TickCount}
+	if !lane.input.SubmitDecision(click) {
+		t.Fatal("gate refused the adjacent walk click, want it accepted")
+	}
+
+	lane.frame(func() {})
+
+	// then the click's pass announced the path it armed and moved nobody
+	assertPathArmedNotTeleported(t, g.Kernel, lane.state.Hero(), start)
+
+	// when the walk plays out (the step's tile moves on its ninth tick)
+	for g.TickCount <= 9 {
+		lane.frame(func() {})
+	}
+
+	// then the hero walked there, one step, announced by the destination machine
+	assertWalkStepLands(t, g.Kernel, lane.state.Hero(), target)
+}
+
 // requireKernel stops a test at a named failure when the boot left the kernel
 // nil, so a wiring regression reports itself instead of panicking inside the
 // kernel's accessors (review s6e F1's "assert the boot" clause).
@@ -269,4 +307,54 @@ func assertPlayerMovedOnce(t *testing.T, k *kernel.Kernel, tick uint32, want wor
 	if got := events[0]; got.Kind != playerMovedKind || got.A != int32(want.X) || got.B != int32(want.Y) {
 		t.Fatalf("tick %d event = %+v, want %s at %v", tick, got, playerMovedKind, want)
 	}
+}
+
+// assertPathArmedNotTeleported asserts the click's pass armed the path and moved
+// nobody: the destination machine's own events, and no instant-step PlayerMoved.
+func assertPathArmedNotTeleported(t *testing.T, k *kernel.Kernel, heroAtClick, start world.Tile) {
+	t.Helper()
+
+	if heroAtClick != start {
+		t.Fatalf("hero tile = %v in the click's pass, want the untouched %v (a click arms, it does not teleport)",
+			heroAtClick, start)
+	}
+
+	clickEvents := k.TraceEventsAt(0)
+	if !hasEventKind(clickEvents, kernel.KindPlayerPathed) {
+		t.Fatalf("the click's pass events = %v, want the armed path", clickEvents)
+	}
+
+	if hasEventKind(clickEvents, playerMovedKind) {
+		t.Fatalf("the click's pass announced %s: the legacy instant step still owns KindMouseWalk", playerMovedKind)
+	}
+
+	if hasEventKind(k.Trace(), playerMovedKind) {
+		t.Fatalf("the lane's trace carries %s, want none: the walk kinds arm the path", playerMovedKind)
+	}
+}
+
+// assertWalkStepLands asserts the destination machine's step landed the hero on
+// target at the walk's ninth tick, and that it arrived there by the walked tile
+// and not by an instant move.
+func assertWalkStepLands(t *testing.T, k *kernel.Kernel, hero, target world.Tile) {
+	t.Helper()
+
+	if hero != target {
+		t.Fatalf("hero tile = %v after the walk, want %v", hero, target)
+	}
+
+	if !hasEventKind(k.TraceEventsAt(9), kernel.KindPlayerStep) {
+		t.Fatalf("tick 9 events = %v, want KindPlayerStep", k.TraceEventsAt(9))
+	}
+}
+
+// hasEventKind reports whether events holds one of kind.
+func hasEventKind(events []kernel.Event, kind kernel.Kind) bool {
+	for _, event := range events {
+		if event.Kind == kind {
+			return true
+		}
+	}
+
+	return false
 }

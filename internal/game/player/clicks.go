@@ -47,11 +47,19 @@ func pickupClickHandler(s *Session) kernel.Handler {
 // msg.cpp:1209-1220): the queued path is cleared FIRST, then the whole path to
 // the tile is built, and no action is armed, so arriving leaves the hero
 // standing.
+//
+// The verb reads the hero's TILE, and the world slice is the tile authority: the
+// entity is synced first, because a click can arrive before the first per-tick
+// pass did it (the window's opening frame after a pack raise, or a tape's click
+// in the raise's own tick) — a path built from a stale (0,0) future would walk
+// the wrong way (the new lane pin found it).
 func (s *Session) WalkTo(target world.Tile) []kernel.Event {
 	hero, ok := s.hero()
 	if !ok || !world.InDungeonBounds(target.X, target.Y) {
 		return nil
 	}
+
+	s.syncHeroTile()
 
 	s.clearPath()
 	hero.DestAction = ActionNone
@@ -77,6 +85,8 @@ func (s *Session) AttackMonster(id int) []kernel.Event {
 	if !ok || !alive {
 		return nil
 	}
+
+	s.syncHeroTile()
 
 	hero.DestAction = ActionAttackMon
 	hero.DestParam1 = id
@@ -110,6 +120,8 @@ func (s *Session) GoToItem(index int, toHand bool) []kernel.Event {
 	if !ok {
 		return nil
 	}
+
+	s.syncHeroTile()
 
 	hero.DestAction = ActionPickupAItem
 	if toHand {
