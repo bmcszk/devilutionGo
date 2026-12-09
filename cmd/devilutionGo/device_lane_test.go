@@ -6,6 +6,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/engine/demo"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
@@ -274,6 +275,51 @@ func TestDeviceLane_MouseWalkArmsThePathNotATeleport(t *testing.T) {
 
 	// then the hero walked there, one step, announced by the destination machine
 	assertWalkStepLands(t, g.Kernel, lane.state.Hero(), target)
+}
+
+// TestDeviceLane_ClickOffTheHeroTileArmsThePath pins the cmd lane's tile seam
+// (review F3): a recorded press resolves through the engine's own
+// screen-to-tile math to the tile under the pointer — NOT to the hero's own
+// tile, which is the stub the wave logged as the oracle. A press the hero does
+// not stand on arms the walk path it names.
+func TestDeviceLane_ClickOffTheHeroTileArmsThePath(t *testing.T) {
+	// given the booted lane on the bare grid
+	src := &engine.MockTickSource{}
+	g := game.NewGame(src)
+	lane := bootDeviceLane(src, g)
+	requireKernel(t, g)
+	hero := lane.state.Hero()
+
+	// when the tape's first recorded pointer position (331, 314 — the first
+	// mouse motion of demo_0.dmo.hex) resolves through the lane's click router
+	press := demo.MouseButtonRecord{Button: 1, X: 331, Y: 314, Down: true} // Button 1 is SDL_BUTTON_LEFT
+
+	cmd, ok := lane.clickRouter().Command(press)
+	if !ok {
+		t.Fatal("the press raised no command, want the walk it names")
+	}
+
+	// then it resolved to a tile of its own, not the hero's
+	target := world.Tile{X: int(cmd.A), Y: int(cmd.B)}
+	if cmd.Kind != kernel.KindMouseWalk {
+		t.Fatalf("the press raised %q, want the walk row %q", cmd.Kind, kernel.KindMouseWalk)
+	}
+
+	if target == hero {
+		t.Fatalf("the press resolved to the hero's own tile %v: the cmd lane's tile seam is a stub", hero)
+	}
+
+	// and the walk it names arms the path
+	if !lane.input.SubmitDecision(cmd) {
+		t.Fatalf("gate refused the walk to %v, want it accepted", target)
+	}
+
+	lane.frame(func() {})
+
+	if !hasEventKind(g.Kernel.TraceEventsAt(0), kernel.KindPlayerPathed) {
+		t.Fatalf("the click's pass events = %v, want the path armed for %v",
+			g.Kernel.TraceEventsAt(0), target)
+	}
 }
 
 // requireKernel stops a test at a named failure when the boot left the kernel

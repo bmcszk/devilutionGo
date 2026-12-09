@@ -338,12 +338,18 @@ func (l *deviceLane) clickRouter() *game.ClickRouter {
 	)
 }
 
-// tileAt resolves a recorded pointer to the tile under it. The camera is
-// presentation state, so the lane answers with the session's own hero tile: the
-// pointer-to-tile mapping needs the scrolling view (home: the presenter slice),
-// and the honest answer for a session with no camera offset is the tile the view
-// is centred on.
-func (l *deviceLane) tileAt(uint16, uint16) world.Tile { return l.state.Hero() }
+// tileAt resolves a recorded pointer to the tile under it through the engine's
+// own screen-to-tile seam (game.ScreenToTile: ConvertToTileGrid + the diamond
+// snap, cursor.cpp:902-931) over a view centred on the hero. It is the SAME
+// seam the parity replay resolves its presses through, so the headless tape and
+// the integration pin cannot disagree about what a recorded press means.
+//
+// Recorded deviation (home: the presenter slice): the scrolling camera is
+// presentation state the session does not carry, so the view is centred on the
+// hero's tile and does not follow the walk mid-replay.
+func (l *deviceLane) tileAt(x, y uint16) world.Tile {
+	return game.ScreenToTile(l.state.Hero(), x, y)
+}
 
 // cursorProbe is the production probe the click path resolves through
 // (cursor.cpp:70-105): the session grid's own light gate and the registry's

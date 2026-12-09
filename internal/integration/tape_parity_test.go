@@ -33,7 +33,6 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
-	"github.com/bmcszk/devilutionGo/internal/engine/tilemap"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/cursor"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
@@ -62,11 +61,6 @@ const (
 	// record each close one kernel pass, demomode.cpp:539-542).
 	tapePinGameTicks = 4853
 	tapePinPasses    = 14560
-	// logicalWidth and logicalHeight are the ENGINE's world logical surface
-	// (AGENTS.md §6: 640x480, the surface the window integer-scales to fit): the
-	// pixel space the tape's recorded pointer positions were captured in.
-	logicalWidth  = 640
-	logicalHeight = 480
 	// referenceDungeonLevel is the level the reference tape plays on
 	// (demo_0.reference_census.tsv's currlevel row).
 	referenceDungeonLevel = 1
@@ -476,7 +470,7 @@ func (l *tapeLane) perTickVerbs(tick uint32) {
 
 // clickRouter wires the tape's recorded presses onto the hero's destinations: the
 // recorded pointer pixel is mapped through the engine's own tile seam
-// (tilemap.ScreenToTile, cursor.cpp:902-931) over the ENGINE's logical surface,
+// (game.ScreenToTile, cursor.cpp:902-931) over the ENGINE's logical surface,
 // then the production probe selects the monster the diamond-snapped tile holds,
 // and the bridge's own verb row (LeftMouseCmd) names the command. So the tape and
 // the window cannot disagree about what a click means.
@@ -502,15 +496,11 @@ func (l *tapeLane) clickRouter() *game.ClickRouter {
 }
 
 // screenToTile maps one recorded pointer pixel onto the dungeon tile under it: the
-// engine's own ConvertToTileGrid + diamond snap over a view centred on the hero.
+// SAME seam the production lane resolves its presses through (game.ScreenToTile —
+// the engine's ConvertToTileGrid + diamond snap over a hero-centred view), reused
+// rather than restated, so the two lanes cannot drift (review F3).
 func (l *tapeLane) screenToTile(x, y uint16) world.Tile {
-	columns, rows := tilemap.TilesInView(logicalWidth, logicalHeight)
-	hero := l.state.Hero()
-
-	view := tilemap.View{Columns: columns, LowRows: rows, ViewX: hero.X, ViewY: hero.Y}
-	tileX, tileY := tilemap.ScreenToTile(view, int(x), int(y), world.SizeX, world.SizeY)
-
-	return world.Tile{X: tileX, Y: tileY}
+	return game.ScreenToTile(l.state.Hero(), x, y)
 }
 
 // tapeBlow binds the action frame's hit to the content's damage formula
