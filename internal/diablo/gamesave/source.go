@@ -109,7 +109,7 @@ func (s Source) decodeFloor() ([]entities.Item, error) {
 //     slice);
 //   - the light grids ARE restored: dPreLight and the automap view ride the span
 //     (loadsave.cpp:2640-2649) and dLight is the hydrate's recompute from them
-//     (:2660-2662), never the stream's dLight bytes.
+//     (:2650-2652), never the stream's dLight bytes.
 func (s GameSpan) world() world.LoadedState {
 	return world.LoadedState{
 		Level:           int(s.Header.CurrLevel),

@@ -470,7 +470,7 @@ func TestRestoreLoadedStateKeepsTheTownBright(t *testing.T) {
 }
 
 // TestRestoreLoadedStateRestoresTheSaveLightGrids is the load's light half
-// (loadsave.cpp:2640-2662): dPreLight is the save's own image, dLight is the
+// (loadsave.cpp:2640-2652): dPreLight is the save's own image, dLight is the
 // RECOMPUTED image — dPreLight with the hero's light cone stamped over it, not
 // the stream's dLight bytes — and AutomapView is the save's explored map with
 // MAP_EXP_OLD rewritten to MAP_EXP_SELF (:2645).

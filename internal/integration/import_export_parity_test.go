@@ -60,6 +60,11 @@ var loadedPrefixes = []string{
 	// The stream's last two words (loadsave.cpp:2925-2926): the automap toggle and
 	// the zoom. A save carries them, so the import supplies them.
 	"game.AutoMapScale", "game.AutomapActive",
+	// The light-restore slice's three grids: dPreLight and AutomapView are the
+	// stream's, dLight is the hydrate's recompute (loadsave.cpp:2640-2652). The
+	// lane export still passes no Lights/AutomapView, so the tape pin owns them
+	// there; here the zero-tick round trip must carry all three.
+	"game.dLight", "game.dPreLight", "game.AutomapView",
 }
 
 // pinSession is the live session the pin hydrates and exports.

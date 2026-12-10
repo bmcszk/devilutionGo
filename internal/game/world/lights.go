@@ -56,9 +56,10 @@ func (l *Lights) RestorePreLight(cells []uint8) {
 }
 
 // RepaintHeroLight is the load's dLight RECOMPUTE, not the stream's dLight
-// bytes: dLight takes dPreLight's image (loadsave.cpp:2660-2661, "resets the
+// bytes: dLight takes dPreLight's image (loadsave.cpp:2650-2652, "resets the
 // light on entering a level") and the hero's cone is then painted over it —
-// ChangeLightXY plus the ProcessLightList redraw (:2662, lighting.cpp:366-398).
+// ChangeLightXY (:2652) and then the ProcessLightList redraw (:2674;
+// lighting.cpp:366-398).
 // The hero's is the only light a hydrated single-player session owns; the save's
 // other pool slots are the level's and paint through the light list.
 func (l *Lights) RepaintHeroLight(tile Tile, radius uint8) {

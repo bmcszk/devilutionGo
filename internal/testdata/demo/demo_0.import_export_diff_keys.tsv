@@ -23,7 +23,7 @@
 # row — wave 1's own closures. The light-grid restore closed the three grid rows
 # by name too: game.dLight, game.dPreLight and game.AutomapView. The hydrate loads
 # dPreLight and AutomapView from the stream (loadsave.cpp:2640-2649) and RECOMPUTES
-# dLight from dPreLight plus the hero's light (loadsave.cpp:2660-2662, never the
+# dLight from dPreLight plus the hero's light (loadsave.cpp:2650-2652, never the
 # stream's dLight bytes), and the export writes all three from that state.
 #
 # What it still contains, by owner: every game.monsters.* row and

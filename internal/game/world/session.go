@@ -107,8 +107,8 @@ type LoadedState struct {
 	// (:2645), which the hydrate does.
 	AutomapView []uint8
 	// HeroLightRadius is the hero block's _pLightRad: the radius of the one light
-	// a hydrated single-player session repaints dLight from
-	// (loadsave.cpp:2662, ProcessLightList).
+	// a hydrated single-player session repaints dLight from (loadsave.cpp:2650-2652:
+	// the memcpy and ChangeLightXY; the paint itself is ProcessLightList, :2674).
 	HeroLightRadius uint8
 	// KillCounts is MonsterKillCounts as the save carries it (loadsave.cpp:2811-2816).
 	KillCounts []int32
@@ -434,10 +434,10 @@ func (s *State) RestoreHero(tile Tile) {
 //
 // The light grids are the save's, in upstream's load order: dPreLight is loaded
 // from the stream (loadsave.cpp:2640-2643), dLight is RECOMPUTED from it — the
-// memcpy at :2660-2661 then the hero light's cone (:2662, ProcessLightList) —
-// because upstream never trusts the stream's dLight bytes, and the explored map
-// is loaded with MAP_EXP_OLD rewritten to MAP_EXP_SELF (:2644-2649). A
-// LoadedState with no dPreLight image keeps InitGlobals' default
+// memcpy at :2650-2652 then the hero light's cone painted by ProcessLightList
+// (:2674) — because upstream never trusts the stream's dLight bytes, and the
+// explored map is loaded with MAP_EXP_OLD rewritten to MAP_EXP_SELF (:2644-2649).
+// A LoadedState with no dPreLight image keeps InitGlobals' default
 // (levels/gendung.cpp:301-307), which is all a save without light state can
 // honestly restore.
 func (s *State) RestoreLoadedState(loaded LoadedState) bool {

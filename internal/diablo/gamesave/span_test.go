@@ -180,9 +180,10 @@ func TestSourceLoadedServesTheThreeLayers(t *testing.T) {
 // TestSourceLoadedCarriesTheSaveLightGrids pins the two grids the vision wave
 // deferred: the reference stream's dPreLight image and its AutomapView reach the
 // world state a hydrate writes, and dLight is the load's RECOMPUTE — dPreLight
-// with the hero's light cone painted (loadsave.cpp:2660-2662) — which for this
-// save reproduces the stream's own dLight bytes exactly (the save carries no
-// second light that paints a cell; recorded in the wave log).
+// with the hero's light cone painted (loadsave.cpp:2650-2652, painted by
+// ProcessLightList at :2674) — which for this save reproduces the stream's own
+// dLight bytes exactly (the save carries no second light that paints a cell;
+// recorded in the wave log).
 func TestSourceLoadedCarriesTheSaveLightGrids(t *testing.T) {
 	// given the committed reference stream
 	source := readReferenceSource(t)
