@@ -20,14 +20,18 @@
 # not the character level the same block writes at :1377), the stream's last two
 # words (AutomapActive, AutoMapScale — a save carries them, :2925-2926) and every
 # game.PremiumItems.*, game.AvailableItems, game.ItemCount, game.UniqueItemFlags
-# row — wave 1's own closures.
+# row — wave 1's own closures. The light-grid restore closed the three grid rows
+# by name too: game.dLight, game.dPreLight and game.AutomapView. The hydrate loads
+# dPreLight and AutomapView from the stream (loadsave.cpp:2640-2649) and RECOMPUTES
+# dLight from dPreLight plus the hero's light (loadsave.cpp:2660-2662, never the
+# stream's dLight bytes), and the export writes all three from that state.
 #
 # What it still contains, by owner: every game.monsters.* row and
 # game.MonsterKillCounts (the RNG stream decision's residual: the reference's
 # monster CONTENT is not re-rollable without the level-generation wave's
 # population pass); every game.levelSeeds.* row (the level-generation wave);
-# dObject/dCorpse/objects/lights/AutomapView/Vision (the level-generation and
-# lighting waves); the game.items.* content rows (the item-generation wave); and
+# dObject/dCorpse/objects/lights/Vision (the level-generation and lighting
+# waves); the game.items.* content rows (the item-generation wave); and
 # the game.player.* PLAY-state rows (_pmode, currentFrame, the dest/future/tile/
 # old/last words, walkpath, the five _*Frames words, _pLightRad, plractive,
 # _ptargx/_ptargy) — the hero-destination-actions wave's. The pfxnum row closed
@@ -40,16 +44,13 @@ game.ActiveLightCount	1
 game.ActiveLights	31
 game.ActiveMonsters	137
 game.ActiveObjects	75
-game.AutomapView	530
 game.AvailableObjects	127
 game.MonsterKillCounts	10
 game.NumObjects	1
 game.VisionCount	1
 game.VisionId	1
 game.dCorpse	29
-game.dLight	25062
 game.dMonster	1
-game.dPreLight	12532
 game.levelSeeds.DungeonSeeds	16
 game.levelSeeds.gnLevelTypeTbl	13
 game.monsters.activeForTicks	88

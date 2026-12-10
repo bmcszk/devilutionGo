@@ -55,8 +55,15 @@ type GameSpan struct {
 	// (a monster in flight, monster.cpp:5045-5050) keeps its sign.
 	Flags, ItemCells, ObjectCells []uint8
 	MonsterCells                  []int32
-	// DLight is the common dLight grid.
+	// DLight is the common dLight grid (the stream writes it twice; this is the
+	// common section's copy, and the dungeon tail's is the same image).
 	DLight []uint8
+	// PreLights is dPreLight, the shade a light's footprint returns to
+	// (loadsave.cpp:2640-2643).
+	PreLights []uint8
+	// AutomapView is the explored map over DMAXX*DMAXY, row-outer
+	// [y*AutomapWidth+x], the stream's own bytes (loadsave.cpp:2644-2649).
+	AutomapView []uint8
 	// DroppedItems is the floor's record set (loadsave.cpp:1838-1852).
 	DroppedItems persist.DroppedItems
 	// UniqueFlags is the 128-slot unique-item array.
@@ -266,21 +273,26 @@ func (s *GameSpan) readGrids(walk *tail) error {
 }
 
 // readDungeonGrids walks back over dMissile, AutomapView, dPreLight, dLight,
-// dObject, dCorpse and dMonster (loadsave.cpp:2885-2911), keeping the two it
-// needs.
+// dObject, dCorpse and dMonster (loadsave.cpp:2885-2911), keeping the grids the
+// session restores (AutomapView, dPreLight, dLight, dObject) and dMonster.
 func (s *GameSpan) readDungeonGrids(walk *tail, cell int) error {
-	for _, skip := range []struct {
-		size int
-		why  string
-	}{
-		{cell, "dMissile (loadsave.cpp:2907-2911)"},
-		{persist.AutomapWidth * persist.AutomapHeight, "AutomapView (DMAXX*DMAXY)"},
-		{cell, "dPreLight"},
-	} {
-		if _, err := walk.back(skip.size); err != nil {
-			return fmt.Errorf("gamesave: %s: %w", skip.why, err)
-		}
+	if _, err := walk.back(cell); err != nil {
+		return fmt.Errorf("gamesave: dMissile (loadsave.cpp:2907-2911): %w", err)
 	}
+
+	automap, err := walk.back(persist.AutomapWidth * persist.AutomapHeight)
+	if err != nil {
+		return fmt.Errorf("gamesave: AutomapView (DMAXX*DMAXY): %w", err)
+	}
+
+	s.AutomapView = copyCells(automap)
+
+	preLight, err := walk.back(cell)
+	if err != nil {
+		return fmt.Errorf("gamesave: dPreLight: %w", err)
+	}
+
+	s.PreLights = copyCells(preLight)
 
 	light, err := walk.back(cell)
 	if err != nil {

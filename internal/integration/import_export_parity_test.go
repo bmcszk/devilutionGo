@@ -236,6 +236,8 @@ func (p *pinSession) exportedGameEntry(t *testing.T) []byte {
 		KillCounts:     p.state.KillCounts(),
 		Monsters:       p.sessionMonsters(),
 		Grid:           p.state.Grid(),
+		Lights:         p.state.Lights(),
+		AutomapView:    p.state.AutomapViewGrid(),
 		DroppedItems:   p.droppedItems(),
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 		Quests:         chainQuests(t),

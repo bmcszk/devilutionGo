@@ -98,6 +98,18 @@ type LoadedState struct {
 	// grid carries no corpse array yet, so it rides here for the consumers that
 	// need it later (recorded deviation, home: the corpse slice).
 	CorpseGrid []int8
+	// PreLights is the save's dPreLight image, row-outer [y*SizeX+x]
+	// (loadsave.cpp:2640-2643). The hydrate writes it as dPreLight and re-derives
+	// dLight from it; an empty image keeps the InitGlobals default.
+	PreLights []uint8
+	// AutomapView is the save's explored map, row-outer [y*AutomapWidth+x]
+	// (loadsave.cpp:2644-2649). The load rewrites MAP_EXP_OLD to MAP_EXP_SELF
+	// (:2645), which the hydrate does.
+	AutomapView []uint8
+	// HeroLightRadius is the hero block's _pLightRad: the radius of the one light
+	// a hydrated single-player session repaints dLight from
+	// (loadsave.cpp:2662, ProcessLightList).
+	HeroLightRadius uint8
 	// KillCounts is MonsterKillCounts as the save carries it (loadsave.cpp:2811-2816).
 	KillCounts []int32
 }
@@ -420,11 +432,14 @@ func (s *State) RestoreHero(tile Tile) {
 // wired through their own restore verbs, because their slot arrays live in the
 // diablo layer (ADR-008).
 //
-// The light grids take InitGlobals' default for the loaded level type
-// (levels/gendung.cpp:301-307): 0 in town, LightsMax everywhere else. Upstream
-// does not load dLight from the save either — it recreates it from the light
-// list (loadsave.cpp:2093-2095) — so the default image, not the file, is what a
-// hydrate starts from.
+// The light grids are the save's, in upstream's load order: dPreLight is loaded
+// from the stream (loadsave.cpp:2640-2643), dLight is RECOMPUTED from it — the
+// memcpy at :2660-2661 then the hero light's cone (:2662, ProcessLightList) —
+// because upstream never trusts the stream's dLight bytes, and the explored map
+// is loaded with MAP_EXP_OLD rewritten to MAP_EXP_SELF (:2644-2649). A
+// LoadedState with no dPreLight image keeps InitGlobals' default
+// (levels/gendung.cpp:301-307), which is all a save without light state can
+// honestly restore.
 func (s *State) RestoreLoadedState(loaded LoadedState) bool {
 	if loaded.Lay == nil || s.hydrated || s.packRaised {
 		return false
@@ -436,9 +451,16 @@ func (s *State) RestoreLoadedState(loaded LoadedState) bool {
 
 	s.writeLoadedFlags(loaded.Flags)
 	s.writeLoadedOccupancy(loaded)
+	s.writeLoadedAutomap(loaded.AutomapView)
 
 	s.setHero(loaded.HeroTile)
 	s.lights.InitLight(light.LevelType(loaded.LevelType))
+
+	if len(loaded.PreLights) != 0 {
+		s.lights.RestorePreLight(loaded.PreLights)
+		s.lights.RepaintHeroLight(loaded.HeroTile, loaded.HeroLightRadius)
+	}
+
 	s.level = loaded.Level
 	s.levelKind = LevelKind(loaded.LevelType)
 	s.loaded = true
@@ -447,6 +469,32 @@ func (s *State) RestoreLoadedState(loaded LoadedState) bool {
 	s.hydrated = true
 
 	return true
+}
+
+// writeLoadedAutomap writes the save's AutomapView in the save's row-outer order
+// (loadsave.cpp:2644-2649), rewriting the vanilla MAP_EXP_OLD mark to
+// MAP_EXP_SELF (:2645). A grid the caller left empty writes nothing.
+func (s *State) writeLoadedAutomap(cells []uint8) {
+	for y := range AutomapHeight {
+		for x := range AutomapWidth {
+			index := y*AutomapWidth + x
+			if index >= len(cells) {
+				return
+			}
+
+			s.automap[x][y] = loadedExplorer(cells[index])
+		}
+	}
+}
+
+// loadedExplorer is one saved automap byte as the load leaves it: the vanilla
+// MAP_EXP_OLD mark becomes MAP_EXP_SELF (loadsave.cpp:2645).
+func loadedExplorer(explorer uint8) uint8 {
+	if light.Exploration(explorer) == light.ExpOld {
+		return uint8(light.ExpSelf)
+	}
+
+	return explorer
 }
 
 // Hydrated reports whether the session was hydrated from a save: the state the

@@ -268,6 +268,45 @@ func TestSaveRequestCarriesThePremiumCounters(t *testing.T) {
 	assertPremiumCounter(t, "level", stream[tail+4:tail+8], referencePremiumLevel)
 }
 
+// TestSaveRequestFromSessionFeedsTheLightAndAutomapGrids pins the feeder the
+// lighting wave left zero: the session's dLight image reaches BOTH dLight blocks
+// (the common section and the dungeon tail's duplicate, loadsave.cpp:2869-2873
+// and :2909-2913), dPreLight its own block (:2914-2916) and the explored map the
+// AutomapView block (:2917-2919).
+func TestSaveRequestFromSessionFeedsTheLightAndAutomapGrids(t *testing.T) {
+	// given a session with a lit pair and an explored automap cell
+	session := builderSession(t)
+	session.Lights = &world.Lights{}
+	session.Lights.Current[76][68] = 3
+	session.Lights.Pre[75][68] = 7
+	session.AutomapView = make([]uint8, world.AutomapWidth*world.AutomapHeight)
+	session.AutomapView[7*world.AutomapWidth+9] = 4
+
+	// when it is built
+	request, err := persist.SaveRequestFromSession(session)
+	if err != nil {
+		t.Fatalf("SaveRequestFromSession: %v", err)
+	}
+
+	// then each grid carries the session's own cell
+	checks := []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"common dLight", int(request.DLight[68*world.SizeX+76]), 3},
+		{"dungeon dLight", int(request.DLight[68*world.SizeX+76]), 3},
+		{"dPreLight", int(request.Dungeon.PreLightGrid[68*world.SizeX+75]), 7},
+		{"AutomapView", int(request.Dungeon.AutomapView[7*world.AutomapWidth+9]), 4},
+	}
+
+	for _, check := range checks {
+		if check.got != check.want {
+			t.Fatalf("%s = %d, want %d", check.name, check.got, check.want)
+		}
+	}
+}
+
 // premiumTailOffset is where the walk tail starts: two counters plus the mode's
 // fixed SmithPremium records, followed by the automap flag and scale the same
 // write closes with (loadsave.cpp:2918-2926).

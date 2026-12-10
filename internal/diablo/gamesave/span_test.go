@@ -17,6 +17,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
+	"github.com/bmcszk/devilutionGo/internal/light"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
@@ -174,6 +175,36 @@ func TestSourceLoadedServesTheThreeLayers(t *testing.T) {
 	if loaded.Hero == nil || loaded.Hero.Gold != source.Span().Player.Gold {
 		t.Fatalf("loaded hero = %v, want the block's gold %d", loaded.Hero, source.Span().Player.Gold)
 	}
+}
+
+// TestSourceLoadedCarriesTheSaveLightGrids pins the two grids the vision wave
+// deferred: the reference stream's dPreLight image and its AutomapView reach the
+// world state a hydrate writes, and dLight is the load's RECOMPUTE — dPreLight
+// with the hero's light cone painted (loadsave.cpp:2660-2662) — which for this
+// save reproduces the stream's own dLight bytes exactly (the save carries no
+// second light that paints a cell; recorded in the wave log).
+func TestSourceLoadedCarriesTheSaveLightGrids(t *testing.T) {
+	// given the committed reference stream
+	source := readReferenceSource(t)
+	span := source.Span()
+
+	// and its decoded session value
+	loaded, ok := source.Loaded()
+	if !ok {
+		t.Fatal("the reference source could not project its own stream")
+	}
+
+	// when a fresh world state hydrates from it
+	state := world.NewState()
+	if !state.RestoreLoadedState(loaded.World) {
+		t.Fatal("the hydrate refused the decoded reference save")
+	}
+
+	// then the light and automap grids are the stream's, and dLight its recompute
+	assertSaveCarriesLightGrids(t, span)
+	assertRestoredPreLights(t, state.Lights(), span.PreLights)
+	assertRestoredAutomapView(t, state, span.AutomapView)
+	assertRecomputedDLight(t, state.Lights(), span.DLight)
 }
 
 // TestSourceLoadedIsDeterministic pins the purity contract: two projections of
@@ -402,4 +433,71 @@ func parseCensusRows(t *testing.T, body string) []censusRow {
 	}
 
 	return rows
+}
+
+// assertSaveCarriesLightGrids pins the span's two decoded grid widths.
+func assertSaveCarriesLightGrids(t *testing.T, span gamesave.GameSpan) {
+	t.Helper()
+
+	if got, want := len(span.PreLights), world.SizeX*world.SizeY; got != want {
+		t.Fatalf("span dPreLight is %d cells, want %d", got, want)
+	}
+
+	if got, want := len(span.AutomapView), world.AutomapWidth*world.AutomapHeight; got != want {
+		t.Fatalf("span AutomapView is %d cells, want %d", got, want)
+	}
+}
+
+// assertRestoredPreLights pins the hydrated dPreLight against the stream's own
+// row-outer image.
+func assertRestoredPreLights(t *testing.T, lights *world.Lights, preLights []uint8) {
+	t.Helper()
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			if got, want := lights.Pre[x][y], preLights[y*world.SizeX+x]; got != want {
+				t.Fatalf("dPreLight(%d,%d) = %d, want the save's %d", x, y, got, want)
+			}
+		}
+	}
+}
+
+// assertRestoredAutomapView pins the hydrated explored map against the stream's
+// image, with MAP_EXP_OLD rewritten to MAP_EXP_SELF (loadsave.cpp:2645).
+func assertRestoredAutomapView(t *testing.T, state *world.State, automap []uint8) {
+	t.Helper()
+
+	for y := range world.AutomapHeight {
+		for x := range world.AutomapWidth {
+			want := loadedAutomapByte(automap[y*world.AutomapWidth+x])
+			if got := state.AutomapView(x, y); got != want {
+				t.Fatalf("AutomapView(%d,%d) = %d, want the save's %d", x, y, got, want)
+			}
+		}
+	}
+}
+
+// loadedAutomapByte rewrites the vanilla MAP_EXP_OLD mark to MAP_EXP_SELF
+// (loadsave.cpp:2645).
+func loadedAutomapByte(saved uint8) uint8 {
+	if saved == uint8(light.ExpOld) {
+		return uint8(light.ExpSelf)
+	}
+
+	return saved
+}
+
+// assertRecomputedDLight pins the hydrated dLight against the stream's own bytes:
+// for this save the load's recompute (dPreLight plus the hero's cone) IS the
+// stream's image.
+func assertRecomputedDLight(t *testing.T, lights *world.Lights, dLight []uint8) {
+	t.Helper()
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			if got, want := lights.Current[x][y], dLight[y*world.SizeX+x]; got != want {
+				t.Fatalf("dLight(%d,%d) = %d, want the load's recompute %d", x, y, got, want)
+			}
+		}
+	}
 }

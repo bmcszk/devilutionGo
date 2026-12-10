@@ -469,6 +469,41 @@ func TestRestoreLoadedStateKeepsTheTownBright(t *testing.T) {
 	assertLightGrid(t, state.Lights(), loaded.HeroTile, 0)
 }
 
+// TestRestoreLoadedStateRestoresTheSaveLightGrids is the load's light half
+// (loadsave.cpp:2640-2662): dPreLight is the save's own image, dLight is the
+// RECOMPUTED image — dPreLight with the hero's light cone stamped over it, not
+// the stream's dLight bytes — and AutomapView is the save's explored map with
+// MAP_EXP_OLD rewritten to MAP_EXP_SELF (:2645).
+func TestRestoreLoadedStateRestoresTheSaveLightGrids(t *testing.T) {
+	// given a decoded cathedral save whose dPreLight holds one lit cell away from
+	// the hero's cone, and whose automap holds a vanilla explored cell
+	loaded := loadedState(cathLevel, int(light.DTYPE_CATHEDRAL))
+	loaded.HeroLightRadius = 10
+	loaded.PreLights = make([]uint8, world.SizeX*world.SizeY)
+
+	for i := range loaded.PreLights {
+		loaded.PreLights[i] = light.LightsMax
+	}
+
+	loaded.PreLights[0] = 4 // (0,0), outside the hero's light
+
+	loaded.AutomapView = make([]uint8, world.AutomapWidth*world.AutomapHeight)
+	loaded.AutomapView[3*world.AutomapWidth+2] = 1 // MAP_EXP_OLD at (2,3)
+
+	state := world.NewState()
+
+	// when the hydrate writes it
+	if !state.RestoreLoadedState(loaded) {
+		t.Fatal("the hydrate refused a decoded save, want it written")
+	}
+
+	// then dPreLight is the save's image and dLight its recompute
+	assertRestoredLightPair(t, state.Lights(), loaded.HeroTile)
+
+	// and the automap view is the save's explored map, normalized
+	assertRestoredAutomapView(t, state)
+}
+
 func TestLoadSlot_ForeignLevelSeedChangesNothing(t *testing.T) {
 	// given a slot written from one level seed
 	saved, source := loadedSession(t)
@@ -635,5 +670,42 @@ func assertLightGrid(t *testing.T, lights *world.Lights, hero world.Tile, want u
 		if got := lights.Pre[tile.X][tile.Y]; got != want {
 			t.Fatalf("hydrated dPreLight at %v = %d, want %d", tile, got, want)
 		}
+	}
+}
+
+// assertRestoredLightPair pins the two light grids a hydrated save carries: the
+// save's dPreLight cells, and dLight as the load recomputes it (the far cell
+// keeps the save's shade, the hero's own tile is brightened by its light).
+func assertRestoredLightPair(t *testing.T, lights *world.Lights, hero world.Tile) {
+	t.Helper()
+
+	if got := lights.Pre[0][0]; got != 4 {
+		t.Fatalf("dPreLight at (0,0) = %d, want the save's 4", got)
+	}
+
+	if got := lights.Pre[hero.X][hero.Y]; got != light.LightsMax {
+		t.Fatalf("dPreLight at %v = %d, want the save's %d", hero, got, light.LightsMax)
+	}
+
+	if got := lights.Current[0][0]; got != 4 {
+		t.Fatalf("dLight at (0,0) = %d, want the save's 4 (outside the hero's cone)", got)
+	}
+
+	if got := lights.Current[hero.X][hero.Y]; got >= light.LightsMax {
+		t.Fatalf("dLight at %v = %d, want the hero light's brighten", hero, got)
+	}
+}
+
+// assertRestoredAutomapView pins the hydrated explored map: the save's
+// MAP_EXP_OLD cell rewritten to MAP_EXP_SELF, the rest as the save left it.
+func assertRestoredAutomapView(t *testing.T, state *world.State) {
+	t.Helper()
+
+	if got := state.AutomapView(2, 3); got != 4 {
+		t.Fatalf("AutomapView(2,3) = %d, want the save's MAP_EXP_OLD rewritten to 4", got)
+	}
+
+	if got := state.AutomapView(0, 0); got != 0 {
+		t.Fatalf("AutomapView(0,0) = %d, want the save's unexplored 0", got)
 	}
 }
