@@ -107,20 +107,24 @@ func (s Source) decodeFloor() ([]entities.Item, error) {
 //   - CorpseGrid is left unset: the world grid carries no corpse array yet, so a
 //     loaded session has nowhere to put the save's dCorpse (home: the corpse
 //     slice);
-//   - the light grids are decoded on the span and not written here: the lighting
-//     wave owns them.
+//   - the light grids ARE restored: dPreLight and the automap view ride the span
+//     (loadsave.cpp:2640-2649) and dLight is the hydrate's recompute from them
+//     (:2650-2652), never the stream's dLight bytes.
 func (s GameSpan) world() world.LoadedState {
 	return world.LoadedState{
-		Level:      int(s.Header.CurrLevel),
-		LevelType:  int(s.Header.LevelType),
-		LevelSeed:  s.Seed,
-		HeroTile:   world.Tile{X: s.Player.Position.Tile.X, Y: s.Player.Position.Tile.Y},
-		Lay:        spanLayout(),
-		Flags:      s.Flags,
-		Monsters:   s.MonsterCells,
-		Items:      s.ItemCells,
-		Objects:    narrowCells(s.ObjectCells),
-		KillCounts: s.KillCounts,
+		Level:           int(s.Header.CurrLevel),
+		LevelType:       int(s.Header.LevelType),
+		LevelSeed:       s.Seed,
+		HeroTile:        world.Tile{X: s.Player.Position.Tile.X, Y: s.Player.Position.Tile.Y},
+		Lay:             spanLayout(),
+		Flags:           s.Flags,
+		Monsters:        s.MonsterCells,
+		Items:           s.ItemCells,
+		Objects:         narrowCells(s.ObjectCells),
+		PreLights:       s.PreLights,
+		AutomapView:     s.AutomapView,
+		HeroLightRadius: uint8(s.Player.LightRad),
+		KillCounts:      s.KillCounts,
 	}
 }
 

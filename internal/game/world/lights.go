@@ -39,6 +39,36 @@ func (l *Lights) InitLight(levelType light.LevelType) { l.resetFor(levelType) }
 // dLight's image, the snapshot a moving light restores to.
 func (l *Lights) SavePreLighting() { l.Pre = l.Current }
 
+// RestorePreLight writes the save's dPreLight image, row-outer [y*SizeX+x]
+// (loadsave.cpp:2640-2643). It is the shade a light's footprint returns to, so
+// the save's own cells, not the InitGlobals default, are what a moving light
+// restores. A short image writes nothing.
+func (l *Lights) RestorePreLight(cells []uint8) {
+	if len(cells) < SizeX*SizeY {
+		return
+	}
+
+	for y := range SizeY {
+		for x := range SizeX {
+			l.Pre[x][y] = cells[y*SizeX+x]
+		}
+	}
+}
+
+// RepaintHeroLight is the load's dLight RECOMPUTE, not the stream's dLight
+// bytes: dLight takes dPreLight's image (loadsave.cpp:2650-2652, "resets the
+// light on entering a level") and the hero's cone is then painted over it —
+// ChangeLightXY (:2652) and then the ProcessLightList redraw (:2674;
+// lighting.cpp:366-398).
+// The hero's is the only light a hydrated single-player session owns; the save's
+// other pool slots are the level's and paint through the light list.
+func (l *Lights) RepaintHeroLight(tile Tile, radius uint8) {
+	l.Current = l.Pre
+
+	light.DoLighting(&l.Current, l.tables(), l.levelType,
+		light.Point{X: tile.X, Y: tile.Y}, radius, light.Offset{})
+}
+
 // Lighter is the light.LightGrid the runtime light pool drives: DoUnLight
 // restores dPreLight over a footprint and DoLighting stamps a cone.
 //

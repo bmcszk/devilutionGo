@@ -1,5 +1,13 @@
 package world
 
+// AutomapWidth and AutomapHeight are DMAXX/DMAXY (levels/gendung_defs.hpp:6-9):
+// the automap's own map grid, which a world tile maps into two-to-one
+// (automap.cpp:1885).
+const (
+	AutomapWidth  = 40
+	AutomapHeight = 40
+)
+
 // Tile is a dungeon tile coordinate (dun_tile_data.hpp positions).
 type Tile struct{ X, Y int }
 
@@ -32,6 +40,10 @@ type State struct {
 	killCounts []int32
 	// lights is the dLight/dPreLight pair the reveal and the light pool write.
 	lights Lights
+	// automap is AutomapView[DMAXX][DMAXY], indexed [x][y] like upstream
+	// (automap.cpp:1550). It lives here because a save carries it and a hydrate
+	// must restore it into the state the export reads.
+	automap [AutomapWidth][AutomapHeight]uint8
 }
 
 // NewState builds the slice on a fresh grid with the player at origin.
@@ -50,6 +62,42 @@ func (s *State) Grid() *Grid { return s.grid }
 
 // Hero returns the tile the player stands on.
 func (s *State) Hero() Tile { return s.hero }
+
+// AutomapView returns the explored byte at one automap coordinate
+// (AutomapView, automap.cpp:1550). Out-of-range coordinates read unexplored.
+func (s *State) AutomapView(x, y int) uint8 {
+	if x < 0 || x >= AutomapWidth || y < 0 || y >= AutomapHeight {
+		return 0
+	}
+
+	return s.automap[x][y]
+}
+
+// SetAutomapView keeps the highest explorer that reached one automap cell —
+// SetAutomapView's write (automap.cpp:1883-1891).
+func (s *State) SetAutomapView(x, y int, explorer uint8) {
+	if x < 0 || x >= AutomapWidth || y < 0 || y >= AutomapHeight {
+		return
+	}
+
+	if s.automap[x][y] < explorer {
+		s.automap[x][y] = explorer
+	}
+}
+
+// AutomapViewGrid returns the explored map in the save's row-outer order,
+// [y*AutomapWidth+x] (loadsave.cpp:2914-2918).
+func (s *State) AutomapViewGrid() []uint8 {
+	image := make([]uint8, AutomapWidth*AutomapHeight)
+
+	for y := range AutomapHeight {
+		for x := range AutomapWidth {
+			image[y*AutomapWidth+x] = s.automap[x][y]
+		}
+	}
+
+	return image
+}
 
 // Level implements kernel.LevelView: the level number and dungeon_type the
 // session loaded, and ok=false in town and before the first descend.

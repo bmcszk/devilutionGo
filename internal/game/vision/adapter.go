@@ -7,10 +7,11 @@ import (
 
 // AutomapWidth and AutomapHeight are DMAXX/DMAXY (levels/gendung_defs.hpp:6-9):
 // the automap's own map grid, which a world tile maps into two-to-one
-// (automap.cpp:1885).
+// (automap.cpp:1885). The array itself is the session state's, because a save
+// carries it (loadsave.cpp:2914-2918) and a hydrate restores it.
 const (
-	AutomapWidth  = 40
-	AutomapHeight = 40
+	AutomapWidth  = world.AutomapWidth
+	AutomapHeight = world.AutomapHeight
 )
 
 // automapOrigin is the world-tile offset an automap coordinate subtracts
@@ -24,18 +25,15 @@ const automapOrigin = 16
 //
 // Two of the four arrays a reveal touches are the grid's own — the DungeonFlag
 // cells (dFlags, levels/dun_tile_data.hpp:109) and the transparency regions
-// (dTransVal, :103). The other two are not grids and live here: TransList is the
-// 256-entry "region touched since the last reveal" set the pass resets
-// (lighting.cpp:441) and AutomapView is the 40x40 automap-coordinate array
-// (automap.cpp:1550).
+// (dTransVal, :103). The other two are not grids: TransList is the 256-entry
+// "region touched since the last reveal" set the pass resets (lighting.cpp:441)
+// and AutomapView is the 40x40 automap-coordinate array (automap.cpp:1550),
+// which lives on the session state because a save carries and restores it.
 type GridVision struct {
 	state *world.State
 	// transList is TransList[256]: which regions the last reveal marked
 	// transparent (lighting.cpp:199-203).
 	transList [256]bool
-	// automapView is AutomapView[DMAXX][DMAXY], indexed [x][y] like upstream
-	// (automap.cpp:1550).
-	automapView [AutomapWidth][AutomapHeight]uint8
 }
 
 // NewGridVision binds the boundary to one session state.
@@ -68,13 +66,9 @@ func (g *GridVision) Transparent(region int8) bool { return g.transList[uint8(re
 
 // AutomapView returns the explored-tile byte at one automap coordinate
 // (AutomapView, automap.cpp:1550). The presenter that reads it is the automap
-// bean's; this adapter keeps the byte so the save exports it.
+// bean's; the byte lives on the session state so the save exports it.
 func (g *GridVision) AutomapView(x, y int) uint8 {
-	if x < 0 || x >= AutomapWidth || y < 0 || y >= AutomapHeight {
-		return 0
-	}
-
-	return g.automapView[x][y]
+	return g.state.AutomapView(x, y)
 }
 
 // flags is the dFlags read (levels/dun_tile_data.hpp:109).
@@ -134,13 +128,7 @@ func (g *GridVision) setAutomapView(position light.Point, explorer light.Explora
 	mapX := (position.X - automapOrigin) / 2
 	mapY := (position.Y - automapOrigin) / 2
 
-	if mapX < 0 || mapX >= AutomapWidth || mapY < 0 || mapY >= AutomapHeight {
-		return
-	}
-
-	if g.automapView[mapX][mapY] < uint8(explorer) {
-		g.automapView[mapX][mapY] = uint8(explorer)
-	}
+	g.state.SetAutomapView(mapX, mapY, uint8(explorer))
 }
 
 // inDungeonBounds is InDungeonBounds (levels/dun_tile_data.hpp:143-146).

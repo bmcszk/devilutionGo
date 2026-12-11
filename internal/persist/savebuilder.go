@@ -84,6 +84,14 @@ type SessionState struct {
 	// them exports the zero pair and compares unequal on exactly those two keys.
 	AutomapActive bool
 	AutoMapScaleX int32
+	// Lights is the session's dLight/dPreLight pair (world.Lights): dLight is
+	// written into BOTH dLight blocks — the common section's and the dungeon
+	// tail's duplicate (loadsave.cpp:2869-2873, :2909-2913) — and dPreLight into
+	// its own (:2914-2916). nil writes zeros.
+	Lights *world.Lights
+	// AutomapView is the session's explored map, row-outer [y*DMAXX+x], the order
+	// the save writes it in (loadsave.cpp:2917-2919). nil writes zeros.
+	AutomapView []uint8
 	// Quests is the SaveQuest set the session holds, one per giNumberQuests
 	// (loadsave.cpp:2805-2807). REQUIRED: the exporter used to synthesize sixteen
 	// blank records, which is wrong in every field a shareware session fixes
@@ -124,8 +132,11 @@ type PlayerRecord struct {
 //     per-level arrays carries them and the rest stay zero. Upstream keeps one seed
 //     per generated level (loadsave.cpp:2824-2827); the level-generation wave is
 //     where the per-level seeds appear.
-//   - DLight and the automap view stay zero: the lighting slice keeps no light
-//     grid in the world yet (home: the lighting wave).
+//   - The dLight/dPreLight pair and the automap view are the session's own images
+//     (SessionState.Lights and AutomapView): the feeder wires world.Lights into
+//     the request, so both dLight blocks and the explored map are compared bytes
+//     instead of zeros. A caller that supplies neither still writes zeros, which
+//     is a save level's honest answer for a session with no light state.
 //   - Monster walking displacements are written as a standing monster
 //     (MonsterWalking zero) because the AI wave owns them; the record's own tile
 //     and hit points are the live ones.
@@ -182,7 +193,7 @@ func SaveRequestFromSession(session SessionState) (SaveGameDataRequest, error) {
 	}
 
 	addMonsters(&request, session.Monsters)
-	fillSessionGrids(&request, session.Grid, session.HeroTile)
+	fillSessionGrids(&request, session)
 
 	// The header's counters describe the blocks below it, so the builder derives
 	// them from what it actually wrote instead of trusting the caller
@@ -399,11 +410,20 @@ func addMonsters(request *SaveGameDataRequest, monsters []SessionMonster) {
 	}
 }
 
-// fillSessionGrids copies the world grids into the request's fixed-size arrays:
-// the common section (dFlags, dItem, and the dPlayer cell the hero stands on) and
-// the dungeon tail (dMonster, dObject). The request's own DFlags/DItem/DPlayer
-// names are the save format's and stay; the world side is the generic grid.
-func fillSessionGrids(request *SaveGameDataRequest, grid *world.Grid, hero world.Tile) {
+// fillSessionGrids copies the world state into the request's fixed-size arrays:
+// the common section (dFlags, dItem, and the dPlayer cell the hero stands on),
+// the dungeon tail (dMonster, dObject), the light pair and the automap view. The
+// request's own DFlags/DItem/DPlayer names are the save format's and stay; the
+// world side is the generic grid.
+func fillSessionGrids(request *SaveGameDataRequest, session SessionState) {
+	fillOccupancyGrids(request, session.Grid, session.HeroTile)
+	fillSessionLights(request, session.Lights)
+	fillSessionAutomap(request, session.AutomapView)
+}
+
+// fillOccupancyGrids copies the per-tile occupants: dFlags, dItem, dMonster and
+// dObject.
+func fillOccupancyGrids(request *SaveGameDataRequest, grid *world.Grid, hero world.Tile) {
 	if grid == nil {
 		return
 	}
@@ -423,6 +443,31 @@ func fillSessionGrids(request *SaveGameDataRequest, grid *world.Grid, hero world
 		// dPlayer stores the player's id + 1 (player.cpp:1993-2000 occupyTile).
 		request.DPlayer[hero.Y*world.SizeX+hero.X] = 1
 	}
+}
+
+// fillSessionLights copies the session's light pair: dLight into the common
+// section's grid (loadsave.cpp:2869-2873) — which the dungeon tail writes a
+// second time from the same array (:2909-2913) — and dPreLight into its own
+// (:2914-2916). A nil pair leaves the request's zeros.
+func fillSessionLights(request *SaveGameDataRequest, lights *world.Lights) {
+	if lights == nil {
+		return
+	}
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			index := y*world.SizeX + x
+
+			request.DLight[index] = lights.Current[x][y]
+			request.Dungeon.PreLightGrid[index] = lights.Pre[x][y]
+		}
+	}
+}
+
+// fillSessionAutomap copies the explored map, row-outer, into the AutomapView
+// block (loadsave.cpp:2917-2919).
+func fillSessionAutomap(request *SaveGameDataRequest, automap []uint8) {
+	copy(request.Dungeon.AutomapView[:], automap)
 }
 
 // boolToWord keeps the record's 32-bit flag image of a bool.

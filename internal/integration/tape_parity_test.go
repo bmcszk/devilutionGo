@@ -259,10 +259,12 @@ func deviationOwnerOf(key string) string {
 		return "the RNG stream decision (World level init)"
 	case hasKeyPrefix(key, "game.levelSeeds."), key == "game.dObject", key == "game.dCorpse",
 		key == "game.ActiveObjects", key == "game.AvailableObjects", key == "game.NumObjects",
-		key == "game.AutomapView", key == "game.ActiveLightCount", key == "game.ActiveLights",
-		key == "game.dLight", key == "game.dPreLight", key == "game.VisionCount",
+		key == "game.ActiveLightCount", key == "game.ActiveLights",
+		key == "game.VisionCount",
 		key == "game.VisionId", key == "game.dItem", key == "game.dFlags":
 		return "the level-generation bean (World level init)"
+	case key == "game.AutomapView", key == "game.dLight", key == "game.dPreLight":
+		return "the windowed/demo wave (cmd/devilutionGo/lane_export.go passes no Lights/AutomapView)"
 	case hasKeyPrefix(key, "game.PremiumItems."), key == "game.ItemCount", key == "game.AvailableItems",
 		key == "game.PremiumItemCount", key == "game.PremiumItemLevel":
 		return "the stores feature"
