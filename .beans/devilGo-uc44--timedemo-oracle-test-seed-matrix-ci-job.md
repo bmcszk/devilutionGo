@@ -9,7 +9,7 @@ tags:
     - parity
     - ci
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-12-11T15:01:17Z
+updated_at: 2026-12-11T18:43:32Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-w9or
@@ -161,3 +161,11 @@ The goal3 wave builds box 5's machinery: monster placement sim wiring (devilGo-h
 ## Progress log — the oracle attempt (2026-12-11, branch feat/timedemo-oracle)
 
 The oracle EXISTS and is reviewed (APPROVE after a docfix): TestOracleZeroTickExportIsByteEqual (Part A) + TestOracleTapeReplayIsByteEqual (Part B) + the vacuity pin + the probe. Part A: the HERO entry is BYTE-EQUAL through the whole import->hydrate->export path (the three defects the oracle forced are FIXED: pack.cpp:159 plrlevel vs getCharacterLevel, pack.cpp:146-147 _ivalue for gold, pack.cpp:121-127/:296-303 the item remaps — 1:1-cited, no assertion weakened). Part B: two fresh replays export byte-identical archives — but MEASURED VACUOUS: the only committed fixture is the POST-demo reference (PM_QUIT hero; the tape's 326 clicks arm nothing; zero kills/movement/XP-delta; the re-anchor mutant is inert by construction). The vacuity is PINNED (TestOracleTapeReplayFiresNoKill) so a live boot fails it by design. The whole-archive diff is 4 entries, ALL OWNED: game (the RNG/level-gen/stores families, the tsv's 60 rows), additionalMissiles/perml00-02 (upstream's CopySaveFile mechanic + the missing pre-demo spawn_0.sv fixture). Status == DemoSame is NOT yet reachable; the named gates: (1) commit the pre-demo spawn_0.sv as a fixture, (2) the copy-save-file mechanic, (3) tile-true mouse->monster-id resolution + the monster AI pass (the monster kills), then re-freeze the oracle on the tape's real end state (the saved-hero assertion needs no edit). Follow-up: devilGo-vzx1 (the PackEnv read-side scan inversion vs the verbatim From* chain).
+
+
+
+## Progress log — the live-boot + level-image waves (2026-12-11)
+
+- **The live-boot wave** ([PR #109](https://github.com/bmcszk/devilutionGo/pull/109)): upstream's PRE-demo `spawn_0.sv` committed (the fixture was in upstream's fixture dir all along — the two .sv files differ at byte 105; the reference is POST-demo, the boot save is LIVE with hero PM_STAND, Level 1, 0 exp, 100 gold). The replay arms and walks (337 steps, 151 paths, 674 mode changes); one REAL defect fixed: the click seam counted tile rows over the 480px surface instead of the 352px viewport (control_panel.cpp:244-247) — every recorded press biased (-2,-2); golden tests RED-proven. Trace literal moved 0xe7ed9e... -> 0x0a6e967328622477 with the protocol row. Defect #2 measured + named, fix ready, deliberately not landed (render frames run the game loop, 3x/tick; the fix waits on the animation-advance fidelity proof). The hero-entry divergence: 50/1266 bytes in three OWNED classes (trajectory / kills-XP / items) enforced in a committed table with the anti-vacuity live pin. Review APPROVE after one honesty fix round.
+- **The level-image wave** ([PR #110](https://github.com/bmcszk/devilutionGo/pull/110), stacked): the save carries no dPiece/SOL — upstream REBUILDS the dungeon from the save's seed words via CreateL5Dungeon; the ported generator now does that in production (DungeonSeeds[1]=1545811660, LevelSeeds[1]=2688303048; purity-pinned LCG). Cross-checked: the reference save rebuilds the SAME plan and its own dMonster/dItem grids sit on walkable tiles (seed words + images compared byte-exact). The live hero ends INSIDE the dungeon {83,45} (was: the north edge {81,0}); byte classes unchanged (50/1266) — the walk chain, the attack chain, items, and the copy-promotion mechanic stay the named owners. Review APPROVE after one fix round.
+- Both PRs stack (110 on 109); the released-merge gate: the chain lands wave by wave, the human merge stays with the owner.
