@@ -40,15 +40,7 @@ func referenceSource(t *testing.T) gamesave.Source {
 func referenceStreamEntry(t *testing.T) []byte {
 	t.Helper()
 
-	dump, err := os.ReadFile(parityReferenceHex)
-	if err != nil {
-		t.Fatalf("read committed reference dump: %v", err)
-	}
-
-	raw, err := testsupport.DecodeXXD(dump)
-	if err != nil {
-		t.Fatalf("decode committed reference dump: %v", err)
-	}
+	raw := decodeReferenceArchive(t)
 
 	path := filepath.Join(t.TempDir(), "reference_single_0.sv")
 	if err := os.WriteFile(path, raw, 0o600); err != nil {
@@ -61,4 +53,22 @@ func referenceStreamEntry(t *testing.T) []byte {
 	}
 
 	return entry
+}
+
+// decodeReferenceArchive returns the committed reference archive's bytes: the xxd
+// dump of the pinned upstream fixture (pin e1ad0c2b6, sha256 78c0708a...).
+func decodeReferenceArchive(t *testing.T) []byte {
+	t.Helper()
+
+	dump, err := os.ReadFile(parityReferenceHex)
+	if err != nil {
+		t.Fatalf("read committed reference dump: %v", err)
+	}
+
+	raw, err := testsupport.DecodeXXD(dump)
+	if err != nil {
+		t.Fatalf("decode committed reference dump: %v", err)
+	}
+
+	return raw
 }

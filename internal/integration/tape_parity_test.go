@@ -61,6 +61,11 @@ const (
 	// record each close one kernel pass, demomode.cpp:539-542).
 	tapePinGameTicks = 4853
 	tapePinPasses    = 14560
+	// tapeWiringUpstream is the committed wiring (this pin's own).
+	tapeWiringUpstream tapeLaneWiring = iota
+	// tapeWiringNoKillReseed drops the per-kill re-anchor.
+	tapeWiringNoKillReseed
+
 	// referenceDungeonLevel is the level the reference tape plays on
 	// (demo_0.reference_census.tsv's currlevel row).
 	referenceDungeonLevel = 1
@@ -140,6 +145,15 @@ type tapeLane struct {
 	kernel   *kernel.Kernel
 	probe    *cursor.StateProbe
 }
+
+// tapeLaneWiring selects the RNG verb the lane's monster registry is given. The
+// committed wiring is upstream's: a kill re-anchors the session's one vanilla
+// stream to the dying monster's own seed before its drop roll
+// (monster.cpp:4013-4015, SetRndSeed(monster.rndItemSeed) then SpawnLoot). The
+// goal7 oracle's mutation probe uses the other value: the same replay with that
+// re-anchor left out, so the drop rolls read the stream's standing state instead
+// of the monster's seed.
+type tapeLaneWiring int
 
 // tapeSession is the boot's half: the lane plus the kernel it feeds.
 type tapeSession struct {
@@ -285,7 +299,17 @@ func hasKeyPrefix(key, prefix string) bool {
 func replayTheTape(t *testing.T) tapeRun {
 	t.Helper()
 
-	src := newTapeLane(t)
+	return replayTheTapeWired(t, tapeWiringUpstream)
+}
+
+// replayTheTapeWired is the same replay over a lane wired as wiring says. The
+// goal7 oracle's mutation probe is its only other caller: it replays with the
+// per-kill re-anchor left out, so a byte comparison that still reports Same is not
+// reading the run's draws at all.
+func replayTheTapeWired(t *testing.T, wiring tapeLaneWiring) tapeRun {
+	t.Helper()
+
+	src := newTapeLaneWired(t, wiring)
 
 	replay := game.NewDemoReplay(src.kernel).
 		WithHydrate(tapeHydrate{}).
@@ -300,10 +324,10 @@ func replayTheTape(t *testing.T) tapeRun {
 	return tapeRun{lane: src.lane, kernel: src.kernel, stats: replay.Stats(), hash: hash}
 }
 
-// newTapeLane builds the session and the kernel over it, exactly as the device
+// newTapeLaneWired builds the session and the kernel over it, exactly as the device
 // lane assembles them: the session gate over the committed monster types, the
 // reveal pass, the hero's destination machine and the click resolution.
-func newTapeLane(t *testing.T) tapeSession {
+func newTapeLaneWired(t *testing.T, wiring tapeLaneWiring) tapeSession {
 	t.Helper()
 
 	loaded, ok := referenceSource(t).Loaded()
@@ -313,7 +337,7 @@ func newTapeLane(t *testing.T) tapeSession {
 
 	state := world.NewState()
 	floor := items.NewRegistry(state)
-	registry, streams := tapeRegistry(t, state, floor, loaded.Hero)
+	registry, streams := tapeRegistry(t, state, floor, loaded.Hero, wiring)
 	state.SetMonsterView(registry)
 
 	k := tapeKernel(state, registry, streams)
@@ -353,10 +377,21 @@ func newTapeLane(t *testing.T) tapeSession {
 	return tapeSession{lane: lane, kernel: k}
 }
 
+// killReseed is the registry's Reseed verb for this wiring. NOTE: the nil variant
+// hands the registry nothing, and the registry's own nil-guard
+// (game/monsters/death.go:60-64) then leaves the stream where it stands.
+func (w tapeLaneWiring) killReseed(loot *diabloitems.Session) func(stream string, seed uint32) {
+	if w == tapeWiringNoKillReseed {
+		return nil
+	}
+
+	return loot.Reseed
+}
+
 // tapeRegistry builds the committed monster types over the session grid: the
 // reference tape's own content (the monstdat table and the drop corpus).
 func tapeRegistry(
-	t *testing.T, state *world.State, floor *items.Registry, hero *entities.Player,
+	t *testing.T, state *world.State, floor *items.Registry, hero *entities.Player, wiring tapeLaneWiring,
 ) (*gamemonsters.Registry, *kernel.Streams) {
 	t.Helper()
 
@@ -373,7 +408,7 @@ func tapeRegistry(
 
 	registry := gamemonsters.NewRegistry(loadParityTypes(t), state, dmonsters.Options(dmonsters.AttackConfig{
 		BaseMeleeToHit: warriorBaseMeleeToHit,
-		Reseed:         loot.Reseed,
+		Reseed:         wiring.killReseed(loot),
 		Loot:           loot.Loot,
 	}))
 
@@ -527,6 +562,35 @@ func tapeBlow(
 func exportTapeSession(t *testing.T, run tapeRun) []byte {
 	t.Helper()
 
+	return writeAndReadTapeArchive(t, tapeSaveRequest(t, run))
+}
+
+// exportTapeArchive writes the replayed session's archive and returns its PATH:
+// the goal7 oracle compares two whole archives (pfile.cpp:476-524), so it needs
+// the file the writer produced, not just the entry decoded back out of it.
+func exportTapeArchive(t *testing.T, run tapeRun) string {
+	t.Helper()
+
+	request := tapeSaveRequest(t, run)
+
+	path, err := persist.SaveNamespace{Spawn: true}.SavePath(t.TempDir(), 0, persist.DemoActualPrefix(0))
+	if err != nil {
+		t.Fatalf("actual archive path: %v", err)
+	}
+
+	if err := persist.WriteHeroDemoArchive(path, request.Mode, request); err != nil {
+		t.Fatalf("WriteHeroDemoArchive: %v", err)
+	}
+
+	return path
+}
+
+// tapeSaveRequest builds the composer's input from a replayed session: the
+// session's own state, its registry and its floor, with the reference census's
+// store counters (the lane has no live stock yet: home, the stores feature).
+func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
+	t.Helper()
+
 	level, levelType, _ := run.lane.state.Level()
 	heroTile := run.lane.state.Hero()
 
@@ -568,7 +632,7 @@ func exportTapeSession(t *testing.T, run tapeRun) []byte {
 		t.Fatalf("SaveRequestFromSession: %v", err)
 	}
 
-	return writeAndReadTapeArchive(t, request)
+	return request
 }
 
 // writeAndReadTapeArchive writes the request and reads its game entry back.

@@ -225,6 +225,42 @@ func (s fixedSpanSource) Loaded() (session.Loaded, bool) { return s.loaded, true
 func (p *pinSession) exportedGameEntry(t *testing.T) []byte {
 	t.Helper()
 
+	path := p.exportArchive(t)
+
+	entry, err := persist.ReadArchiveEntry(
+		persist.LegacySVStore{Path: path, Mode: referenceMode}, persist.GameEntryName)
+	if err != nil {
+		t.Fatalf("read exported game entry: %v", err)
+	}
+
+	return entry
+}
+
+// exportArchive writes the hydrated session's archive with zero ticks played and
+// returns its PATH: the goal7 oracle compares whole archives (pfile.cpp:476-524)
+// and so reads the file this writer produced.
+func (p *pinSession) exportArchive(t *testing.T) string {
+	t.Helper()
+
+	request := p.saveRequest(t)
+
+	path, err := persist.SaveNamespace{Spawn: true}.SavePath(t.TempDir(), 0, persist.DemoActualPrefix(0))
+	if err != nil {
+		t.Fatalf("actual archive path: %v", err)
+	}
+
+	if err := persist.WriteHeroDemoArchive(path, request.Mode, request); err != nil {
+		t.Fatalf("WriteHeroDemoArchive: %v", err)
+	}
+
+	return path
+}
+
+// saveRequest builds the composer's input from the hydrated session: the loaded
+// state's own blocks, plus the words and counters the save carried.
+func (p *pinSession) saveRequest(t *testing.T) persist.SaveGameDataRequest {
+	t.Helper()
+
 	level, levelType, _ := p.state.Level()
 	heroTile := p.state.Hero()
 
@@ -256,22 +292,7 @@ func (p *pinSession) exportedGameEntry(t *testing.T) []byte {
 		t.Fatalf("SaveRequestFromSession: %v", err)
 	}
 
-	path, err := persist.SaveNamespace{Spawn: true}.SavePath(t.TempDir(), 0, persist.DemoActualPrefix(0))
-	if err != nil {
-		t.Fatalf("actual archive path: %v", err)
-	}
-
-	if err := persist.WriteHeroDemoArchive(path, request.Mode, request); err != nil {
-		t.Fatalf("WriteHeroDemoArchive: %v", err)
-	}
-
-	entry, err := persist.ReadArchiveEntry(
-		persist.LegacySVStore{Path: path, Mode: request.Mode}, persist.GameEntryName)
-	if err != nil {
-		t.Fatalf("read exported game entry: %v", err)
-	}
-
-	return entry
+	return request
 }
 
 // sessionMonsters freezes the registry's live monsters in id order.
