@@ -167,6 +167,81 @@ func TestLiveBootOracleEndTileIsInTheDungeon(t *testing.T) {
 	}
 }
 
+// TestReferenceSaveLayoutMatchesItsOwnDungeon is the second instance: the
+// POST-demo reference save of the same game carries the SAME seed words
+// (DungeonSeeds[1] = 1545811660, LevelSeeds[1] = 2688303048), so its boot must
+// rebuild the SAME floor plan — and its own dMonster and dItem grids, which the
+// tape's play rewrote, must lie on that plan too. Two archives, one image: the
+// cross-check cannot be fitted to the boot save alone.
+func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
+	// given the reference save booted WITH its own rebuilt level image
+	loaded, ok := referenceImageSource(t).Loaded()
+	if !ok {
+		t.Fatal("the production import could not decode the reference save")
+	}
+
+	state := world.NewState()
+	if !state.RestoreLoadedState(loaded.World) {
+		t.Fatal("the hydrate refused the reference save's world image")
+	}
+
+	grid := state.Grid()
+
+	// when the same census is taken
+	solid, _ := countTiles(func(x, y int) bool { return grid.IsTileSolid(x, y) })
+
+	// then it is the boot save's image, byte for byte: same seeds, same dungeon
+	if solid != liveBootSolidTiles {
+		t.Fatalf("the reference layout has %d solid tiles, want the boot layout's %d", solid, liveBootSolidTiles)
+	}
+
+	// and the played-through save's grids still agree with that plan
+	monsters := loaded.World.Monsters
+	items := loaded.World.Items
+
+	assertSaveCellsAreWalkable(t, grid, "dMonster",
+		occupiedCells("dMonster", len(monsters), func(i int) int { return int(monsters[i]) }))
+	assertSaveCellsAreWalkable(t, grid, "dItem",
+		occupiedCells("dItem", len(items), func(i int) int { return int(items[i]) }))
+}
+
+// referenceImageSource is the reference archive's source with its own rebuilt
+// image: the same wiring as the boot source, over the post-demo save.
+func referenceImageSource(t *testing.T) gamesave.Source {
+	t.Helper()
+
+	source, err := gamesave.NewImageSource(
+		referenceStreamEntry(t),
+		referenceMode,
+		referenceLevelSeeds(t),
+		levels.Quests{},
+		liveBootLevelAssets(t),
+	)
+	if err != nil {
+		t.Fatalf("gamesave.NewImageSource(reference): %v", err)
+	}
+
+	return source
+}
+
+// referenceLevelSeeds is the reference archive's `levelseeds` entry.
+func referenceLevelSeeds(t *testing.T) persist.LevelSeeds {
+	t.Helper()
+
+	entry, err := persist.ReadArchiveEntry(
+		persist.LegacySVStore{Path: stageReferenceArchive(t), Mode: referenceMode}, persist.LevelSeedsEntryName)
+	if err != nil {
+		t.Fatalf("read reference levelseeds entry: %v", err)
+	}
+
+	seeds, err := persist.DecodeLevelSeeds(entry, referenceMode)
+	if err != nil {
+		t.Fatalf("decode reference levelseeds entry: %v", err)
+	}
+
+	return seeds
+}
+
 // assertSaveCellsAreWalkable fails on the first save cell that the rebuilt
 // image classifies solid, naming the grid and the tile.
 func assertSaveCellsAreWalkable(t *testing.T, grid *world.Grid, name string, cells []liveBootCell) {
