@@ -140,8 +140,10 @@ func readSeed(entry []byte, level int) uint32 {
 }
 
 // readDungeonSeeds reads the per-level seed table: giNumberOfLevels pairs of a
-// big-endian seed and a big-endian type (loadsave.cpp:2517-2521), bounded by the
-// stream's own header.
+// big-endian seed and a big-endian type (loadsave.cpp:2517-2521). The bound is
+// the Diablo count, the same one readHead's player-block offset uses (a Hellfire
+// stream's 25-level table is the recorded gap of the Hellfire mode, not a second
+// width to invent here).
 func readDungeonSeeds(entry []byte) []uint32 {
 	seeds := make([]uint32, 0, persist.LevelsDiablo)
 

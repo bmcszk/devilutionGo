@@ -136,7 +136,13 @@ func (s Source) decodeFloor() ([]entities.Item, error) {
 //     slice);
 //   - the light grids ARE restored: dPreLight and the automap view ride the span
 //     (loadsave.cpp:2640-2649) and dLight is the hydrate's recompute from them
-//     (:2650-2652), never the stream's dLight bytes.
+//     (:2650-2652), never the stream's dLight bytes;
+//   - LevelSeed carries the stream's FIRST DungeonSeeds word, not
+//     DungeonSeeds[currlevel]: the exporter writes that one word back at index 0
+//     (persist's levelSeeds), so the round-trip pin needs the loaded value there.
+//     The level's own seed word is what LevelImage regenerates from (the
+//     per-level table), and closing this last gap is the exporter's per-level
+//     seed table — the zero-tick export pin's `game.levelSeeds.DungeonSeeds` rows.
 func (s GameSpan) world(image *world.LevelLayout) world.LoadedState {
 	if image == nil {
 		image = spanLayout()
