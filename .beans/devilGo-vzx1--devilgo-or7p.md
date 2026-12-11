@@ -3,8 +3,9 @@
 title: devilGo-or7p
 status: todo
 type: bug
+priority: normal
 created_at: 2026-12-11T14:54:19Z
-updated_at: 2026-12-11T14:54:19Z
+updated_at: 2026-12-11T15:03:25Z
 parent: devilGo-6xu2
 ---
 
@@ -56,8 +57,10 @@ playerblock_decode.go:462-472) instead of unremapIndex's linear scan inversion
 - stdlib only.
 
 ## Skills for coder
-- ~/.agents/skills/coding-rules/SKILL.md, go-dev, go-tests, tdd,
-  port-parity-testing.
+- ~/.agents/skills/coding-rules/SKILL.md — read fully BEFORE acting
+- ~/.agents/skills/ponytail/SKILL.md — read fully BEFORE acting
+- ~/.agents/skills/go-dev/SKILL.md — read fully BEFORE acting
+- ~/.agents/skills/go-tests/SKILL.md — CI-friendly skips and reports
 
 ## Triage
 task-g7-oracle-review-brainer (TASK-G7-ORACLE-REVIEW-DONE; oracle-review-result.md
