@@ -33,7 +33,13 @@ func UnpackPlayer(packed PlayerPack, env PackEnv) entities.Player {
 	player.HitPoints = player.HPBase
 	player.Position.Tile = engine.Point{X: int(packed.Px), Y: int(packed.Py)}
 	player.Position.Future = player.Position.Tile
-	player.Level = packed.PlrLevel
+	// Two words, two fields: pLevel is the CHARACTER level
+	// (`player.setCharacterLevel(packed.pLevel)`, pack.cpp:355) and plrlevel is the
+	// DUNGEON level (`player.setLevel(clamp(packed.plrlevel, 0, NUMLEVELS))`,
+	// pack.cpp:363) — the same split the game stream carries
+	// (loadsave.cpp:1268 against :1377).
+	player.Level = packed.Level
+	player.PlrLevel = packed.PlrLevel
 	player.Class = packed.Class
 	copy(player.Name[:], packed.Name[:])
 	player.BaseStr = int(packed.BaseStr)
@@ -60,7 +66,10 @@ func packPlayerHead(packed *PlayerPack, player entities.Player, env PackEnv) {
 	packed.DestAction = player.DestAction
 	packed.DestParam1 = int8(player.DestParam1)
 	packed.DestParam2 = int8(player.DestParam2)
-	packed.PlrLevel = player.Level
+	// `packed.plrlevel = player.plrlevel` (pack.cpp:158): the DUNGEON level, not
+	// the character level the stats block writes into pLevel (pack.cpp:178,
+	// `packed.pLevel = player.getCharacterLevel()`).
+	packed.PlrLevel = player.PlrLevel
 	packed.Px = uint8(player.Position.Tile.X)
 	packed.Py = uint8(player.Position.Tile.Y)
 

@@ -99,6 +99,27 @@ func TestPlayerPackPlayerRoundTrip(t *testing.T) {
 	}
 }
 
+func TestPlayerPackLevelWordsAreDistinct(t *testing.T) {
+	// given a hero on dungeon level 1 who has reached character level 2 — the goal7
+	// oracle's own hero, whose two level words upstream keeps apart
+	player := entities.Player{Level: 2, PlrLevel: 1}
+
+	// when the pack is written
+	packed := persist.PackPlayer(player, player.Level, persist.PackEnv{Hellfire: true})
+
+	// then plrlevel carries the DUNGEON level and pLevel the CHARACTER level
+	// (pack.cpp:158 against pack.cpp:178)
+	if packed.PlrLevel != 1 || packed.Level != 2 {
+		t.Fatalf("packed plrlevel/pLevel = %d/%d, want 1/2", packed.PlrLevel, packed.Level)
+	}
+
+	// and the unpack keeps them apart too (pack.cpp:355 against pack.cpp:363)
+	unpacked := persist.UnpackPlayer(packed, persist.PackEnv{Hellfire: true})
+	if unpacked.PlrLevel != 1 || unpacked.Level != 2 {
+		t.Fatalf("unpacked plrlevel/pLevel = %d/%d, want 1/2", unpacked.PlrLevel, unpacked.Level)
+	}
+}
+
 // checkPackedPlayer asserts the golden player's packed fields.
 func checkPackedPlayer(packed persist.PlayerPack) error {
 	if err := checkPackedStats(packed); err != nil {

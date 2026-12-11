@@ -162,8 +162,8 @@ func requireGoldPile(t *testing.T, item entities.Item, err error, row itemPackRo
 	}
 
 	want := map[string]int{"gold_small": 1000, "gold_medium": 1001, "gold_large": 2500}[row.label]
-	if item.Ivalue != want {
-		t.Fatalf("Ivalue = %d, want %d", item.Ivalue, want)
+	if item.Value != want {
+		t.Fatalf("Value = %d, want %d", item.Value, want)
 	}
 
 	requireItemPack(t, persist.PackItem(item, persist.PackEnv{}), row.pack)

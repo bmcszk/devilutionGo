@@ -496,6 +496,18 @@ func demoHeroRecord(mode GameMode, pack []byte) (HeroRecord, error) {
 
 // packEnvFor is the hero pack's environment for a mode: the widths and the item
 // index remaps are the mode's (pack.cpp:33-88, loadsave.cpp:2204-2302).
+//
+// The two item-index remaps belong HERE, not to the caller: PackItem applies
+// RemapItemIdxToDiablo when the build is not Hellfire and RemapItemIdxToSpawn when
+// gbIsSpawn is set (pack.cpp:115-120), and UnPackItem applies the inverses in the
+// opposite order (pack.cpp:296-303). Leaving them nil wrote the CURRENT table's row
+// into a pack the reference wrote in the save's own ordering — the goal7 oracle's
+// one-byte diagnosis (entry "hero", InvList[1].idx 143 against the reference's 123).
 func packEnvFor(mode GameMode) PackEnv {
-	return PackEnv{Hellfire: mode.Hellfire, Spawn: mode.Spawn}
+	return PackEnv{
+		Hellfire:      mode.Hellfire,
+		Spawn:         mode.Spawn,
+		RemapToDiablo: RemapItemIdxToDiablo,
+		RemapToSpawn:  RemapItemIdxToSpawn,
+	}
 }

@@ -59,9 +59,9 @@ func TestPackItemMaxDurClamp(t *testing.T) {
 }
 
 func TestPackItemGoldValue(t *testing.T) {
-	// given a gold pile and a non-gold item, both carrying an Ivalue
-	gold := entities.Item{Itype: 4, IDidx: persist.ItemIndexGold, Ivalue: 2500}
-	other := entities.Item{Itype: 3, IDidx: 5, Ivalue: 2500}
+	// given a gold pile and a non-gold item, both carrying an _ivalue (Value)
+	gold := entities.Item{Itype: 4, IDidx: persist.ItemIndexGold, Value: 2500}
+	other := entities.Item{Itype: 3, IDidx: 5, Value: 2500}
 	// when
 	gotGold := persist.PackItem(gold, persist.PackEnv{Hellfire: true})
 	gotOther := persist.PackItem(other, persist.PackEnv{Hellfire: true})
@@ -156,7 +156,7 @@ func TestPackItemRemapBranches(t *testing.T) {
 	})
 	hellfire := persist.PackItem(item, persist.PackEnv{Hellfire: true})
 	// then hellfire skips the diablo remap and spawn applies after it
-	// (pack.cpp:121-127)
+	// (pack.cpp:115-120)
 	if diablo.Idx != 6 {
 		t.Fatalf("diablo Idx = %d, want 6", diablo.Idx)
 	}
@@ -196,7 +196,7 @@ func itemFromPack(pack persist.ItemPack) entities.Item {
 		Durability: int(pack.BDur),
 		Charges:    int(pack.BCh),
 		MaxCharges: int(pack.BMCh),
-		Ivalue:     int(pack.Value),
+		Value:      int(pack.Value),
 		Buff:       pack.Buff,
 		Itype:      3,
 	}
