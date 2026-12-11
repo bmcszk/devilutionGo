@@ -9,14 +9,13 @@ tags:
     - parity
     - ci
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-12-03T23:01:53Z
+updated_at: 2026-12-11T15:01:17Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-w9or
     - devilGo-xc37
     - devilGo-r6n8
     - devilGo-6yim
-    - devilGo-33ku
     - devilGo-vwvy
 ---
 
@@ -156,3 +155,9 @@ Parent-pinned fixture facts (2026-11-27, at e1ad0c2b6, upstream tree clean at te
 
 ## Progress log - 2026-11-28 (goal3 triage)
 The goal3 wave builds box 5's machinery: monster placement sim wiring (devilGo-h2zj), the production kill path + XP level-up (devilGo-y1mv), and the live-session .sv export + end-to-end chain test (slice D in 6xu2's scope). The machinery is Go-driven; the FULL box-5 close additionally needs upstream tape compatibility (tile-true mouse->monster-id resolution + monster AI) - that remains this box's remaining gate after goal3, with the kernel epic as the dependency anchor.
+
+
+
+## Progress log — the oracle attempt (2026-12-11, branch feat/timedemo-oracle)
+
+The oracle EXISTS and is reviewed (APPROVE after a docfix): TestOracleZeroTickExportIsByteEqual (Part A) + TestOracleTapeReplayIsByteEqual (Part B) + the vacuity pin + the probe. Part A: the HERO entry is BYTE-EQUAL through the whole import->hydrate->export path (the three defects the oracle forced are FIXED: pack.cpp:159 plrlevel vs getCharacterLevel, pack.cpp:146-147 _ivalue for gold, pack.cpp:121-127/:296-303 the item remaps — 1:1-cited, no assertion weakened). Part B: two fresh replays export byte-identical archives — but MEASURED VACUOUS: the only committed fixture is the POST-demo reference (PM_QUIT hero; the tape's 326 clicks arm nothing; zero kills/movement/XP-delta; the re-anchor mutant is inert by construction). The vacuity is PINNED (TestOracleTapeReplayFiresNoKill) so a live boot fails it by design. The whole-archive diff is 4 entries, ALL OWNED: game (the RNG/level-gen/stores families, the tsv's 60 rows), additionalMissiles/perml00-02 (upstream's CopySaveFile mechanic + the missing pre-demo spawn_0.sv fixture). Status == DemoSame is NOT yet reachable; the named gates: (1) commit the pre-demo spawn_0.sv as a fixture, (2) the copy-save-file mechanic, (3) tile-true mouse->monster-id resolution + the monster AI pass (the monster kills), then re-freeze the oracle on the tape's real end state (the saved-hero assertion needs no edit). Follow-up: devilGo-vzx1 (the PackEnv read-side scan inversion vs the verbatim From* chain).
