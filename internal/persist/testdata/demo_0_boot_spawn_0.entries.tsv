@@ -1,0 +1,25 @@
+# Archive entries of the committed PRE-demo boot save of timerun demo 0
+# (testdata/demo_0_boot_spawn_0.sv.hex, pin e1ad0c2b6). Read once from the pinned
+# upstream file with the project's MPQ reader plus codec_decode; the test asserts
+# every row and takes the row count from this file, never a literal.
+#
+# entry	encoded_bytes	decoded_bytes
+# encoded_bytes = the archive entry length (mpqfs writer, MPQ_FILE_IMPLODE);
+# decoded_bytes = codec_decode(entry, PASSWORD_SPAWN_SINGLE) (pfile.cpp:628).
+#
+# The set is MEASURED, not assumed: the archive carries no (listfile), so the rows
+# come from probing every name upstream's writers can emit (pfile.cpp's fixed names
+# plus GetTempLevelNames/GetPermLevelNames, loadsave.cpp:1063-1071). The boot save
+# holds the DEVELOPED levels as "temp" entries and no perm levels; the POST-demo
+# reference (demo_0_reference_spawn_0.entries.tsv) holds the same two streams as
+# "perml01"/"perml02" — the temp->perm promotion a save performs is the copy
+# mechanic the demo writer still owes (see the oracle's owner table).
+hero	1288	1266
+game	230856	230842
+additionalMissiles	72	8
+hotkeys	136	66
+heroitems	20296	20241
+levelseeds	72	21
+perml00	25416	25354
+templ01	162760	162744
+templ02	175112	175072
