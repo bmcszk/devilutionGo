@@ -60,16 +60,15 @@ var liveBootHeroClasses = []liveBootHeroClass{
 			"this class closes only when the walk, the path-finder's step order " +
 			"and the step timing chain all match upstream (still open: " +
 			"AlterMousePositionViaPlayer's walking displacement, cursor.cpp:699-723). " +
-			"DOMINANT OPEN GAP: the replay walks on a FLAT, all-walkable level " +
-			"image — spanLayout (gamesave/source.go:134-141) is one piece id with " +
-			"SOL all 0 and the lane installs no L1 layout — so PosOkPlayer " +
-			"(world/session.go:248) accepts every in-bounds tile of the 112x112 " +
-			"grid, where upstream reads the real dPiece SOL (player.cpp:3093-3094, " +
-			"`if (!IsTileWalkable(position)) return false`, reached from " +
-			"PosOkPlayer player.cpp:3086-3112) and refuses or reroutes the walls. " +
-			"The hero's run to the north edge is therefore unconstrained, and the " +
-			"end tile cannot match until the level image is loaded from the save's " +
-			"own level stream (perml00/templ00 — the level-generation bean's surface)",
+			"The LEVEL IMAGE is no longer part of this class: the live boot now " +
+			"rebuilds the save's own Cathedral floor plan (gamesave.LevelImage — " +
+			"CreateLevel + LoadLevelSOLData, diablo.cpp:3319-3321, :3402-3416) and " +
+			"PosOkPlayer (world/session.go:248) reads its SOL (player.cpp:3086-3112), " +
+			"so the hero stops at walls instead of running to the flat grid's north " +
+			"edge: MEASURED, the tape's end tile moved {81,0} -> {83,45} against the " +
+			"reference's {49,63} (liveboot_levelimage_test.go), with this class's " +
+			"byte count unchanged at 4 — the destination words differ either way, " +
+			"which is why the count alone never proved the walk had landed",
 	},
 	{
 		// pBaseStr .. pMaxManaBase (pack.h:51-58) — the level-up's stat gain, its

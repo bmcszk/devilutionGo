@@ -48,8 +48,12 @@ type GameSpan struct {
 	// KillCounts is MonsterKillCounts (loadsave.cpp:2811-2816).
 	KillCounts []int32
 	// Seed is the stream's first DungeonSeeds word: what the exporter re-writes
-	// at index 0 (the per-level table is the level-generation wave's).
+	// at index 0 (the per-level table below is what a level REBUILD reads).
 	Seed uint32
+	// DungeonSeeds is the whole per-level seed table, one word per level
+	// (loadsave.cpp:2517-2521). DungeonSeeds[currlevel] is the seed the level was
+	// generated from (diablo.cpp:1441-1443) — what LevelImage regenerates it with.
+	DungeonSeeds []uint32
 	// Flags, MonsterCells, ItemCells and ObjectCells are the grids, indexed
 	// [y*SizeX+x]. MonsterCells keeps the record's int32 so a negative cell
 	// (a monster in flight, monster.cpp:5045-5050) keeps its sign.
@@ -111,7 +115,7 @@ func ReadGameSpan(entry []byte, mode persist.GameMode) (GameSpan, error) {
 			header.LevelType, persist.ErrShortRecord)
 	}
 
-	span := GameSpan{Mode: mode, Header: header, Seed: readSeed(entry, 0)}
+	span := GameSpan{Mode: mode, Header: header, Seed: readSeed(entry, 0), DungeonSeeds: readDungeonSeeds(entry)}
 
 	if err := span.readHead(entry); err != nil {
 		return GameSpan{}, err
@@ -133,6 +137,24 @@ func readSeed(entry []byte, level int) uint32 {
 	}
 
 	return binary.BigEndian.Uint32(entry[off:])
+}
+
+// readDungeonSeeds reads the per-level seed table: giNumberOfLevels pairs of a
+// big-endian seed and a big-endian type (loadsave.cpp:2517-2521), bounded by the
+// stream's own header.
+func readDungeonSeeds(entry []byte) []uint32 {
+	seeds := make([]uint32, 0, persist.LevelsDiablo)
+
+	for level := range persist.LevelsDiablo {
+		off := persist.GameHeaderSize + level*8
+		if off+4 > len(entry) {
+			return seeds
+		}
+
+		seeds = append(seeds, binary.BigEndian.Uint32(entry[off:]))
+	}
+
+	return seeds
 }
 
 // readHead decodes every fixed-size block from the stream's front.

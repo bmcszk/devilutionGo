@@ -283,9 +283,22 @@ func (g *Grid) IsTileWalkableIgnoreDoors(x, y int) bool {
 	return g.IsTileNotSolid(x, y)
 }
 
-// FindObjectAtPosition resolves dObject's 1-based index.
+// FindObjectAtPosition is FindObjectAtPosition (objects.cpp:3660-3675) with its
+// default considerLargeObjects = true: a POSITIVE dObject cell is the object's
+// own tile, a NEGATIVE one is a tile a large object covers, and both resolve to
+// the object (ObjectAtPosition's abs, objects.h:320-323). A cell past the
+// registry answers nil — upstream reads a slot no ActiveObjects entry filled, an
+// object with _oSolidFlag clear, so the walkability answer is the same.
 func (g *Grid) FindObjectAtPosition(x, y int) *WorldObject {
+	if !InDungeonBounds(x, y) {
+		return nil
+	}
+
 	idx := g.Occupancy.Object[y][x]
+	if idx < 0 {
+		idx = -idx
+	}
+
 	if idx == 0 || idx > len(g.Objects) {
 		return nil
 	}

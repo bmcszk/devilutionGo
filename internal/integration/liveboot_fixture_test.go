@@ -27,6 +27,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
@@ -75,6 +76,15 @@ const (
 	liveBootAutomapActive = false
 )
 
+// liveBootCell is one occupied cell of a save grid: the value the grid stores
+// (an id plus one, or a signed dMonster id) and the tile it occupies.
+// Both grids are row-outer [y*SizeX+x], the save's own order
+// (loadsave.cpp:2871-2888).
+type liveBootCell struct {
+	tile  world.Tile
+	value int
+}
+
 // liveBootEntry is one row of the committed boot-archive table.
 type liveBootEntry struct {
 	name    string
@@ -119,17 +129,68 @@ func TestLiveBootFixtureIsThePreDemoSave(t *testing.T) {
 	assertLiveBootStreamWords(t, source.Span())
 }
 
+// liveBootWorld hydrates the boot save into a world state: the session the
+// level-image gates read.
+func liveBootWorld(t *testing.T) *world.State {
+	t.Helper()
+
+	loaded, ok := liveBootSource(t).Loaded()
+	if !ok {
+		t.Fatal("the production import could not decode the boot save")
+	}
+
+	state := world.NewState()
+	if !state.RestoreLoadedState(loaded.World) {
+		t.Fatal("the hydrate refused the boot save's world image")
+	}
+
+	return state
+}
+
+// liveBootMonsterCells is the save's dMonster grid, occupied cells only
+// (loadsave.cpp:2886-2888).
+func liveBootMonsterCells(t *testing.T) []liveBootCell {
+	t.Helper()
+
+	cells := liveBootSource(t).Span().MonsterCells
+
+	return occupiedCells("dMonster", len(cells), func(i int) int { return int(cells[i]) })
+}
+
+// liveBootItemCells is the save's dItem grid, occupied cells only
+// (loadsave.cpp:2871-2874).
+func liveBootItemCells(t *testing.T) []liveBootCell {
+	t.Helper()
+
+	cells := liveBootSource(t).Span().ItemCells
+
+	return occupiedCells("dItem", len(cells), func(i int) int { return int(cells[i]) })
+}
+
+// occupiedCells collects the non-zero cells of one row-outer grid.
+func occupiedCells(name string, count int, at func(index int) int) []liveBootCell {
+	if count != world.SizeX*world.SizeY {
+		panic("integration: " + name + " grid is not one level image")
+	}
+
+	cells := make([]liveBootCell, 0, count)
+
+	for i := range count {
+		if value := at(i); value != 0 {
+			cells = append(cells, liveBootCell{tile: world.Tile{X: i % world.SizeX, Y: i / world.SizeX}, value: value})
+		}
+	}
+
+	return cells
+}
+
 // liveBootSource decodes the boot archive's game stream into the import source the
-// live-boot oracle hydrates from.
+// live-boot oracle hydrates from: the production span plus the level image the
+// save's own seeds rebuild (liveBootImageSource).
 func liveBootSource(t *testing.T) gamesave.Source {
 	t.Helper()
 
-	source, err := gamesave.NewSource(liveBootStreamEntry(t), referenceMode)
-	if err != nil {
-		t.Fatalf("gamesave.NewSource(boot): %v", err)
-	}
-
-	return source
+	return liveBootImageSource(t)
 }
 
 // liveBootStreamEntry returns the boot archive's game entry, codec-decoded into the
