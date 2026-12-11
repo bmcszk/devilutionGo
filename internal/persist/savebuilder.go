@@ -499,7 +499,7 @@ func demoHeroRecord(mode GameMode, pack []byte) (HeroRecord, error) {
 //
 // The two item-index remaps belong HERE, not to the caller: PackItem applies
 // RemapItemIdxToDiablo when the build is not Hellfire and RemapItemIdxToSpawn when
-// gbIsSpawn is set (pack.cpp:121-127), and UnPackItem applies the inverses in the
+// gbIsSpawn is set (pack.cpp:115-120), and UnPackItem applies the inverses in the
 // opposite order (pack.cpp:296-303). Leaving them nil wrote the CURRENT table's row
 // into a pack the reference wrote in the save's own ordering — the goal7 oracle's
 // one-byte diagnosis (entry "hero", InvList[1].idx 143 against the reference's 123).

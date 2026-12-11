@@ -2,10 +2,10 @@ package integration_test
 
 // GOAL7 — THE TIMEDEMO BYTE-EQUAL ORACLE (devilGo-uc44, box 5).
 //
-// Upstream's end-state check is test/timedemo_test.cpp:69-76: boot the committed
+// Upstream's end-state check is test/timedemo_test.cpp:94-95: boot the committed
 // reference save with gbLoadGame, play demo_0.dmo to completion, then assert
 // `pfile_compare_hero_demo(0, true).status == HeroCompareResult::Same`
-// (pfile.cpp:665-679). That comparison is WHOLE-ENTRY BYTE EQUALITY of the decoded
+// (pfile.cpp:665-680). That comparison is WHOLE-ENTRY BYTE EQUALITY of the decoded
 // archive entries (pfile.cpp:476-524, CompareSaves) — no hashes, no per-field
 // tolerance — so this file splits the oracle into its two independent halves and
 // judges both with the project's OWN comparator, never a test-side diff:
@@ -22,9 +22,12 @@ package integration_test
 //	         determinism proof class — the same tape on the same save must save the
 //	         same bytes.
 //
-// A mutation probe (TestOracleProbeShiftedDrawReddens) keeps Part B honest: the
-// same replay with its RNG re-anchored must NOT compare equal, so a Same verdict
-// is a measured fact about the draws rather than a tautology.
+// A mutation probe (TestOracleProbeOneSeedFlipReddens) keeps Part B honest: the
+// same replay with ONE monster's saved RndItemSeed moved by one must NOT compare
+// equal, so a Same verdict is a measured fact about the draws rather than a
+// tautology. (The contract's suggested aiSeed re-anchor lever exists —
+// reanchorForLockstep, driver.go:243-254 — but it is Multiplayer-gated and
+// draw-neutral, hence inert for a single-player no-draw replay; see the bean.)
 
 import (
 	"os"
@@ -39,7 +42,7 @@ import (
 )
 
 // oracleDemoNumber is the demo the committed fixture plays
-// (timedemo_test.cpp:63, `const int demoNumber = 0`).
+// (timedemo_test.cpp:64, `const int demoNumber = 0`).
 const oracleDemoNumber = 0
 
 // The saved warrior's committed end state, measured by this oracle's first GREEN
@@ -62,7 +65,7 @@ const (
 	oracleOwnerGameStream = "the RNG stream decision + level-generation bean + stores feature " +
 		"(demo_0.import_export_diff_keys.tsv)"
 	// oracleOwnerNoCopy is the absent-entries reason.
-	oracleOwnerNoCopy = "pfile.cpp:673 CopySaveFile: the demo writer composes a fresh archive " +
+	oracleOwnerNoCopy = "pfile.cpp:674 CopySaveFile: the demo writer composes a fresh archive " +
 		"(needs the spawn_0.sv fixture)"
 )
 
@@ -87,7 +90,7 @@ var oracleDiffEntryOwners = map[string]string{
 
 	// The entries pfile_write_hero_demo INHERITS instead of writing: upstream
 	// copies the source save first and rewrites only hero and game
-	// (pfile.cpp:673-677, `CopySaveFile(gSaveNumber, actualSavePath)` then
+	// (pfile.cpp:674-676, `CopySaveFile(gSaveNumber, actualSavePath)` then
 	// `SaveWriter saveWriter(actualSavePath)`), so the missile stream and the perm
 	// level streams of the source survive verbatim. This port's demo writer composes
 	// a fresh archive, so they are absent. Closing them needs the copy mechanic AND
@@ -114,7 +117,7 @@ func TestOracleZeroTickExportIsByteEqual(t *testing.T) {
 	live := hydrateFromSpan(t, referenceSource(t))
 
 	// when the session exports with ZERO ticks played, through upstream's own demo
-	// comparison (pfile.cpp:665-679)
+	// comparison (pfile.cpp:665-680)
 	result := compareOracleDemo(t, dir, live)
 
 	// then the hero entry — the whole import/export path for the hero record, its
@@ -160,7 +163,7 @@ func TestOracleTapeReplayIsByteEqual(t *testing.T) {
 // FINDING (home: this bean, box 5's remaining gate — tile-true mouse-to-monster
 // resolution and the monster AI pass; upstream fixture need: the PRE-demo save
 // spawn_0.sv). Upstream boots the demo from the CURRENT save, which for the fixture
-// is the pre-demo spawn_0.sv (timedemo_test.cpp:70, gbLoadGame = true), whose hero
+// is the pre-demo spawn_0.sv (timedemo_test.cpp:86, gbLoadGame = true), whose hero
 // is live. This oracle boots from demo_0_reference_spawn_0.sv — the POST-demo save,
 // the only archive the fixture set commits — whose hero is in PM_QUIT, the stance
 // the tape pin already recorded (tape_parity_test.go's waveDeviationKeys). When that
@@ -321,7 +324,7 @@ func assertOracleRunsAreIndependent(t *testing.T, first, second tapeRun) {
 // assertOnlyRecordedEntriesDiffer pins the entry-level verdict of Part A: the
 // differing set is EXACTLY the recorded table, and the whole-archive status follows
 // from it (Difference while the table has rows, Same once it empties — upstream's
-// assertion at timedemo_test.cpp:75).
+// assertion at timedemo_test.cpp:94-95).
 func assertOnlyRecordedEntriesDiffer(t *testing.T, result persist.HeroCompareResult) {
 	t.Helper()
 

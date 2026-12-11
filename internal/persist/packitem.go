@@ -30,7 +30,7 @@ const (
 )
 
 // PackEnv carries the mode branches PackItem and UnpackItem take in upstream
-// (pack.cpp:121-127): the hellfire flag and the two item-index remaps, which
+// (pack.cpp:115-120): the hellfire flag and the two item-index remaps, which
 // live in the itemdat layer and are injected here.
 type PackEnv struct {
 	// Hellfire is gbIsHellfire.
@@ -112,7 +112,7 @@ func (e PackEnv) available(idx int16) bool {
 }
 
 // remapIndex applies the diablo and spawn remaps in upstream order
-// (pack.cpp:121-127).
+// (pack.cpp:115-120).
 func (e PackEnv) remapIndex(idx int16) int16 {
 	if !e.Hellfire && e.RemapToDiablo != nil {
 		idx = e.RemapToDiablo(idx)
@@ -175,7 +175,7 @@ func packRegular(packed *ItemPack, item entities.Item) {
 	packed.BMCh = uint8(item.MaxCharges)
 
 	// `if (item.IDidx == IDI_GOLD) packedItem.wValue = Swap16LE(item._ivalue)`
-	// (pack.cpp:146-147): the GOLD AMOUNT is _ivalue, which this layer calls
+	// (pack.cpp:145-146): the GOLD AMOUNT is _ivalue, which this layer calls
 	// Value — _iIvalue (our Ivalue) is the itemdat base value and stays in the
 	// record's own stat block.
 	if item.IDidx == ItemIndexGold {

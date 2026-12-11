@@ -108,12 +108,12 @@ func TestPlayerPackLevelWordsAreDistinct(t *testing.T) {
 	packed := persist.PackPlayer(player, player.Level, persist.PackEnv{Hellfire: true})
 
 	// then plrlevel carries the DUNGEON level and pLevel the CHARACTER level
-	// (pack.cpp:159 against pack.cpp:178)
+	// (pack.cpp:158 against pack.cpp:178)
 	if packed.PlrLevel != 1 || packed.Level != 2 {
 		t.Fatalf("packed plrlevel/pLevel = %d/%d, want 1/2", packed.PlrLevel, packed.Level)
 	}
 
-	// and the unpack keeps them apart too (pack.cpp:354 against pack.cpp:362)
+	// and the unpack keeps them apart too (pack.cpp:355 against pack.cpp:363)
 	unpacked := persist.UnpackPlayer(packed, persist.PackEnv{Hellfire: true})
 	if unpacked.PlrLevel != 1 || unpacked.Level != 2 {
 		t.Fatalf("unpacked plrlevel/pLevel = %d/%d, want 1/2", unpacked.PlrLevel, unpacked.Level)

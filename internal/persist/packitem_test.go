@@ -156,7 +156,7 @@ func TestPackItemRemapBranches(t *testing.T) {
 	})
 	hellfire := persist.PackItem(item, persist.PackEnv{Hellfire: true})
 	// then hellfire skips the diablo remap and spawn applies after it
-	// (pack.cpp:121-127)
+	// (pack.cpp:115-120)
 	if diablo.Idx != 6 {
 		t.Fatalf("diablo Idx = %d, want 6", diablo.Idx)
 	}
