@@ -30,6 +30,7 @@ import (
 	"encoding/csv"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -56,6 +57,15 @@ const (
 	liveBootBorder   = 16
 	liveBootEndTileX = 83
 	liveBootEndTileY = 45
+
+	// liveBootCathedralLevel is the level both archives were recorded on
+	// (currlevel), and liveBootCathedralSeed / liveBootCathedralLevelSeed are the
+	// seed words they carry for it: the generation seed (loadsave.cpp:2517-2521)
+	// and the re-generation seed (loadsave.cpp:1919-1932). The cross-check reads
+	// all four words off the archives and pins them to this pair.
+	liveBootCathedralLevel     = 1
+	liveBootCathedralSeed      = 1545811660
+	liveBootCathedralLevelSeed = 2688303048
 )
 
 // The retail level records the rebuild reads, from the committed corpora the
@@ -68,6 +78,15 @@ const (
 	// liveBootSOLPath is levels\l1data\l1.sol (levels/dun_tile_data.cpp:100-164).
 	liveBootSOLPath = "../../internal/testdata/render/tiles/sol/l1.sol.hex"
 )
+
+// cathedralSeedWord is one of the level's seed words as each archive carries it,
+// next to the value the fixture header documents for both.
+type cathedralSeedWord struct {
+	name       string
+	boot       uint32
+	reference  uint32
+	documented uint32
+}
 
 // TestLiveBootLayoutCarriesTheSaveDungeon is the level-image gate: the session
 // booted from the PRE-demo save must stand on the Cathedral level 1 floor plan
@@ -168,14 +187,45 @@ func TestLiveBootOracleEndTileIsInTheDungeon(t *testing.T) {
 }
 
 // TestReferenceSaveLayoutMatchesItsOwnDungeon is the second instance: the
-// POST-demo reference save of the same game carries the SAME seed words
-// (DungeonSeeds[1] = 1545811660, LevelSeeds[1] = 2688303048), so its boot must
-// rebuild the SAME floor plan — and its own dMonster and dItem grids, which the
-// tape's play rewrote, must lie on that plan too. Two archives, one image: the
-// cross-check cannot be fitted to the boot save alone.
+// POST-demo reference save of the same game carries the SAME seed words as the
+// boot save for the level both were recorded on (DungeonSeeds[1] = 1545811660,
+// LevelSeeds[1] = 2688303048 — both read below off BOTH archives' own bytes), so
+// its boot must rebuild the SAME floor plan, piece for piece, and its own
+// dMonster and dItem grids, which the tape's play rewrote, must lie on that plan
+// too. Two archives, one image: the cross-check cannot be fitted to the boot save
+// alone.
 func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
+	// given both archives, decoded through the same production import
+	bootSpan := liveBootSource(t).Span()
+	bootSeeds := liveBootLevelSeeds(t)
+	reference := referenceImageSource(t)
+	referenceSeeds := referenceLevelSeeds(t)
+
+	// when the level's two seed words are read from each archive in turn — the
+	// seed the level was GENERATED from (loadsave.cpp:2517-2521, diablo.cpp:1441-1443)
+	// and the seed GenerateLevel re-anchors to (loadsave.cpp:1919-1932,
+	// levels/drlg_l1.cpp:1166-1169)
+	words := []cathedralSeedWord{
+		{
+			name:       "DungeonSeeds[1]",
+			boot:       bootSpan.DungeonSeeds[liveBootCathedralLevel],
+			reference:  reference.Span().DungeonSeeds[liveBootCathedralLevel],
+			documented: liveBootCathedralSeed,
+		},
+		{
+			name:       "LevelSeeds[1]",
+			boot:       bootSeeds[liveBootCathedralLevel].Seed,
+			reference:  referenceSeeds[liveBootCathedralLevel].Seed,
+			documented: liveBootCathedralLevelSeed,
+		},
+	}
+
+	for _, word := range words {
+		t.Run(word.name, func(t *testing.T) { assertSeedWordShared(t, word) })
+	}
+
 	// given the reference save booted WITH its own rebuilt level image
-	loaded, ok := referenceImageSource(t).Loaded()
+	loaded, ok := reference.Loaded()
 	if !ok {
 		t.Fatal("the production import could not decode the reference save")
 	}
@@ -185,12 +235,14 @@ func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
 		t.Fatal("the hydrate refused the reference save's world image")
 	}
 
+	// then the two rides are ONE image, not merely one census: every cell of the
+	// [y][x] dPiece grid is the boot save's piece, classified by the same SOL
+	// record the level's own pieces index
 	grid := state.Grid()
+	assertSameFloorPlan(t, liveBootWorld(t).Grid(), grid)
 
-	// when the same census is taken
+	// and the census of that shared image is the measured one
 	solid, _ := countTiles(func(x, y int) bool { return grid.IsTileSolid(x, y) })
-
-	// then it is the boot save's image, byte for byte: same seeds, same dungeon
 	if solid != liveBootSolidTiles {
 		t.Fatalf("the reference layout has %d solid tiles, want the boot layout's %d", solid, liveBootSolidTiles)
 	}
@@ -240,6 +292,41 @@ func referenceLevelSeeds(t *testing.T) persist.LevelSeeds {
 	}
 
 	return seeds
+}
+
+// assertSeedWordShared fails unless the reference archive carries the same seed
+// word as the boot archive, and that word is the documented one.
+func assertSeedWordShared(t *testing.T, word cathedralSeedWord) {
+	t.Helper()
+
+	if word.reference != word.boot {
+		t.Fatalf("%s: the reference save carries %d, the boot save %d: the two archives do not share "+
+			"the seed word their floor plan is rebuilt from", word.name, word.reference, word.boot)
+	}
+
+	if word.boot != word.documented {
+		t.Fatalf("%s: the boot save carries %d, want the documented %d", word.name, word.boot, word.documented)
+	}
+}
+
+// assertSameFloorPlan fails on the first tile where the two hydrated images
+// disagree, and on differing SOL classifications of the same pieces.
+func assertSameFloorPlan(t *testing.T, boot, reference *world.Grid) {
+	t.Helper()
+
+	for y := range world.SizeY {
+		for x := range world.SizeX {
+			if reference.Piece[y][x] != boot.Piece[y][x] {
+				t.Fatalf("the reference save rebuilds a different piece grid than the boot save at {%d %d}: "+
+					"piece %d, the boot save's image has %d", x, y, reference.Piece[y][x], boot.Piece[y][x])
+			}
+		}
+	}
+
+	if !slices.Equal(reference.SOLData, boot.SOLData) {
+		t.Fatalf("the two archives' floor plans classify their pieces differently: %d SOL entries, "+
+			"the boot save's %d", len(reference.SOLData), len(boot.SOLData))
+	}
 }
 
 // assertSaveCellsAreWalkable fails on the first save cell that the rebuilt

@@ -279,7 +279,6 @@ func levelImageCSV(t *testing.T, path string) [][]string {
 // package may not import the render layer that ports the patch table, ADR-017),
 // so the caller here is the one that runs render.LoadSOLData +
 // render.ApplySOLHandPatches, exactly like the town layout source.
-// levelImageSOL decodes the committed cathedral SOL record.
 func levelImageSOL(t *testing.T) []byte {
 	t.Helper()
 
