@@ -59,7 +59,17 @@ var liveBootHeroClasses = []liveBootHeroClass{
 			"player.cpp:2558-2563) — the end tile is the whole trajectory, so " +
 			"this class closes only when the walk, the path-finder's step order " +
 			"and the step timing chain all match upstream (still open: " +
-			"AlterMousePositionViaPlayer's walking displacement, cursor.cpp:699-723)",
+			"AlterMousePositionViaPlayer's walking displacement, cursor.cpp:699-723). " +
+			"DOMINANT OPEN GAP: the replay walks on a FLAT, all-walkable level " +
+			"image — spanLayout (gamesave/source.go:134-141) is one piece id with " +
+			"SOL all 0 and the lane installs no L1 layout — so PosOkPlayer " +
+			"(world/session.go:248) accepts every in-bounds tile of the 112x112 " +
+			"grid, where upstream reads the real dPiece SOL (player.cpp:3093-3094, " +
+			"`if (!IsTileWalkable(position)) return false`, reached from " +
+			"PosOkPlayer player.cpp:3086-3112) and refuses or reroutes the walls. " +
+			"The hero's run to the north edge is therefore unconstrained, and the " +
+			"end tile cannot match until the level image is loaded from the save's " +
+			"own level stream (perml00/templ00 — the level-generation bean's surface)",
 	},
 	{
 		// pBaseStr .. pMaxManaBase (pack.h:51-58) — the level-up's stat gain, its
@@ -120,7 +130,7 @@ func TestLiveBootOracleHeroEntryIsByteEqual(t *testing.T) {
 
 	// then every differing byte is inside a recorded class, and every recorded
 	// class still differs by its measured count
-	differing := differingHeroOffsets(actual, reference)
+	differing := differingHeroOffsets(t, actual, reference)
 	assertLiveBootClassesCover(t, differing)
 	assertLiveBootClassesStillDiffer(t, differing)
 
@@ -210,7 +220,7 @@ func TestLiveBootOracleIsDeterministic(t *testing.T) {
 	// then the two hero entries are byte-equal
 	if string(firstEntry) != string(secondEntry) {
 		t.Fatalf("two live replays of the same tape exported different hero entries: %v",
-			differingHeroOffsets(secondEntry, firstEntry))
+			differingHeroOffsets(t, secondEntry, firstEntry))
 	}
 }
 
@@ -233,8 +243,17 @@ func liveBootHeroEntries(t *testing.T, run tapeRun) (actual, reference []byte) {
 	return readOracleEntry(t, actualPath, persistHeroEntryName), readOracleEntry(t, referencePath, persistHeroEntryName)
 }
 
-// differingHeroOffsets lists the offsets where two records disagree, in order.
-func differingHeroOffsets(actual, reference []byte) []int {
+// differingHeroOffsets lists the offsets where two records disagree, in order. It
+// refuses records of unequal length: walking only the shorter one would report a
+// partial divergence as if it were the whole.
+func differingHeroOffsets(t *testing.T, actual, reference []byte) []int {
+	t.Helper()
+
+	if len(actual) != len(reference) {
+		t.Fatalf("hero entries of different lengths: %d bytes replayed, %d referenced — "+
+			"the whole-divergence claim needs one record size", len(actual), len(reference))
+	}
+
 	differing := make([]int, 0, liveBootHeroDiffBytes)
 
 	for off := range actual {

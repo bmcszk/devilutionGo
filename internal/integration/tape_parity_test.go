@@ -195,6 +195,12 @@ type warriorAnimSource struct{ class int }
 
 // TestTapeReplayFoldsToTheCommittedTraceHash pins the deterministic replay: the
 // exact trace hash, the pass count, and that the tape's clicks reached a handler.
+//
+// The pinned counts are UPSTREAM-DEVIANT: Ticks and ProcessPlayers are 14560, one
+// hero pass per recorded RECORD, where upstream runs the game loop once per
+// GameTick only (demomode.cpp:719 / diablo.cpp:925-941) — 4853 on this tape. The
+// deviation is named in the liveboot wave log (defect #2) with its fix ready, and
+// the counts stay pinned so they move with the hash deliberately, never by drift.
 func TestTapeReplayFoldsToTheCommittedTraceHash(t *testing.T) {
 	// when the committed tape replays through the hydrated, destination-wired
 	// session
@@ -539,12 +545,15 @@ func (l *tapeLane) perTickVerbs(tick uint32) {
 // and the bridge's own verb row (LeftMouseCmd) names the command. So the tape and
 // the window cannot disagree about what a click means.
 //
-// Recorded deviation (home: the presenter slice): the SCROLLING camera is
-// presentation state the session does not carry, so the view is centred on the
-// tile the hero stands on (ViewPosition, the same word a level load writes) and
-// does not follow the hero's walk mid-replay. A hero that had walked would bias
-// every later click by the distance it walked — the deviation is named, and the
-// tape's own hero never walks (a PM_QUIT hero, see waveDeviationKeys).
+// Recorded deviation (home: the presenter slice): the press is counted from the
+// hero's TILE, not from the mid-step pixel. Upstream slides the pointer by
+// CalcTileOffset and by the walking displacement before the count
+// (AlterMousePositionViaPlayer, cursor.cpp:699-723); this seam carries neither
+// (game.ScreenToTile's own deviation note), so a press landing mid-step resolves
+// up to one tile away from the pixel the player saw. Nothing else is dropped: the
+// camera DOES follow the walk, because screenToTile resolves every press against
+// state.Hero() — the word FixPlayerLocation writes at each step's end
+// (player.cpp:2558-2563) — and the live replay's hero walks its 337 steps.
 func (l *tapeLane) clickRouter() *game.ClickRouter {
 	return game.NewClickRouter(l.state, nil).WithResolver(
 		func(x, y uint16) game.CursorState {

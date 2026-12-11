@@ -66,7 +66,7 @@ const (
 		"(demo_0.import_export_diff_keys.tsv)"
 	// oracleOwnerNoCopy is the absent-entries reason.
 	oracleOwnerNoCopy = "pfile.cpp:674 CopySaveFile: the demo writer composes a fresh archive " +
-		"(needs the spawn_0.sv fixture)"
+		"(the PRE-demo save is committed: internal/persist/testdata/demo_0_boot_spawn_0.sv.hex)"
 )
 
 // oracleDiffEntryOwners is the archive entries this oracle still expects to
