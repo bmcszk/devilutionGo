@@ -150,25 +150,29 @@ func TestOracleTapeReplayIsByteEqual(t *testing.T) {
 	assertOracleSavedHero(t, first)
 }
 
-// TestOracleTapeReplayFiresNoKill pins the MEASURED reason Part B's Same verdict is
-// currently vacuous, so the vacuity cannot hide behind a green test.
+// TestOracleTapeReplayFiresNoKill pins the MEASURED reason THIS half of the oracle
+// (Part B, booted from the POST-demo reference save) moves nothing, so the vacuity
+// cannot hide behind a green test.
 //
-// The replay fires no kill: the tape's 326 recorded clicks reach a handler, but the
-// hero they arm a destination for never steps, attacks or picks anything up, so no
-// damage draw, no drop roll and no experience award runs, and the exported archive
-// is the state the hydrate loaded. The proof that no state-bearing draw happens is
-// the mutant: dropping the per-kill re-anchor (monster.cpp:4013-4015
+// The replay fires no kill and steps nothing: the tape's 329 recorded presses reach
+// a handler and arm a destination, but the hero they arm it for is the reference
+// save's PM_QUIT hero, whose CheckNewPath guards (player.cpp:1119, :1192) never
+// pass, so the path is never walked, nothing attacks or picks anything up, and no
+// damage draw, drop roll or experience award runs. The proof that no state-bearing
+// draw happens is the mutant: dropping the per-kill re-anchor (monster.cpp:4013-4015
 // SetRndSeed(monster.rndItemSeed)) changes NEITHER the trace nor the archive.
 //
-// FINDING (home: this bean, box 5's remaining gate — tile-true mouse-to-monster
-// resolution and the monster AI pass; upstream fixture need: the PRE-demo save
-// spawn_0.sv). Upstream boots the demo from the CURRENT save, which for the fixture
-// is the pre-demo spawn_0.sv (timedemo_test.cpp:86, gbLoadGame = true), whose hero
-// is live. This oracle boots from demo_0_reference_spawn_0.sv — the POST-demo save,
-// the only archive the fixture set commits — whose hero is in PM_QUIT, the stance
-// the tape pin already recorded (tape_parity_test.go's waveDeviationKeys). When that
-// boot is fixed this pin FAILS, deliberately: the replay starts moving the save and
-// the oracle must be re-frozen on the tape's real end state.
+// RE-FROZEN (the live-boot wave, bean uc44 box 5). The upstream boot upstream
+// actually uses — `gbLoadGame = true` from the PRE-demo save (timedemo_test.cpp:86)
+// — now EXISTS as a committed fixture and is replayed by
+// liveboot_oracle_test.go's TestLiveBootOracleActsOnTheTape, which measures the
+// opposite: the same tape arms destinations, walks the hero and leaves the boot
+// tile. So this pin no longer describes the oracle's whole behaviour; it records
+// the REFERENCE-BOOT half, whose PM_QUIT hero makes the hero-entry equality
+// between two reference-booted runs a determinism claim rather than a fidelity
+// claim. It fails the day this boot starts moving the save, which is the signal to
+// drop the half (and the entry table's `additionalMissiles`/`perml*` owners) rather
+// than to absorb it.
 func TestOracleTapeReplayFiresNoKill(t *testing.T) {
 	// given the committed tape replayed from the reference save, and the same tape
 	// replayed with the per-kill re-anchor left out

@@ -30,6 +30,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
+	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
@@ -85,7 +86,18 @@ const (
 //	the pre-wave tree (hydrate only, no click path):   0x5f76fe9936c27d6f
 //	the wired tree (verbs parked, no camera resolver): 0x22e12f9f41d70133
 //	the wired tree, the tile seam over the surface:    0xe7ed9e2a40e8e064
-const tapePinTraceHash uint64 = 0xe7ed9e2a40e8e064
+//	the wired tree, the seam over the VIEWPORT:        0x0a6e967328622477
+//
+// The last row is the live-boot wave's: game.ScreenToTile counted its tile rows
+// over the 480-pixel surface instead of the 352-pixel viewport the main panel
+// leaves (control_panel.cpp:244-276), so every recorded press landed two tiles
+// north-west of the tile upstream resolves (cursor.cpp:726-760). The replay booted
+// from THIS save cannot consume the resolved destination — its hero is in PM_QUIT
+// — but the armed path is traced, so the corrected tile shows up as a new
+// PlayerPathed payload and the folded trace moves even though no hero steps. See
+// the live-boot oracle (liveboot_oracle_test.go) for the same seam over a hero who
+// walks.
+const tapePinTraceHash uint64 = 0x0a6e967328622477
 
 // waveOwnedKeys are the memory-map rows the bean's acceptance criteria name as
 // ABSENT after this wave — the destination machine's own state.
@@ -309,7 +321,16 @@ func replayTheTape(t *testing.T) tapeRun {
 func replayTheTapeWired(t *testing.T, wiring tapeLaneWiring) tapeRun {
 	t.Helper()
 
-	src := newTapeLaneWired(t, wiring)
+	return replayTheTapeFrom(t, referenceSource(t), wiring)
+}
+
+// replayTheTapeFrom is the same replay booted from a SPECIFIC save: the reference
+// save for the tape pin and the oracle's determinism half, the PRE-demo boot save
+// for the live-boot oracle (timedemo_test.cpp:86's gbLoadGame boot).
+func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeRun {
+	t.Helper()
+
+	src := newTapeLaneFrom(t, source, wiring)
 
 	replay := game.NewDemoReplay(src.kernel).
 		WithHydrate(tapeHydrate{}).
@@ -324,15 +345,15 @@ func replayTheTapeWired(t *testing.T, wiring tapeLaneWiring) tapeRun {
 	return tapeRun{lane: src.lane, kernel: src.kernel, stats: replay.Stats(), hash: hash}
 }
 
-// newTapeLaneWired builds the session and the kernel over it, exactly as the device
-// lane assembles them: the session gate over the committed monster types, the
-// reveal pass, the hero's destination machine and the click resolution.
-func newTapeLaneWired(t *testing.T, wiring tapeLaneWiring) tapeSession {
+// newTapeLaneFrom builds the session over a SPECIFIC source save: the reference
+// save for the tape pin, the PRE-demo boot save for the live-boot oracle
+// (timedemo_test.cpp:86 boots the game from that save, gbLoadGame = true).
+func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeSession {
 	t.Helper()
 
-	loaded, ok := referenceSource(t).Loaded()
+	loaded, ok := source.Loaded()
 	if !ok {
-		t.Fatal("the production import could not decode the reference save")
+		t.Fatal("the production import could not decode the boot save")
 	}
 
 	state := world.NewState()
