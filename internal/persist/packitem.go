@@ -174,8 +174,12 @@ func packRegular(packed *ItemPack, item entities.Item) {
 	packed.BCh = uint8(item.Charges)
 	packed.BMCh = uint8(item.MaxCharges)
 
+	// `if (item.IDidx == IDI_GOLD) packedItem.wValue = Swap16LE(item._ivalue)`
+	// (pack.cpp:146-147): the GOLD AMOUNT is _ivalue, which this layer calls
+	// Value — _iIvalue (our Ivalue) is the itemdat base value and stays in the
+	// record's own stat block.
 	if item.IDidx == ItemIndexGold {
-		packed.Value = uint16(item.Ivalue)
+		packed.Value = uint16(item.Value)
 	}
 
 	packed.Buff = item.Buff
@@ -219,7 +223,10 @@ func unpackRegular(item *entities.Item, packed ItemPack) {
 	item.MaxCharges = int(packed.BMCh)
 	item.Buff = packed.Buff
 
+	// UnPackItem hands wValue to RecreateItem as the record's `ivalue`
+	// (pack.cpp:345, `RecreateItem(..., Swap16LE(packedItem.wValue), ...)`) — the
+	// field this layer calls Value, and the amount a gold pile carries.
 	if item.IDidx == ItemIndexGold {
-		item.Ivalue = int(packed.Value)
+		item.Value = int(packed.Value)
 	}
 }
