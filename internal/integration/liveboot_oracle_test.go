@@ -25,9 +25,9 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the click -> destination -> walk chain: the end tile is the whole trajectory, and the " +
-			"replay walks a flat level image where every in-bounds tile is walkable, so it cannot " +
-			"match until the save's own level image loads",
+		owner: "the click -> destination -> walk chain: the level image is no longer part of this " +
+			"class, since the boot rebuilds the save's own floor plan and the hero stops at walls, but " +
+			"the end tile is still {83,45} against the reference's {49,63} — the walk itself is open",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",

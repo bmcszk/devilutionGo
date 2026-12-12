@@ -48,8 +48,11 @@ type GameSpan struct {
 	// KillCounts is MonsterKillCounts (loadsave.cpp:2811-2816).
 	KillCounts []int32
 	// Seed is the stream's first DungeonSeeds word: what the exporter re-writes
-	// at index 0 (the per-level table is the level-generation wave's).
+	// at index 0.
 	Seed uint32
+	// DungeonSeeds is the per-level seed table; DungeonSeeds[currlevel] is the seed
+	// the level was generated from, which LevelImage regenerates it with.
+	DungeonSeeds []uint32
 	// Flags, MonsterCells, ItemCells and ObjectCells are the grids, indexed
 	// [y*SizeX+x]. MonsterCells keeps the record's int32 so a negative cell
 	// (a monster in flight, monster.cpp:5045-5050) keeps its sign.
@@ -111,7 +114,7 @@ func ReadGameSpan(entry []byte, mode persist.GameMode) (GameSpan, error) {
 			header.LevelType, persist.ErrShortRecord)
 	}
 
-	span := GameSpan{Mode: mode, Header: header, Seed: readSeed(entry, 0)}
+	span := GameSpan{Mode: mode, Header: header, Seed: readSeed(entry, 0), DungeonSeeds: readDungeonSeeds(entry)}
 
 	if err := span.readHead(entry); err != nil {
 		return GameSpan{}, err
@@ -133,6 +136,24 @@ func readSeed(entry []byte, level int) uint32 {
 	}
 
 	return binary.BigEndian.Uint32(entry[off:])
+}
+
+// readDungeonSeeds reads the per-level seed table: one big-endian seed per level,
+// bounded by the Diablo level count (a Hellfire stream's 25-level table is the Hellfire
+// mode's recorded gap, not a second width to invent here).
+func readDungeonSeeds(entry []byte) []uint32 {
+	seeds := make([]uint32, 0, persist.LevelsDiablo)
+
+	for level := range persist.LevelsDiablo {
+		off := persist.GameHeaderSize + level*8
+		if off+4 > len(entry) {
+			return seeds
+		}
+
+		seeds = append(seeds, binary.BigEndian.Uint32(entry[off:]))
+	}
+
+	return seeds
 }
 
 // readHead decodes every fixed-size block from the stream's front.
@@ -163,8 +184,7 @@ func (s *GameSpan) readHead(entry []byte) error {
 	return s.readMonsterRecords(entry, countsEnd)
 }
 
-// readMonsterRecords slices the header's ActiveMonsters records out of the
-// stream (loadsave.cpp:2845-2847).
+// readMonsterRecords slices the header's ActiveMonsters records out of the stream.
 func (s *GameSpan) readMonsterRecords(entry []byte, off int) error {
 	count := int(s.Header.ActiveMonsters)
 
@@ -182,7 +202,6 @@ func (s *GameSpan) readMonsterRecords(entry []byte, off int) error {
 	return nil
 }
 
-// spanBlock reports the end of a block of n bytes starting at off.
 func spanBlock(entry []byte, off, n int) (int, error) {
 	if off < 0 || n < 0 || off+n > len(entry) {
 		return 0, fmt.Errorf("block of %d bytes at %d runs past the stream's %d: %w",
@@ -192,7 +211,6 @@ func spanBlock(entry []byte, off, n int) (int, error) {
 	return off + n, nil
 }
 
-// readKillCounts reads MonsterKillCounts over its fixed array.
 func readKillCounts(block []byte) []int32 {
 	counts := make([]int32, 0, persist.MaxMonsters)
 
@@ -207,7 +225,7 @@ func readKillCounts(block []byte) []int32 {
 func (s *GameSpan) readTail(entry []byte) error {
 	walk := &tail{entry: entry, end: len(entry)}
 
-	words, err := walk.back(5) // AutomapActive, AutoMapScale (loadsave.cpp:2925-2926)
+	words, err := walk.back(5) // AutomapActive, AutoMapScale
 	if err != nil {
 		return err
 	}
@@ -222,7 +240,7 @@ func (s *GameSpan) readTail(entry []byte) error {
 
 	s.PremiumItems = splitPremiumRecords(stock, persist.SaveItemSize(s.Mode))
 
-	counters, err := walk.back(8) // PremiumItemCount, PremiumItemLevel (:2918-2919)
+	counters, err := walk.back(8) // PremiumItemCount, PremiumItemLevel
 	if err != nil {
 		return err
 	}
@@ -233,7 +251,6 @@ func (s *GameSpan) readTail(entry []byte) error {
 	return s.readGrids(walk)
 }
 
-// splitPremiumRecords cuts the stock block into one record image per smith slot.
 func splitPremiumRecords(stock []byte, size int) [][]byte {
 	records := make([][]byte, 0, persist.SmithPremiumDiablo)
 
@@ -244,9 +261,8 @@ func splitPremiumRecords(stock []byte, size int) [][]byte {
 	return records
 }
 
-// readGrids walks back over the dungeon and common grids
-// (loadsave.cpp:2869-2911), keeping the four it needs, then over the unique
-// flags and the dropped-items block.
+// readGrids walks back over the dungeon and common grids, then the unique flags and
+// the dropped-items block.
 func (s *GameSpan) readGrids(walk *tail) error {
 	cell := gridCells()
 
@@ -272,9 +288,8 @@ func (s *GameSpan) readGrids(walk *tail) error {
 	return s.readDroppedItems(walk)
 }
 
-// readDungeonGrids walks back over dMissile, AutomapView, dPreLight, dLight,
-// dObject, dCorpse and dMonster (loadsave.cpp:2885-2911), keeping the grids the
-// session restores (AutomapView, dPreLight, dLight, dObject) and dMonster.
+// readDungeonGrids walks back over dMissile, AutomapView, dPreLight, dLight, dObject,
+// dCorpse and dMonster, keeping the grids the session restores and dMonster.
 func (s *GameSpan) readDungeonGrids(walk *tail, cell int) error {
 	if _, err := walk.back(cell); err != nil {
 		return fmt.Errorf("gamesave: dMissile (loadsave.cpp:2907-2911): %w", err)
@@ -315,9 +330,8 @@ func (s *GameSpan) readDungeonGrids(walk *tail, cell int) error {
 	return s.readMonsterCells(walk, cell)
 }
 
-// readMonsterCells reads the dMonster grid: a big-endian INT32 per cell
-// (loadsave.cpp:2886-2888), sign kept — a dead-but-announced monster is a
-// negative cell upstream (monster.cpp:5045-5050).
+// readMonsterCells reads the dMonster grid: a big-endian int32 per cell, sign kept,
+// because a dead-but-announced monster is a negative cell.
 func (s *GameSpan) readMonsterCells(walk *tail, cell int) error {
 	block, err := walk.back(cell * 4)
 	if err != nil {
@@ -333,9 +347,8 @@ func (s *GameSpan) readMonsterCells(walk *tail, cell int) error {
 	return nil
 }
 
-// readCommonGrids walks back over dItem, dPlayer, dFlags and the COMMON dLight
-// the stream saves a second time (loadsave.cpp:2871-2884; the other dLight is
-// inside the dungeon block above), keeping the two it needs.
+// readCommonGrids walks back over dItem, dPlayer, dFlags and the COMMON dLight the
+// stream saves a second time, keeping the two it needs.
 func (s *GameSpan) readCommonGrids(walk *tail, cell int) error {
 	items, err := walk.back(cell)
 	if err != nil {
@@ -363,9 +376,8 @@ func (s *GameSpan) readCommonGrids(walk *tail, cell int) error {
 }
 
 // readDroppedItems reads the block the cursor now points at: the
-// ActiveItems/AvailableItems tables then the item records
-// (loadsave.cpp:1838-1852). The record count is the header's own ActiveItems,
-// which is what the writer encoded.
+// ActiveItems/AvailableItems tables then the item records. The record count is the
+// header's own ActiveItems, which is what the writer encoded.
 func (s *GameSpan) readDroppedItems(walk *tail) error {
 	count := int(s.Header.ActiveItems)
 	size := persist.SaveItemSize(s.Mode)
@@ -392,10 +404,8 @@ func (s *GameSpan) readDroppedItems(walk *tail) error {
 	return nil
 }
 
-// gridCells is the level grid's cell count, MAXDUNX*MAXDUNY.
 func gridCells() int { return persist.DungeonWidth * persist.DungeonHeight }
 
-// copyCells copies a byte grid.
 func copyCells(block []byte) []uint8 {
 	out := make([]uint8, len(block))
 	copy(out, block)

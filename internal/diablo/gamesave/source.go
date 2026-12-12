@@ -3,6 +3,7 @@ package gamesave
 import (
 	"fmt"
 
+	"github.com/bmcszk/devilutionGo/internal/diablo/levels"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
@@ -16,6 +17,9 @@ import (
 // reference save's and not an empty one.
 type Source struct {
 	span GameSpan
+	// image is the level's world-tile image when the source was built with one
+	// (NewImageSource); nil keeps the flat image spanLayout returns.
+	image *world.LevelLayout
 }
 
 // NewSource decodes the stream and returns the source that serves it. A stream
@@ -27,6 +31,27 @@ func NewSource(entry []byte, mode persist.GameMode) (Source, error) {
 	}
 
 	return Source{span: span}, nil
+}
+
+// NewImageSource decodes the stream and serves it WITH the level the save was played
+// in, rebuilt by LevelImage from the save's own seeds plus the retail level records.
+// NewSource is the same decode with the flat image.
+func NewImageSource(
+	entry []byte, mode persist.GameMode, seeds persist.LevelSeeds, quests levels.Quests, assets LevelAssets,
+) (Source, error) {
+	source, err := NewSource(entry, mode)
+	if err != nil {
+		return Source{}, err
+	}
+
+	image, err := source.span.LevelImage(seeds, quests, assets)
+	if err != nil {
+		return Source{}, err
+	}
+
+	source.image = image
+
+	return source, nil
 }
 
 // Span is the decoded stream, for a caller that compares blocks the hydrate verb
@@ -48,7 +73,7 @@ func (s Source) Loaded() (session.Loaded, bool) {
 	}
 
 	return session.Loaded{
-		World:    s.span.world(),
+		World:    s.span.world(s.image),
 		Monsters: monsters.LoadedMonsters{Monsters: live, KillCounts: s.span.KillCounts},
 		Floor:    items.LoadedFloor{Items: floor, Tiles: floorTiles(s.span.ItemCells)},
 		Hero:     s.hero(),
@@ -95,28 +120,23 @@ func (s Source) decodeFloor() ([]entities.Item, error) {
 	return live, nil
 }
 
-// world projects the span's world half onto the session's loaded state.
+// world projects the span's world half onto the session's loaded state, over image
+// (a flat floor when nil).
 //
-// Recorded deviations, each with its home:
-//   - the level IMAGE is a flat, all-walkable floor: the save format carries no
-//     dPiece grid (memory_map/game.txt has no piece row), so the layout decides
-//     nothing about the exported bytes — it only satisfies the grid load, which
-//     the hydrate verb runs because a loaded session must be able to answer the
-//     tile predicates. The save's perml level streams carry the walkable mask and
-//     are the level-generation wave's;
-//   - CorpseGrid is left unset: the world grid carries no corpse array yet, so a
-//     loaded session has nowhere to put the save's dCorpse (home: the corpse
-//     slice);
-//   - the light grids ARE restored: dPreLight and the automap view ride the span
-//     (loadsave.cpp:2640-2649) and dLight is the hydrate's recompute from them
-//     (:2650-2652), never the stream's dLight bytes.
-func (s GameSpan) world() world.LoadedState {
+// Deviations: CorpseGrid is left unset, because the grid carries no corpse array yet;
+// LevelSeed carries the stream's FIRST seed word, which is where the exporter writes
+// it back, not DungeonSeeds[currlevel].
+func (s GameSpan) world(image *world.LevelLayout) world.LoadedState {
+	if image == nil {
+		image = spanLayout()
+	}
+
 	return world.LoadedState{
 		Level:           int(s.Header.CurrLevel),
 		LevelType:       int(s.Header.LevelType),
 		LevelSeed:       s.Seed,
 		HeroTile:        world.Tile{X: s.Player.Position.Tile.X, Y: s.Player.Position.Tile.Y},
-		Lay:             spanLayout(),
+		Lay:             image,
 		Flags:           s.Flags,
 		Monsters:        s.MonsterCells,
 		Items:           s.ItemCells,
@@ -128,7 +148,8 @@ func (s GameSpan) world() world.LoadedState {
 	}
 }
 
-// spanLayout is a flat, all-walkable level image: one piece id, no SOL flags.
+// spanLayout is the flat, all-walkable level image a source without one serves:
+// one piece id, no SOL flags.
 func spanLayout() *world.LevelLayout {
 	piece := make([]int, world.SizeX*world.SizeY)
 
