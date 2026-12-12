@@ -246,10 +246,7 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 // and the animation frames are the save's words, not fresh rolls
 // (loadsave.cpp:1508-1620 restores every one of them).
 //
-// It writes NO occupancy: upstream's LoadMonsters reads the id list and the records
-// and never touches dMonster (loadsave.cpp:2542-2578), and the grid the save
-// carries is the occupancy authority the hydrate already wrote — an in-flight
-// monster's cell is negative, which a record's tile alone cannot say.
+// It writes NO occupancy: the save's grid is the occupancy authority — an in-flight monster's cell is negative.
 //
 // It is idempotent per call only in the sense that it REPLACES: a second call
 // re-writes the same slots. The exclusivity of the two boot paths is the gate's

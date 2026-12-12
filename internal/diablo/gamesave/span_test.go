@@ -33,9 +33,6 @@ const (
 	// itemsPath is the item/quest census of the same archive.
 	itemsPath = "../../testdata/demo/demo_0.reference_items.tsv"
 
-	// The monsters the two committed saves carry with life: the boot save has one
-	// already dead, the reference save's are all standing (the tape's kills are the
-	// 31 rows its kill table holds).
 	bootLiveMonsters      = 118
 	bootKills             = 0
 	referenceLiveMonsters = 88
@@ -189,9 +186,7 @@ func TestSourceLoadedServesTheThreeLayers(t *testing.T) {
 	}
 }
 
-// TestSourceLoadedCarriesTheSavesOwnMonsters pins the monster block against the
-// save's OWN dMonster grid: a block the walk sliced at the wrong offset decodes to
-// monsters that stand on no cell, so the grid cross-check refuses it.
+// TestSourceLoadedCarriesTheSavesOwnMonsters pins the monster block against the save's own dMonster grid.
 func TestSourceLoadedCarriesTheSavesOwnMonsters(t *testing.T) {
 	cases := []struct {
 		name string
@@ -437,9 +432,7 @@ func liveMonsters(monsters []entities.Monster) int {
 	return live
 }
 
-// assertCellsNameTheirMonsters pins the block against the save's own dMonster grid:
-// a positive cell holds its monster's id + 1 (monster.cpp:5045-5050), so a block
-// decoded at the wrong offset cannot answer it.
+// assertCellsNameTheirMonsters pins that every positive dMonster cell names the monster standing on it.
 func assertCellsNameTheirMonsters(t *testing.T, monsters []entities.Monster, cells []int32) {
 	t.Helper()
 

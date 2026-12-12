@@ -224,10 +224,7 @@ type Options struct {
 	// RollHP is the content's hit-point rule: the monster's starting hit points in
 	// that scale, consuming exactly the draws the content declares.
 	RollHP func(t Type, rnd kernel.Rnd) int
-	// KillSink receives each kill's type index and that type's new count, so the
-	// session's MonsterKillCounts — the array a save writes
-	// (loadsave.cpp:2822-2827) — stays the ONE table the registry and the save
-	// share. nil keeps the count in the registry only.
+	// KillSink receives each kill's type index and count: the save's kill table is the live one (nil = local only).
 	KillSink func(typeIndex int, count int32)
 	// Reseed re-anchors the RNG stream a kill's drop roll reads
 	// (Diablo: SetRndSeed(monster.rndItemSeed), monster.cpp:4013). nil leaves the

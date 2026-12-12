@@ -168,8 +168,7 @@ type AttackConfig struct {
 	// QuestKill is the death-flow quest hook (CheckQuestKill, quests.cpp:229-243);
 	// nil is inert, which is the shareware answer.
 	QuestKill func(reg *monsters.Registry, id int)
-	// KillSink receives each kill's type entry for the session's MonsterKillCounts
-	// (loadsave.cpp:2822-2827); nil keeps the count in the registry only.
+	// KillSink receives each kill's type entry for the session's MonsterKillCounts; nil = registry-only.
 	KillSink func(typeIndex int, count int32)
 }
 

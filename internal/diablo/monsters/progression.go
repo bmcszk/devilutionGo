@@ -34,10 +34,7 @@ func RegisterExperience(k *kernel.Kernel, reg *monsters.Registry, hero *entities
 	progression.Register(k, reg, hero, ProgressionPolicy(cfg))
 }
 
-// RegisterExperienceOn is RegisterExperience over the pass that kills. The live
-// hero kills inside its own per-tick pass (DoAttack -> HitMonster), so the award
-// registers on KindProcessPlayers after the hero's handler: the same pass, in the
-// order upstream's MonsterDeath -> AddPlrMonstExper runs them.
+// RegisterExperienceOn is RegisterExperience over the pass that kills: the hero's own per-tick pass.
 func RegisterExperienceOn(
 	k *kernel.Kernel, kind kernel.Kind, reg *monsters.Registry, hero *entities.Player, cfg ProgressionConfig,
 ) {

@@ -68,9 +68,7 @@ func TestRegistryBudgetComesFromContent(t *testing.T) {
 	}
 }
 
-// TestKillWritesThroughToTheSavesKillTable pins that a kill reaches the table a
-// save writes: upstream keeps ONE MonsterKillCounts array (loadsave.cpp:2822-2827),
-// so a registry that counted privately would export a save with no kills.
+// TestKillWritesThroughToTheSavesKillTable pins that a kill reaches the table a save writes.
 func TestKillWritesThroughToTheSavesKillTable(t *testing.T) {
 	// given a registry whose kill table is the session's own
 	state := openState(t)
@@ -101,10 +99,7 @@ func TestKillWritesThroughToTheSavesKillTable(t *testing.T) {
 	}
 }
 
-// TestRestoreLeavesTheSavesOwnCellsAlone pins the load half against upstream's own
-// walk: LoadMonsters reads the id list and the records and never writes dMonster
-// (loadsave.cpp:2542-2578, the grid arrives later), so a restored monster must not
-// overwrite a cell the save already wrote — an in-flight monster's cell is negative.
+// TestRestoreLeavesTheSavesOwnCellsAlone pins that a restored monster never overwrites a cell the save wrote.
 func TestRestoreLeavesTheSavesOwnCellsAlone(t *testing.T) {
 	// given a grid whose dMonster holds an in-flight monster on its tile
 	state := openState(t)
