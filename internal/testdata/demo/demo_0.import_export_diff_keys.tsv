@@ -26,10 +26,17 @@
 # dLight from dPreLight plus the hero's light (loadsave.cpp:2650-2652, never the
 # stream's dLight bytes), and the export writes all three from that state.
 #
-# What it still contains, by owner: every game.monsters.* row and
-# game.MonsterKillCounts (the RNG stream decision's residual: the reference's
-# monster CONTENT is not re-rollable without the level-generation wave's
-# population pass); every game.levelSeeds.* row (the level-generation wave);
+# The attack-chain wave closed two rows by the save walk's own stride: the
+# SavePortal record is six words, not five (loadsave.cpp:1814-1826), so the kill
+# table and the monster block now decode where the stream puts them —
+# game.MonsterKillCounts and game.dMonster compare equal, and the hydrate keeps
+# the save's own dMonster instead of re-occupying it from the records
+# (loadsave.cpp:2542-2578 reads the ids and the records, never the grid).
+#
+# What it still contains, by owner: the three game.monsters.* rows SaveMonster
+# writes from the data tables rather than from the record (exp, level, toHit —
+# loadsave.cpp:1583-1610), which an export re-derives from the committed corpus
+# (the monster-content owner); every game.levelSeeds.* row (the level-generation wave);
 # dObject/dCorpse/objects/lights/Vision (the level-generation and lighting
 # waves); the game.items.* content rows (the item-generation wave); and
 # the game.player.* PLAY-state rows (_pmode, currentFrame, the dest/future/tile/
@@ -45,51 +52,12 @@ game.ActiveLights	31
 game.ActiveMonsters	137
 game.ActiveObjects	75
 game.AvailableObjects	127
-game.MonsterKillCounts	10
 game.NumObjects	1
 game.VisionCount	1
 game.VisionId	1
 game.dCorpse	29
-game.dMonster	1
 game.levelSeeds.DungeonSeeds	16
 game.levelSeeds.gnLevelTypeTbl	13
-game.monsters.activeForTicks	88
-game.monsters.ai	76
-game.monsters.aiSeed	88
-game.monsters.armorClass	65
-game.monsters.currentFrame	88
-game.monsters.direction	74
-game.monsters.enemyPositionX	88
-game.monsters.enemyPositionY	88
 game.monsters.exp	84
-game.monsters.flags	4
-game.monsters.futureX	85
-game.monsters.futureY	81
-game.monsters.goal	88
-game.monsters.goalVar2	84
-game.monsters.hitPoints	88
-game.monsters.isInvalid	70
-game.monsters.lastX	77
-game.monsters.lastY	5
-game.monsters.leader	84
-game.monsters.leaderRelation	88
 game.monsters.level	88
-game.monsters.levelType	84
-game.monsters.maxDamage	88
-game.monsters.maxHitPoints	88
-game.monsters.minDamage	88
-game.monsters.mode	44
-game.monsters.numberOfFrames	88
-game.monsters.packSize	88
-game.monsters.resistance	44
-game.monsters.rndItemSeed	88
-game.monsters.talkMsg	88
-game.monsters.tempPositionY	7
-game.monsters.tickCounterOfCurrentFrame	70
-game.monsters.ticksPerFrame	82
-game.monsters.tileX	85
-game.monsters.tileY	81
 game.monsters.toHit	84
-game.monsters.uniqueType	1
-game.monsters.var1	88
-game.monsters.var2	88

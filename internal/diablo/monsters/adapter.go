@@ -168,6 +168,8 @@ type AttackConfig struct {
 	// QuestKill is the death-flow quest hook (CheckQuestKill, quests.cpp:229-243);
 	// nil is inert, which is the shareware answer.
 	QuestKill func(reg *monsters.Registry, id int)
+	// KillSink receives each kill's type entry for the session's MonsterKillCounts; nil = registry-only.
+	KillSink func(typeIndex int, count int32)
 }
 
 // Payload is the per-type data Diablo's mechanism needs beyond the generic row: the
@@ -203,6 +205,7 @@ func Options(cfg AttackConfig) monsters.Options {
 		HitPointsShift: fixedPointShift,
 		RollHP:         RollHitPoints,
 		Reseed:         cfg.Reseed,
+		KillSink:       cfg.KillSink,
 		Content: monsters.Content{
 			Place:       placeMonster,
 			Hittable:    PossibleToHit,

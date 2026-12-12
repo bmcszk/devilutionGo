@@ -14,6 +14,8 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
+	"github.com/bmcszk/devilutionGo/internal/engine"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
@@ -24,10 +26,17 @@ import (
 const (
 	// referenceSaveDump is the committed reference archive, as an xxd dump.
 	referenceSaveDump = "../../persist/testdata/demo_0_reference_spawn_0.sv.hex"
+	// bootSaveDump is the PRE-demo save the timedemo boots from.
+	bootSaveDump = "../../persist/testdata/demo_0_boot_spawn_0.sv.hex"
 	// censusPath is the census the fixture pipeline measured from that archive.
 	censusPath = "../../testdata/demo/demo_0.reference_census.tsv"
 	// itemsPath is the item/quest census of the same archive.
 	itemsPath = "../../testdata/demo/demo_0.reference_items.tsv"
+
+	bootLiveMonsters      = 118
+	bootKills             = 0
+	referenceLiveMonsters = 88
+	referenceKills        = 31
 )
 
 // referenceMode is the archive's mode: shareware Diablo (gbIsSpawn,
@@ -177,6 +186,37 @@ func TestSourceLoadedServesTheThreeLayers(t *testing.T) {
 	}
 }
 
+// TestSourceLoadedCarriesTheSavesOwnMonsters pins the monster block against the save's own dMonster grid.
+func TestSourceLoadedCarriesTheSavesOwnMonsters(t *testing.T) {
+	cases := []struct {
+		name string
+		dump string
+		live int
+		// standing is true for a save that is a STANDING snapshot, whose every
+		// positive cell names a monster on that cell; the reference save is
+		// mid-walk, so its in-flight monsters stand off their own cells.
+		standing bool
+		kills    int
+	}{
+		{"the pre-demo boot save", bootSaveDump, bootLiveMonsters, true, bootKills},
+		{"the reference save", referenceSaveDump, referenceLiveMonsters, false, referenceKills},
+	}
+
+	// when each committed save is decoded through the production source
+	for _, tc := range cases {
+		// then its monster block carries the save's own peers and its kill table
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.standing {
+				assertLoadedStandingMonsterBlock(t, tc.dump, tc.live, tc.kills)
+
+				return
+			}
+
+			assertLoadedMonsterBlock(t, tc.dump, tc.live, tc.kills)
+		})
+	}
+}
+
 // TestSourceLoadedCarriesTheSaveLightGrids pins the two grids the vision wave
 // deferred: the reference stream's dPreLight image and its AutomapView reach the
 // world state a hydrate writes, and dLight is the load's RECOMPUTE — dPreLight
@@ -224,6 +264,49 @@ func TestSourceLoadedIsDeterministic(t *testing.T) {
 	}
 
 	assertSameProjection(t, first, second)
+}
+
+// assertLoadedStandingMonsterBlock is assertLoadedMonsterBlock plus the grid
+// cross-check a STANDING snapshot can answer: every positive dMonster cell names
+// the monster standing on it.
+func assertLoadedStandingMonsterBlock(t *testing.T, dump string, live, kills int) {
+	t.Helper()
+
+	loaded, span := assertLoadedMonsterBlock(t, dump, live, kills)
+
+	assertCellsNameTheirMonsters(t, loaded.Monsters.Monsters, span.MonsterCells)
+}
+
+// assertLoadedMonsterBlock pins one save's monster block — the record count the
+// header names, the measured live count and the kill table's total — and returns
+// the projection with its span for a caller that also crosses the grids.
+func assertLoadedMonsterBlock(t *testing.T, dump string, live, kills int) (session.Loaded, gamesave.GameSpan) {
+	t.Helper()
+
+	// given one committed save decoded through the production source
+	source := readSourceOfDump(t, dump)
+	span := source.Span()
+
+	loaded, ok := source.Loaded()
+	if !ok {
+		t.Fatal("the source could not project its own stream")
+	}
+
+	// then the record count is the header's own
+	if got := len(loaded.Monsters.Monsters); got != int(span.Header.ActiveMonsters) {
+		t.Fatalf("monster set holds %d, want the header's %d", got, span.Header.ActiveMonsters)
+	}
+
+	// and the live count and the kill table are the save's measured ones
+	if got := liveMonsters(loaded.Monsters.Monsters); got != live {
+		t.Fatalf("the save carries %d live monsters, want the measured %d", got, live)
+	}
+
+	if got := sumKills(loaded.Monsters.KillCounts); got != kills {
+		t.Fatalf("the kill table sums to %d, want the measured %d", got, kills)
+	}
+
+	return loaded, span
 }
 
 // assertSameProjection compares two projections of one stream field by field.
@@ -279,14 +362,33 @@ func readReferenceSource(t *testing.T) gamesave.Source {
 func readReferenceEntry(t *testing.T) []byte {
 	t.Helper()
 
-	dump, err := os.ReadFile(referenceSaveDump)
+	return readEntryOfDump(t, referenceSaveDump)
+}
+
+// readSourceOfDump decodes one committed dump into the production source.
+func readSourceOfDump(t *testing.T, dump string) gamesave.Source {
+	t.Helper()
+
+	source, err := gamesave.NewSource(readEntryOfDump(t, dump), referenceMode)
 	if err != nil {
-		t.Fatalf("read committed reference dump: %v", err)
+		t.Fatalf("gamesave.NewSource: %v", err)
 	}
 
-	raw, err := testsupport.DecodeXXD(dump)
+	return source
+}
+
+// readEntryOfDump stages one committed dump as an archive and reads its game entry.
+func readEntryOfDump(t *testing.T, dump string) []byte {
+	t.Helper()
+
+	dumpBytes, err := os.ReadFile(dump)
 	if err != nil {
-		t.Fatalf("decode committed reference dump: %v", err)
+		t.Fatalf("read committed dump %s: %v", dump, err)
+	}
+
+	raw, err := testsupport.DecodeXXD(dumpBytes)
+	if err != nil {
+		t.Fatalf("decode committed dump %s: %v", dump, err)
 	}
 
 	path := filepath.Join(t.TempDir(), "reference_single_0.sv")
@@ -315,6 +417,54 @@ func sumKills(counts []int32) int {
 	}
 
 	return total
+}
+
+// liveMonsters counts the records that carry life.
+func liveMonsters(monsters []entities.Monster) int {
+	live := 0
+
+	for i := range monsters {
+		if monsters[i].HitPoints > 0 {
+			live++
+		}
+	}
+
+	return live
+}
+
+// assertCellsNameTheirMonsters pins that every positive dMonster cell names the monster standing on it.
+func assertCellsNameTheirMonsters(t *testing.T, monsters []entities.Monster, cells []int32) {
+	t.Helper()
+
+	occupied := 0
+
+	for cell, value := range cells {
+		if value <= 0 {
+			continue
+		}
+
+		occupied++
+
+		assertCellNamesItsMonster(t, monsters, cell, int(value)-1)
+	}
+
+	if occupied == 0 {
+		t.Fatal("the save's dMonster names no monster: the grid block decoded to nothing")
+	}
+}
+
+// assertCellNamesItsMonster checks one occupied cell against its record's tile.
+func assertCellNamesItsMonster(t *testing.T, monsters []entities.Monster, cell, id int) {
+	t.Helper()
+
+	if id >= len(monsters) {
+		t.Fatalf("the save's dMonster cell %d names monster %d, past the block's %d", cell, id, len(monsters))
+	}
+
+	tile := monsters[id].Position.Tile
+	if tile != (engine.Point{X: cell % world.SizeX, Y: cell / world.SizeX}) {
+		t.Fatalf("the save's dMonster cell %d names monster %d standing at %v", cell, id, tile)
+	}
 }
 
 // assertHeroCensus pins the hero's load-state words against the item census.

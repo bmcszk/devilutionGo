@@ -3,6 +3,7 @@ package monsters_test
 import (
 	"testing"
 
+	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
@@ -64,6 +65,66 @@ func TestRegistryBudgetComesFromContent(t *testing.T) {
 
 	if reg.Count() != 2 {
 		t.Fatalf("Count = %d after the refusal, want 2", reg.Count())
+	}
+}
+
+// TestKillWritesThroughToTheSavesKillTable pins that a kill reaches the table a save writes.
+func TestKillWritesThroughToTheSavesKillTable(t *testing.T) {
+	// given a registry whose kill table is the session's own
+	state := openState(t)
+	sink := make([]int32, 8)
+	opts := tuning{capacity: 4, damage: 64}.options()
+	opts.KillSink = func(typeIndex int, count int32) { sink[typeIndex] = count }
+
+	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, opts)
+
+	k := kernel.New(world.NewGate(state, 0), kernel.NewStreams(1, monsters.StreamCombat))
+	monsters.RegisterPlacement(k, reg, monsters.StreamPlacement)
+	monsters.RegisterAttack(k, reg, &entities.Player{Level: 1}, monsters.AttackConfig{Stream: monsters.StreamCombat})
+
+	// when a placed monster is killed
+	k.Submit(kernel.Command{Tick: 0, Kind: kernel.KindPlaceMonster, A: 1, B: 20, C: 20})
+	k.Pass(0)
+
+	k.Submit(kernel.Command{Tick: 1, Kind: kernel.KindMouseAttack, B: monsters.VerbIDAttack, C: 0})
+	k.Pass(1)
+
+	// then the session's table counts the kill, under the placed type's index
+	if sink[1] != 1 {
+		t.Fatalf("the kill table entry for type 1 = %d, want 1", sink[1])
+	}
+
+	if got := reg.KillCount(1); got != 1 {
+		t.Fatalf("the registry's own count = %d, want 1", got)
+	}
+}
+
+// TestRestoreLeavesTheSavesOwnCellsAlone pins that a restored monster never overwrites a cell the save wrote.
+func TestRestoreLeavesTheSavesOwnCellsAlone(t *testing.T) {
+	// given a grid whose dMonster holds an in-flight monster on its tile
+	state := openState(t)
+	inFlight := world.Tile{X: 21, Y: 20}
+	state.Grid().Occupancy.Monster[inFlight.Y][inFlight.X] = -1
+
+	reg := monsters.NewRegistry(monsters.NewTypeSet(twoTypes()), state, tuning{capacity: 4}.options())
+
+	// when the save's monster record standing on that tile is restored
+	monster := entities.Monster{HitPoints: 64, MaxHitPoints: 64}
+	monster.Position.Tile = engine.Point{X: inFlight.X, Y: inFlight.Y}
+	monster.Position.Temp = engine.Point{X: inFlight.X, Y: inFlight.Y}
+
+	if got := reg.Restore([]entities.Monster{monster}, nil); got != 1 {
+		t.Fatalf("Restore wrote %d monsters, want 1", got)
+	}
+
+	// then the cell keeps the sign the save's own dMonster carried
+	if got := state.Grid().Occupancy.Monster[inFlight.Y][inFlight.X]; got != -1 {
+		t.Fatalf("dMonster at %v = %d after the restore, want the save's -1", inFlight, got)
+	}
+
+	// and the record is live in the registry, which reads the block, not the cell
+	if !reg.Alive(0) || reg.Count() != 1 {
+		t.Fatalf("registry count = %d, want the restored record", reg.Count())
 	}
 }
 

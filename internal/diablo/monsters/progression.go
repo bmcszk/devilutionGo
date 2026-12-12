@@ -34,6 +34,13 @@ func RegisterExperience(k *kernel.Kernel, reg *monsters.Registry, hero *entities
 	progression.Register(k, reg, hero, ProgressionPolicy(cfg))
 }
 
+// RegisterExperienceOn is RegisterExperience over the pass that kills: the hero's own per-tick pass.
+func RegisterExperienceOn(
+	k *kernel.Kernel, kind kernel.Kind, reg *monsters.Registry, hero *entities.Player, cfg ProgressionConfig,
+) {
+	progression.RegisterOn(k, kind, reg, hero, ProgressionPolicy(cfg))
+}
+
 // ProgressionPolicy builds the generic flow's policy from Diablo's content: the
 // committed ladder, the _addExperience scaling (player.cpp:2407-2445), the
 // CalcStatDiff stat-point rule (player.cpp:2352-2376) and the class vitals.
