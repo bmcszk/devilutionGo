@@ -1,34 +1,5 @@
 package integration_test
 
-// GOAL7 — THE TIMEDEMO BYTE-EQUAL ORACLE (devilGo-uc44, box 5).
-//
-// Upstream's end-state check is test/timedemo_test.cpp:94-95: boot the committed
-// reference save with gbLoadGame, play demo_0.dmo to completion, then assert
-// `pfile_compare_hero_demo(0, true).status == HeroCompareResult::Same`
-// (pfile.cpp:665-680). That comparison is WHOLE-ENTRY BYTE EQUALITY of the decoded
-// archive entries (pfile.cpp:476-524, CompareSaves) — no hashes, no per-field
-// tolerance — so this file splits the oracle into its two independent halves and
-// judges both with the project's OWN comparator, never a test-side diff:
-//
-//	Part A — zero-tick equality (TestOracleZeroTickExportIsByteEqual): hydrate a
-//	         session from the committed reference save and export it with ZERO ticks
-//	         played. CompareSaves walks that export against the reference, so every
-//	         entry the port's writer owns must come back byte-for-byte: the whole
-//	         import/export path, the light grids included.
-//
-//	Part B — replay determinism (TestOracleTapeReplayIsByteEqual): play demo_0.dmo
-//	         to completion on TWO fresh hydrated sessions, in-process and
-//	         sequentially, and compare the two exports WHOLE. This is upstream's own
-//	         determinism proof class — the same tape on the same save must save the
-//	         same bytes.
-//
-// A mutation probe (TestOracleProbeOneSeedFlipReddens) keeps Part B honest: the
-// same replay with ONE monster's saved RndItemSeed moved by one must NOT compare
-// equal, so a Same verdict is a measured fact about the draws rather than a
-// tautology. (The contract's suggested aiSeed re-anchor lever exists —
-// reanchorForLockstep, driver.go:243-254 — but it is Multiplayer-gated and
-// draw-neutral, hence inert for a single-player no-draw replay; see the bean.)
-
 import (
 	"os"
 	"path/filepath"
@@ -41,16 +12,11 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
-// oracleDemoNumber is the demo the committed fixture plays
-// (timedemo_test.cpp:64, `const int demoNumber = 0`).
+// oracleDemoNumber is the demo the committed fixture plays.
 const oracleDemoNumber = 0
 
-// The saved warrior's committed end state, measured by this oracle's first GREEN
-// run. The tape is named WarriorLevel1to2 and its warrior is character level 2 with
-// 2299 experience, 226 gold, standing on dungeon level 1 with 31 monsters in the
-// save's MonsterKillCounts rows — the end-of-demo state of the reference save the
-// oracle boots from (see TestOracleTapeReplayFiresNoKill for why the replay itself
-// moves none of it today).
+// The saved warrior's committed end state: character level 2 with 2299 experience,
+// 226 gold, on dungeon level 1 with 31 kill rows.
 const (
 	oracleHeroLevel        = 2
 	oracleHeroExperience   = 2299
@@ -65,46 +31,24 @@ const (
 	oracleOwnerGameStream = "the RNG stream decision + level-generation bean + stores feature " +
 		"(demo_0.import_export_diff_keys.tsv)"
 	// oracleOwnerNoCopy is the absent-entries reason.
-	oracleOwnerNoCopy = "pfile.cpp:674 CopySaveFile: the demo writer composes a fresh archive " +
+	oracleOwnerNoCopy = "the demo writer composes a fresh archive instead of copying the source save " +
 		"(the PRE-demo save is committed: internal/persist/testdata/demo_0_boot_spawn_0.sv.hex)"
 )
 
-// oracleDiffEntryOwners is the archive entries this oracle still expects to
-// differ, each with the reason it is not byte-equal yet. CompareSaves walks
-// hero, game, additionalMissiles and one entry per perm level
-// (pfile.cpp:473-484); every other entry is absent from both archives and is
-// skipped, so this table IS the whole-archive verdict.
-//
-// It is a NEGATIVE-SPACE instrument in both directions: an entry that differs
-// without a row here fails (a new divergence must be recorded, never absorbed),
-// and a row whose entry now compares equal fails too (the table must shrink
-// deliberately as the owning wave lands). The day it is empty, CompareSaves must
-// report Same — upstream's own assertion.
+// oracleDiffEntryOwners is the negative-space instrument: an entry that differs
+// without a row here fails, and a row whose entry now compares equal fails too. The
+// day it is empty, CompareSaves must report Same.
 var oracleDiffEntryOwners = map[string]string{
-	// The game stream: the reference's monster CONTENT is not re-rollable without
-	// the level-generation wave's population pass, and the store stock is the
-	// stores feature's. Every differing memory-map key is already pinned by name in
-	// demo_0.import_export_diff_keys.tsv (the RNG stream decision, the
-	// level-generation bean, the stores feature).
 	persist.GameEntryName: oracleOwnerGameStream,
-
-	// The entries pfile_write_hero_demo INHERITS instead of writing: upstream
-	// copies the source save first and rewrites only hero and game
-	// (pfile.cpp:674-676, `CopySaveFile(gSaveNumber, actualSavePath)` then
-	// `SaveWriter saveWriter(actualSavePath)`), so the missile stream and the perm
-	// level streams of the source survive verbatim. This port's demo writer composes
-	// a fresh archive, so they are absent. Closing them needs the copy mechanic AND
-	// the pre-demo source save (spawn_0.sv) as a committed fixture, which this slice
-	// does not own — recorded as the oracle's one open entry set.
-	"additionalMissiles": oracleOwnerNoCopy,
-	"perml00":            oracleOwnerNoCopy,
-	"perml01":            oracleOwnerNoCopy,
-	"perml02":            oracleOwnerNoCopy,
+	"additionalMissiles":  oracleOwnerNoCopy,
+	"perml00":             oracleOwnerNoCopy,
+	"perml01":             oracleOwnerNoCopy,
+	"perml02":             oracleOwnerNoCopy,
 }
 
-// oracleDiffLine is one CompareSaves diff line (pfile.cpp:505-508): the entry name
-// is all this oracle needs from it, and the wording is matched exactly so an
-// unexpected comparator message fails instead of being absorbed.
+// oracleDiffLine is one CompareSaves diff line; the entry name is all this oracle
+// needs from it, and the wording is matched exactly so an unexpected comparator
+// message fails instead of being absorbed.
 var oracleDiffLine = regexp.MustCompile(
 	`^file "([^"]+)" (?:has different content\.|is different size\. Expected: \d+ Actual: \d+)$`)
 
@@ -116,12 +60,12 @@ func TestOracleZeroTickExportIsByteEqual(t *testing.T) {
 	dir := stageOracleReference(t)
 	live := hydrateFromSpan(t, referenceSource(t))
 
-	// when the session exports with ZERO ticks played, through upstream's own demo
-	// comparison (pfile.cpp:665-680)
+	// when the session exports with ZERO ticks played, through the project's own demo
+	// comparison
 	result := compareOracleDemo(t, dir, live)
 
-	// then the hero entry — the whole import/export path for the hero record, its
-	// spell levels and its packed item block — is byte-equal
+	// then the hero entry — the record, its spell levels and its packed item block —
+	// is byte-equal
 	assertOracleEntryEqual(t, dir, persist.HeroEntryName)
 
 	// and the only entries still differing are the recorded ones, each with a
@@ -142,7 +86,7 @@ func TestOracleTapeReplayIsByteEqual(t *testing.T) {
 	firstPath := exportTapeArchive(t, first)
 	secondPath := exportTapeArchive(t, second)
 
-	// then the two archives are byte-equal WHOLE (pfile.cpp:476-524)
+	// then the two archives are byte-equal WHOLE
 	assertArchivesAreByteEqual(t, firstPath, secondPath)
 
 	// and the save both runs produced carries the tape's hero, whose facts are
@@ -150,29 +94,15 @@ func TestOracleTapeReplayIsByteEqual(t *testing.T) {
 	assertOracleSavedHero(t, first)
 }
 
-// TestOracleTapeReplayFiresNoKill pins the MEASURED reason THIS half of the oracle
-// (Part B, booted from the POST-demo reference save) moves nothing, so the vacuity
-// cannot hide behind a green test.
+// TestOracleTapeReplayFiresNoKill pins the measured reason the reference-boot half
+// moves nothing, so the vacuity cannot hide behind a green test: the hero the tape
+// arms destinations for is the reference save's PM_QUIT hero, whose CheckNewPath
+// guards never pass, so no damage draw, drop roll or experience award runs.
 //
-// The replay fires no kill and steps nothing: the tape's 329 recorded presses reach
-// a handler and arm a destination, but the hero they arm it for is the reference
-// save's PM_QUIT hero, whose CheckNewPath guards (player.cpp:1119, :1192) never
-// pass, so the path is never walked, nothing attacks or picks anything up, and no
-// damage draw, drop roll or experience award runs. The proof that no state-bearing
-// draw happens is the mutant: dropping the per-kill re-anchor (monster.cpp:4013-4015
-// SetRndSeed(monster.rndItemSeed)) changes NEITHER the trace nor the archive.
-//
-// RE-FROZEN (the live-boot wave, bean uc44 box 5). The upstream boot upstream
-// actually uses — `gbLoadGame = true` from the PRE-demo save (timedemo_test.cpp:86)
-// — now EXISTS as a committed fixture and is replayed by
-// liveboot_oracle_test.go's TestLiveBootOracleActsOnTheTape, which measures the
-// opposite: the same tape arms destinations, walks the hero and leaves the boot
-// tile. So this pin no longer describes the oracle's whole behaviour; it records
-// the REFERENCE-BOOT half, whose PM_QUIT hero makes the hero-entry equality
-// between two reference-booted runs a determinism claim rather than a fidelity
-// claim. It fails the day this boot starts moving the save, which is the signal to
-// drop the half (and the entry table's `additionalMissiles`/`perml*` owners) rather
-// than to absorb it.
+// It records the REFERENCE-BOOT half only; the live-boot oracle
+// (liveboot_oracle_test.go's TestLiveBootOracleActsOnTheTape) measures the other
+// boot, where the same tape acts. It fails the day this boot starts moving the save,
+// which is the signal to drop the half and the entry table's missile/perm owners.
 func TestOracleTapeReplayFiresNoKill(t *testing.T) {
 	// given the committed tape replayed from the reference save, and the same tape
 	// replayed with the per-kill re-anchor left out
@@ -196,17 +126,9 @@ func TestOracleTapeReplayFiresNoKill(t *testing.T) {
 	assertArchivesAreByteEqual(t, exportTapeArchive(t, mutant), exportTapeArchive(t, run))
 }
 
-// TestOracleProbeOneSeedFlipReddens is the mutation probe: Part B MUST be able to
-// fail. The faithful replay and the same replay with ONE monster's saved drop seed
-// moved by one must NOT compare equal.
-//
-// The flipped value is a draw's ANCHOR, not a draw: RndItemSeed is the word the
-// per-kill re-anchor reads (monster.cpp:4013, SetRndSeed(monster.rndItemSeed)
-// before SpawnLoot), and the registry saves it (loadsave.cpp's monster record), so a
-// one-word flip has to surface in the export. This slice's earlier attempt flipped
-// the DRAWS instead — the per-kill re-anchor and the kernel's whole seed — and both
-// compared Same, which is the measurement TestOracleTapeReplayFiresNoKill records:
-// this replay takes no state-bearing draw at all.
+// TestOracleProbeOneSeedFlipReddens is the mutation probe: Part B must be able to
+// fail. The flipped value is RndItemSeed, the anchor the per-kill re-anchor reads,
+// so a one-word flip has to surface in the export.
 func TestOracleProbeOneSeedFlipReddens(t *testing.T) {
 	// given the faithful replay and the same replay with one monster's drop seed
 	// moved by one
@@ -230,8 +152,6 @@ func TestOracleProbeOneSeedFlipReddens(t *testing.T) {
 	}
 }
 
-// flipOneMonstersDropSeed moves one saved monster's drop seed by one and fails when
-// the registry carries no monster to move.
 func flipOneMonstersDropSeed(t *testing.T, run tapeRun) {
 	t.Helper()
 
@@ -249,7 +169,6 @@ func flipOneMonstersDropSeed(t *testing.T, run tapeRun) {
 	t.Fatal("the replay's registry carries no monster whose drop seed can move")
 }
 
-// oracleEventsOfKind counts the events of one kind the run folded.
 func oracleEventsOfKind(k *kernel.Kernel, kind kernel.Kind) int {
 	count := 0
 
@@ -262,12 +181,9 @@ func oracleEventsOfKind(k *kernel.Kernel, kind kernel.Kind) int {
 	return count
 }
 
-// assertOracleSavedHero pins the facts the saved warrior carries. All four numbers
-// are the tape's, and — FINDING — all four arrive from the save the oracle boots
-// from (the post-demo reference), not from the replay: TestOracleTapeReplayFiresNoKill
-// records why the replay moves none of them. The tape is named WarriorLevel1to2 and
-// the warrior IS level 2 with 2299 experience, so when the boot fix lands this
-// assertion becomes the XP-delta oracle the contract asks for, without editing.
+// assertOracleSavedHero pins the facts the saved warrior carries. All of them arrive
+// from the save the oracle boots from, not from the replay
+// (TestOracleTapeReplayFiresNoKill records why).
 func assertOracleSavedHero(t *testing.T, run tapeRun) {
 	t.Helper()
 
@@ -285,8 +201,7 @@ func assertOracleSavedHero(t *testing.T, run tapeRun) {
 		t.Fatalf("the saved hero's gold = %d, want the tape's %d", hero.Gold, oracleHeroGold)
 	}
 
-	// the dungeon level word is its own (loadsave.cpp:1268), and the tape plays
-	// Cathedral 1 throughout
+	// the dungeon level word is its own, and the tape plays Cathedral 1 throughout
 	if hero.PlrLevel != oracleHeroDungeonLevel {
 		t.Fatalf("the saved hero's dungeon level = %d, want %d", hero.PlrLevel, oracleHeroDungeonLevel)
 	}
@@ -300,8 +215,8 @@ func assertOracleSavedHero(t *testing.T, run tapeRun) {
 	}
 }
 
-// assertOracleRunsAreIndependent fails when the two replays shared anything: the
-// kernel is per-session, so a shared one would make the determinism claim vacuous.
+// assertOracleRunsAreIndependent fails when the two replays shared their kernel or
+// their world state, which would make the determinism claim vacuous.
 func assertOracleRunsAreIndependent(t *testing.T, first, second tapeRun) {
 	t.Helper()
 
@@ -325,10 +240,8 @@ func assertOracleRunsAreIndependent(t *testing.T, first, second tapeRun) {
 	}
 }
 
-// assertOnlyRecordedEntriesDiffer pins the entry-level verdict of Part A: the
-// differing set is EXACTLY the recorded table, and the whole-archive status follows
-// from it (Difference while the table has rows, Same once it empties — upstream's
-// assertion at timedemo_test.cpp:94-95).
+// assertOnlyRecordedEntriesDiffer pins Part A's entry verdict: the differing set is
+// exactly the recorded table, and the whole-archive status follows from it.
 func assertOnlyRecordedEntriesDiffer(t *testing.T, result persist.HeroCompareResult) {
 	t.Helper()
 
@@ -348,7 +261,6 @@ func assertOnlyRecordedEntriesDiffer(t *testing.T, result persist.HeroCompareRes
 	}
 }
 
-// assertEveryDiffIsRecorded fails on a differing entry the table does not name.
 func assertEveryDiffIsRecorded(t *testing.T, got map[string]struct{}) {
 	t.Helper()
 
@@ -364,7 +276,6 @@ func assertEveryDiffIsRecorded(t *testing.T, got map[string]struct{}) {
 	}
 }
 
-// assertNoRecordedDiffClosed fails on a recorded entry that now compares equal.
 func assertNoRecordedDiffClosed(t *testing.T, got map[string]struct{}) {
 	t.Helper()
 
@@ -375,8 +286,6 @@ func assertNoRecordedDiffClosed(t *testing.T, got map[string]struct{}) {
 	}
 }
 
-// assertOracleEntryEqual pins one archive entry byte for byte and names the first
-// differing offset when it is not.
 func assertOracleEntryEqual(t *testing.T, dir, entry string) {
 	t.Helper()
 
@@ -407,7 +316,6 @@ func assertOracleEntryEqual(t *testing.T, dir, entry string) {
 	}
 }
 
-// readOracleEntry decodes one archive entry of one save.
 func readOracleEntry(t *testing.T, path, entry string) []byte {
 	t.Helper()
 
@@ -419,7 +327,6 @@ func readOracleEntry(t *testing.T, path, entry string) []byte {
 	return data
 }
 
-// oracleDiffEntries reads the differing entry names out of a CompareSaves report.
 func oracleDiffEntries(t *testing.T, message string) map[string]struct{} {
 	t.Helper()
 
@@ -441,7 +348,6 @@ func oracleDiffEntries(t *testing.T, message string) map[string]struct{} {
 	return entries
 }
 
-// sortedOracleEntries returns a set of entry names in slice order.
 func sortedOracleEntries[V any](set map[string]V) []string {
 	names := make([]string, 0, len(set))
 	for name := range set {
@@ -453,7 +359,6 @@ func sortedOracleEntries[V any](set map[string]V) []string {
 	return names
 }
 
-// oracleKillTotal sums the save's MonsterKillCounts rows.
 func oracleKillTotal(counts []int32) int {
 	total := 0
 	for _, count := range counts {
@@ -463,9 +368,6 @@ func oracleKillTotal(counts []int32) int {
 	return total
 }
 
-// stageOracleReference writes the committed reference archive into a save
-// directory under the name pfile_compare_hero_demo looks for (pfile.cpp:667):
-// "<prefix><slot>.<ext>" with prefix demo_0_reference_.
 func stageOracleReference(t *testing.T) string {
 	t.Helper()
 
@@ -483,9 +385,7 @@ func stageOracleReference(t *testing.T) string {
 	return dir
 }
 
-// compareOracleDemo runs pfile_compare_hero_demo over the zero-tick export
-// (persist.CompareHeroDemo): writeActual is upstream's pfile_write_hero(writer,
-// true), the hero and game entries of the hydrated session with no ticks played.
+// compareOracleDemo runs the project's demo comparison over the zero-tick export.
 func compareOracleDemo(t *testing.T, dir string, live *pinSession) persist.HeroCompareResult {
 	t.Helper()
 
@@ -503,8 +403,6 @@ func compareOracleDemo(t *testing.T, dir string, live *pinSession) persist.HeroC
 	return result
 }
 
-// assertArchivesAreByteEqual compares two exported archives whole and reports the
-// comparator's own report when they differ.
 func assertArchivesAreByteEqual(t *testing.T, actual, reference string) {
 	t.Helper()
 
@@ -515,8 +413,6 @@ func assertArchivesAreByteEqual(t *testing.T, actual, reference string) {
 	}
 }
 
-// compareArchiveFiles is CompareSaves over two archive paths in the reference
-// tape's mode.
 func compareArchiveFiles(t *testing.T, actual, reference string) persist.HeroCompareResult {
 	t.Helper()
 

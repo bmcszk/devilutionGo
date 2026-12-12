@@ -1,27 +1,5 @@
 package integration_test
 
-// Slice 2c: THE TAPE PIN.
-//
-// The committed timerun demo 0 tape (internal/testdata/demo/demo_0.dmo.hex) is
-// replayed through a session that BOOTS FROM THE REFERENCE SAVE and has the hero's
-// destination machine wired the way the window's lane wires it: the recorded
-// clicks resolve through the engine's own pixel-to-tile seam and the production
-// cursor probe, the bridge's own verb row (LeftMouseCmd) names the command, and
-// the tick's parked verbs (the hero pass, the monsters' AI pass, the reveal pass)
-// are submitted BEFORE the pass that dispatches them. Then the session is exported
-// and the project's own detail diff walks the "game" entry against the reference
-// archive.
-//
-// What this pin proves is TWO things, and they are different:
-//
-//  1. the replay is deterministic AND the destination machine is on the path: the
-//     trace hash is a committed literal, the tape's clicks reach a handler, and
-//     the hero's pass ran on every pass;
-//  2. the export is byte-equal on every key the three goal7 waves own, and the
-//     differing set is EXACTLY the named-deviation set — the monster CONTENT (the
-//     RNG stream decision's residual), the level layout (the level-generation
-//     bean) and the stores' premium stock. Anything else fails here by name.
-
 import (
 	"bytes"
 	"os"
@@ -50,57 +28,35 @@ import (
 )
 
 const (
-	// tapePinFixturePath is the committed tape of timerun demo 0.
+	// The committed tape of timerun demo 0.
 	tapePinFixturePath = "../../internal/testdata/demo/demo_0.dmo.hex"
-	// tapePinKernelSeed is the kernel's RNG seed for the tape run: the boot's own
-	// value (cmd/devilutionGo/device_lane.go's kernelSeed), restated here because a
-	// seed is part of the trace hash contract.
+	// The boot's own kernel seed, restated because a seed is part of the trace hash
+	// contract.
 	tapePinKernelSeed uint32 = 0xdeadbeef
-	// tapePinGameTicks and tapePinPasses are the tape's recorded lengths:
-	// demo_0.replay_stats.tsv's tape_game_ticks (the game ticks the stream
-	// recorded) and replay_passes (what the adapter drains — a tick AND a render
-	// record each close one kernel pass, demomode.cpp:539-542).
+	// The tape's recorded lengths: its game ticks and the passes the adapter drains
+	// (a tick AND a render record each close one kernel pass).
 	tapePinGameTicks = 4853
 	tapePinPasses    = 14560
-	// tapeWiringUpstream is the committed wiring (this pin's own).
+	// tapeWiringUpstream is the committed wiring; tapeWiringNoKillReseed drops the
+	// per-kill re-anchor for the oracle's mutation probe.
 	tapeWiringUpstream tapeLaneWiring = iota
-	// tapeWiringNoKillReseed drops the per-kill re-anchor.
 	tapeWiringNoKillReseed
 
-	// referenceDungeonLevel is the level the reference tape plays on
-	// (demo_0.reference_census.tsv's currlevel row).
 	referenceDungeonLevel = 1
-	// referencePremiumCount and referencePremiumLevel are the reference census's
-	// own smith counters (the stores feature owns generating a live stock).
+	// The reference census's own smith counters and zoom word.
 	referencePremiumCount = 6
 	referencePremiumLevel = 1
-	// referenceAutoMapScale is the stream's zoom word (loadsave.cpp:2925-2926).
 	referenceAutoMapScale = 50
 )
 
-// tapePinTraceHash is THE NEW ORACLE: the event-trace checksum of the tape
-// replayed through the hydrated, destination-wired session, frozen by this pin's
-// first GREEN run. The OLD observables the pass-order correction and the clicked
-// verbs moved, each by name:
-//
-//	the pre-wave tree (hydrate only, no click path):   0x5f76fe9936c27d6f
-//	the wired tree (verbs parked, no camera resolver): 0x22e12f9f41d70133
-//	the wired tree, the tile seam over the surface:    0xe7ed9e2a40e8e064
-//	the wired tree, the seam over the VIEWPORT:        0x0a6e967328622477
-//
-// The last row is the live-boot wave's: game.ScreenToTile counted its tile rows
-// over the 480-pixel surface instead of the 352-pixel viewport the main panel
-// leaves (control_panel.cpp:244-276), so every recorded press landed two tiles
-// north-west of the tile upstream resolves (cursor.cpp:726-760). The replay booted
-// from THIS save cannot consume the resolved destination — its hero is in PM_QUIT
-// — but the armed path is traced, so the corrected tile shows up as a new
-// PlayerPathed payload and the folded trace moves even though no hero steps. See
-// the live-boot oracle (liveboot_oracle_test.go) for the same seam over a hero who
-// walks.
+// tapePinTraceHash is the event-trace checksum of the tape replayed through the
+// hydrated, destination-wired session. The passes are counted per recorded RECORD
+// where upstream runs the game loop once per GameTick; that deviation is named in
+// the liveboot wave log.
 const tapePinTraceHash uint64 = 0x0a6e967328622477
 
-// waveOwnedKeys are the memory-map rows the bean's acceptance criteria name as
-// ABSENT after this wave — the destination machine's own state.
+// waveOwnedKeys are the destination machine's own memory-map rows: they must not
+// differ after the tape.
 var waveOwnedKeys = []string{
 	"game.player._pmode", "game.player.currentFrame", "game.player.numberOfFrames",
 	"game.player.ticksPerFrame", "game.player._ptargx", "game.player._ptargy",
@@ -112,26 +68,9 @@ var waveOwnedKeys = []string{
 	"game.player.pfxnum", "game.viewX", "game.player._pSFrames", "game.player._pSFNum",
 }
 
-// waveDeviationKeys are the rows this wave leaves differing with a NAMED reason
-// (deviationOwnerOf names it). They are asserted to STILL differ: a session that
-// closed them would have stepped a hero upstream never moves.
-//
-// game.player.walkpath is that row, and the reason is a MEASURED fact, not a
-// stub: the reference save's hero is in PM_QUIT (mode 11, the menu-quit stance
-// GamemenuNewGame writes, gamemenu.cpp:105-108) and upstream loads it through
-// `LoadGame(true)` -> `LoadGameLevel(firstflag, ENTRY_LOAD)`, where
-// `LoadGameLevelInitPlayers` SKIPS `InitPlayer` exactly for `ENTRY_LOAD`
-// (diablo.cpp:3223-3224).
-//
-// Upstream's ProcessPlayers do-while DOES call CheckNewPath for that hero — the
-// call is unconditional in the loop body (player.cpp:3056); what makes it a
-// no-op is CheckNewPath's OWN `_pmode == PM_STAND` guards (player.cpp:1119,
-// :1192), which a PM_QUIT hero never passes, so the clicked path is never
-// stepped and the reference walkpath stays all WALK_NONE while the tape's clicks
-// still arm paths. Reproducing that IS the parity. (The 4 differing slots are
-// the camera seam's too: the replay starts from the END-state save, so the
-// original recording's click targets and the replay's differ — PM_QUIT only
-// explains why NEITHER side consumes the path.)
+// waveDeviationKeys are the rows left differing with a named reason (see
+// deviationOwnerOf). They are asserted to STILL differ: a session that closed them
+// would have stepped a hero upstream never moves.
 var waveDeviationKeys = []string{"game.player.walkpath"}
 
 // tapeRun is one finished tape replay: the session it played on, its kernel, the
@@ -143,8 +82,7 @@ type tapeRun struct {
 	hash   uint64
 }
 
-// tapeLane is the session the tape plays on: the world slice, the two registries,
-// the hero entity the save carries, and the destination machine over them.
+// tapeLane is the session the tape plays on.
 type tapeLane struct {
 	state    *world.State
 	registry *gamemonsters.Registry
@@ -158,13 +96,8 @@ type tapeLane struct {
 	probe    *cursor.StateProbe
 }
 
-// tapeLaneWiring selects the RNG verb the lane's monster registry is given. The
-// committed wiring is upstream's: a kill re-anchors the session's one vanilla
-// stream to the dying monster's own seed before its drop roll
-// (monster.cpp:4013-4015, SetRndSeed(monster.rndItemSeed) then SpawnLoot). The
-// goal7 oracle's mutation probe uses the other value: the same replay with that
-// re-anchor left out, so the drop rolls read the stream's standing state instead
-// of the monster's seed.
+// tapeLaneWiring selects the RNG verb the lane's monster registry is given: the
+// committed wiring re-anchors the session's one vanilla stream on a kill.
 type tapeLaneWiring int
 
 // tapeSession is the boot's half: the lane plus the kernel it feeds.
@@ -173,34 +106,25 @@ type tapeSession struct {
 	kernel *kernel.Kernel
 }
 
-// tapeHydrate is the replay's boot command: the session's registered handler reads
-// the save through the source the lane passed.
+// tapeHydrate is the replay's boot command.
 type tapeHydrate struct{}
 
 // tapeTargets is the monster surface the destination machine reads.
 type tapeTargets struct{ registry *gamemonsters.Registry }
 
-// tapePickup is the floor half of ACTION_PICKUPAITEM: the item leaves the floor
-// (the inventory add is the inventory machine's, home: the inventory bean).
+// tapePickup is the floor half of ACTION_PICKUPAITEM (the inventory add is the
+// inventory machine's, home: the inventory bean).
 type tapePickup struct {
 	floor *items.Registry
 	state *world.State
 }
 
-// warriorAnimSource serves the warrior's committed animations.tsv row, typed here
-// because the player package may not import the diablo layer and this package may:
-// the numbers are the fixture internal/diablo/txtdata reads at
-// classes_test.go:225-241.
+// warriorAnimSource serves the warrior's committed animations row, typed here because
+// the player package may not import the diablo layer and this package may.
 type warriorAnimSource struct{ class int }
 
 // TestTapeReplayFoldsToTheCommittedTraceHash pins the deterministic replay: the
 // exact trace hash, the pass count, and that the tape's clicks reached a handler.
-//
-// The pinned counts are UPSTREAM-DEVIANT: Ticks and ProcessPlayers are 14560, one
-// hero pass per recorded RECORD, where upstream runs the game loop once per
-// GameTick only (demomode.cpp:719 / diablo.cpp:925-941) — 4853 on this tape. The
-// deviation is named in the liveboot wave log (defect #2) with its fix ready, and
-// the counts stay pinned so they move with the hash deliberately, never by drift.
 func TestTapeReplayFoldsToTheCommittedTraceHash(t *testing.T) {
 	// when the committed tape replays through the hydrated, destination-wired
 	// session
@@ -232,10 +156,9 @@ func TestTapeReplayFoldsToTheCommittedTraceHash(t *testing.T) {
 	}
 }
 
-// TestTapeExportDiffersOnlyByTheNamedDeviations pins the byte-equality ceiling
-// after this wave: export the replayed session, walk the "game" entry with the
-// project's own detail diff, and require the differing set to be exactly the
-// families this wave cannot close, each with a named owner.
+// TestTapeExportDiffersOnlyByTheNamedDeviations pins the byte-equality ceiling: the
+// differing set of the "game" entry must be exactly the families this wave cannot
+// close, each with a named owner.
 func TestTapeExportDiffersOnlyByTheNamedDeviations(t *testing.T) {
 	// when the replayed session is exported beside the reference archive
 	run := replayTheTape(t)
@@ -260,7 +183,6 @@ func TestTapeExportDiffersOnlyByTheNamedDeviations(t *testing.T) {
 	assertDeviationKeysStillDiffer(t, diffs)
 }
 
-// assertOwnedKeysAreClosed fails on any of the wave's own keys still differing.
 func assertOwnedKeysAreClosed(t *testing.T, diffs map[string]int) {
 	t.Helper()
 
@@ -271,7 +193,6 @@ func assertOwnedKeysAreClosed(t *testing.T, diffs map[string]int) {
 	}
 }
 
-// assertDeviationKeysStillDiffer fails on a recorded deviation that closed.
 func assertDeviationKeysStillDiffer(t *testing.T, diffs map[string]int) {
 	t.Helper()
 
@@ -282,8 +203,8 @@ func assertDeviationKeysStillDiffer(t *testing.T, diffs map[string]int) {
 	}
 }
 
-// deviationOwnerOf names the bean a still-differing key belongs to, or "" when the
-// key is one this wave (or an earlier one) owns and must have closed.
+// deviationOwnerOf names the owning surface of a still-differing key, or "" when the
+// key is one this wave owns and must have closed.
 func deviationOwnerOf(key string) string {
 	switch {
 	case hasKeyPrefix(key, "game.monsters."), key == "game.MonsterKillCounts",
@@ -307,32 +228,28 @@ func deviationOwnerOf(key string) string {
 	}
 }
 
-// hasKeyPrefix reports whether key starts with prefix.
 func hasKeyPrefix(key, prefix string) bool {
 	return len(key) >= len(prefix) && key[:len(prefix)] == prefix
 }
 
-// replayTheTape boots the session from the reference save, wires the destination
-// machine, and runs the committed tape through it.
+// replayTheTape boots the session from the reference save and runs the tape.
 func replayTheTape(t *testing.T) tapeRun {
 	t.Helper()
 
 	return replayTheTapeWired(t, tapeWiringUpstream)
 }
 
-// replayTheTapeWired is the same replay over a lane wired as wiring says. The
-// goal7 oracle's mutation probe is its only other caller: it replays with the
-// per-kill re-anchor left out, so a byte comparison that still reports Same is not
-// reading the run's draws at all.
+// replayTheTapeWired is the same replay over a lane wired as wiring says; the
+// oracle's mutation probe is its only other caller.
 func replayTheTapeWired(t *testing.T, wiring tapeLaneWiring) tapeRun {
 	t.Helper()
 
 	return replayTheTapeFrom(t, referenceSource(t), wiring)
 }
 
-// replayTheTapeFrom is the same replay booted from a SPECIFIC save: the reference
-// save for the tape pin and the oracle's determinism half, the PRE-demo boot save
-// for the live-boot oracle (timedemo_test.cpp:86's gbLoadGame boot).
+// replayTheTapeFrom is the same replay booted from a specific save: the reference
+// save for the tape pin and the oracle's determinism half, the PRE-demo boot save for
+// the live-boot oracle.
 func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeRun {
 	t.Helper()
 
@@ -351,9 +268,7 @@ func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiri
 	return tapeRun{lane: src.lane, kernel: src.kernel, stats: replay.Stats(), hash: hash}
 }
 
-// newTapeLaneFrom builds the session over a SPECIFIC source save: the reference
-// save for the tape pin, the PRE-demo boot save for the live-boot oracle
-// (timedemo_test.cpp:86 boots the game from that save, gbLoadGame = true).
+// newTapeLaneFrom builds the session over a specific source save.
 func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeSession {
 	t.Helper()
 
@@ -382,8 +297,8 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	lane.view.Vision = vision.NewSessionVision(visions)
 
-	// The hero's destination machine: the click verbs that arm a walk, an attack
-	// or a pickup, and the per-tick pass that executes them at the action frame.
+	// the hero's destination machine: the click verbs and the per-tick pass that
+	// executes them at the action frame
 	lane.player = player.New(state, loaded.Hero, player.Options{
 		Anims:      warriorAnimSource{class: int(loaded.Hero.Class)},
 		Targets:    tapeTargets{registry: registry},
@@ -404,9 +319,8 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	return tapeSession{lane: lane, kernel: k}
 }
 
-// killReseed is the registry's Reseed verb for this wiring. NOTE: the nil variant
-// hands the registry nothing, and the registry's own nil-guard
-// (game/monsters/death.go:60-64) then leaves the stream where it stands.
+// killReseed is the registry's Reseed verb for this wiring: nil leaves the stream
+// where it stands, through the registry's own nil-guard.
 func (w tapeLaneWiring) killReseed(loot *diabloitems.Session) func(stream string, seed uint32) {
 	if w == tapeWiringNoKillReseed {
 		return nil
@@ -415,8 +329,7 @@ func (w tapeLaneWiring) killReseed(loot *diabloitems.Session) func(stream string
 	return loot.Reseed
 }
 
-// tapeRegistry builds the committed monster types over the session grid: the
-// reference tape's own content (the monstdat table and the drop corpus).
+// tapeRegistry builds the committed monster types over the session grid.
 func tapeRegistry(
 	t *testing.T, state *world.State, floor *items.Registry, hero *entities.Player, wiring tapeLaneWiring,
 ) (*gamemonsters.Registry, *kernel.Streams) {
@@ -427,7 +340,7 @@ func tapeRegistry(
 
 	loot := diabloitems.NewSession(diabloitems.SessionConfig{
 		Floor: floor, Streams: streams, Corpus: loadParityCorpus(t),
-		// The reference tape is shareware (gbIsSpawn, timedemo_test.cpp:66).
+		// the reference tape is shareware
 		Env:   diabloitems.DropEnv{Spawn: true},
 		Level: func() int { return referenceDungeonLevel },
 		Hero:  itemgen.HeroStats{MaxManaBase: hero.MaxManaBase, MaxHPBase: hero.MaxHPBase},
@@ -443,7 +356,7 @@ func tapeRegistry(
 }
 
 // tapeKernel builds the session gate over the state with every rule the tape's
-// clicks are judged by (ADR-018 law 6).
+// clicks are judged by.
 func tapeKernel(state *world.State, registry *gamemonsters.Registry, streams *kernel.Streams) *kernel.Kernel {
 	gate := world.NewSessionGate(state, state, 0)
 	gate.SetPlacementView(registry)
@@ -477,7 +390,6 @@ func (tapeHydrate) HydrateCommand() (kernel.Command, bool) {
 	return kernel.Command{Kind: kernel.KindHydrateSession}, true
 }
 
-// MonsterAt reports the monster's future tile and whether it still has life.
 func (t tapeTargets) MonsterAt(id int) (tile world.Tile, alive, ok bool) {
 	monster, known := t.registry.At(id)
 	if !known {
@@ -487,7 +399,6 @@ func (t tapeTargets) MonsterAt(id int) (tile world.Tile, alive, ok bool) {
 	return world.Tile{X: monster.Position.Future.X, Y: monster.Position.Future.Y}, t.registry.Alive(id), true
 }
 
-// ItemTile reports where the floor item lies: the dItem cell holds index+1.
 func (p tapePickup) ItemTile(index int) (world.Tile, bool) {
 	if !p.floor.Live(index) {
 		return world.Tile{}, false
@@ -504,10 +415,8 @@ func (p tapePickup) ItemTile(index int) (world.Tile, bool) {
 	return world.Tile{}, false
 }
 
-// Take removes the floor item and reports whether it left the floor.
 func (p tapePickup) Take(index int) bool { return p.floor.Delete(index) }
 
-// AnimRow implements player.AnimSource.
 func (a warriorAnimSource) AnimRow(class int) (player.AnimRow, bool) {
 	if class != a.class {
 		return player.AnimRow{}, false
@@ -529,31 +438,21 @@ func (a warriorAnimSource) AnimRow(class int) (player.AnimRow, bool) {
 	}, true
 }
 
-// perTickVerbs parks the tick's verbs before the pass: the hero's destination
-// pass, the monsters' AI pass and the reveal pass, in the order GameLogic runs
-// them (diablo.cpp:1528-1545).
+// perTickVerbs parks the tick's verbs before the pass, in the order GameLogic runs
+// them.
 func (l *tapeLane) perTickVerbs(tick uint32) {
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessPlayers})
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessMonsters})
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessVision})
 }
 
-// clickRouter wires the tape's recorded presses onto the hero's destinations: the
-// recorded pointer pixel is mapped through the engine's own tile seam
-// (game.ScreenToTile, cursor.cpp:902-931) over the ENGINE's logical surface,
-// then the production probe selects the monster the diamond-snapped tile holds,
-// and the bridge's own verb row (LeftMouseCmd) names the command. So the tape and
-// the window cannot disagree about what a click means.
+// clickRouter wires the tape's recorded presses onto the hero's destinations through
+// the same seam the window's lane uses, so the tape and the window cannot disagree
+// about what a click means.
 //
-// Recorded deviation (home: the presenter slice): the press is counted from the
-// hero's TILE, not from the mid-step pixel. Upstream slides the pointer by
-// CalcTileOffset and by the walking displacement before the count
-// (AlterMousePositionViaPlayer, cursor.cpp:699-723); this seam carries neither
-// (game.ScreenToTile's own deviation note), so a press landing mid-step resolves
-// up to one tile away from the pixel the player saw. Nothing else is dropped: the
-// camera DOES follow the walk, because screenToTile resolves every press against
-// state.Hero() — the word FixPlayerLocation writes at each step's end
-// (player.cpp:2558-2563) — and the live replay's hero walks its 337 steps.
+// Deviation (home: the presenter slice): the press is counted from the hero's TILE,
+// not from the mid-step pixel, so a press landing mid-step resolves up to one tile
+// away from the pixel the player saw.
 func (l *tapeLane) clickRouter() *game.ClickRouter {
 	return game.NewClickRouter(l.state, nil).WithResolver(
 		func(x, y uint16) game.CursorState {
@@ -568,16 +467,13 @@ func (l *tapeLane) clickRouter() *game.ClickRouter {
 	)
 }
 
-// screenToTile maps one recorded pointer pixel onto the dungeon tile under it: the
-// SAME seam the production lane resolves its presses through (game.ScreenToTile —
-// the engine's ConvertToTileGrid + diamond snap over a hero-centred view), reused
-// rather than restated, so the two lanes cannot drift (review F3).
+// screenToTile maps one recorded pointer pixel onto the tile under it through the
+// production seam, reused rather than restated so the two lanes cannot drift.
 func (l *tapeLane) screenToTile(x, y uint16) world.Tile {
 	return game.ScreenToTile(l.state.Hero(), x, y)
 }
 
-// tapeBlow binds the action frame's hit to the content's damage formula
-// (HitMonster, the damage half of DoAttack, player.cpp:820-824).
+// tapeBlow binds the action frame's hit to the content's damage formula.
 func tapeBlow(
 	registry *gamemonsters.Registry, hero *entities.Player,
 ) func(*kernel.Streams, int) []kernel.Event {
@@ -588,16 +484,14 @@ func tapeBlow(
 	}
 }
 
-// exportTapeSession exports the replayed session as the archive's game entry.
 func exportTapeSession(t *testing.T, run tapeRun) []byte {
 	t.Helper()
 
 	return writeAndReadTapeArchive(t, tapeSaveRequest(t, run))
 }
 
-// exportTapeArchive writes the replayed session's archive and returns its PATH:
-// the goal7 oracle compares two whole archives (pfile.cpp:476-524), so it needs
-// the file the writer produced, not just the entry decoded back out of it.
+// exportTapeArchive writes the replayed session's archive and returns its path: the
+// oracle compares two whole archives, so it needs the file, not the decoded entry.
 func exportTapeArchive(t *testing.T, run tapeRun) string {
 	t.Helper()
 
@@ -615,9 +509,7 @@ func exportTapeArchive(t *testing.T, run tapeRun) string {
 	return path
 }
 
-// tapeSaveRequest builds the composer's input from a replayed session: the
-// session's own state, its registry and its floor, with the reference census's
-// store counters (the lane has no live stock yet: home, the stores feature).
+// tapeSaveRequest builds the composer's input from a replayed session.
 func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
 	t.Helper()
 
@@ -635,9 +527,8 @@ func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
 		},
 		Hero: persist.PlayerRecord{
 			Player: hero, Mode: referenceMode,
-			// The block's derived words are the SAVE's (DecodePlayerBlock read
-			// them off the image); a re-composition that re-derived them would
-			// write words the save never held.
+			// The derived words are the save's own: re-deriving them would write words
+			// the save never held.
 			Words: referenceBlockWords(t),
 		},
 		LevelSeed:      run.lane.state.LoadedLevelSeed(),
@@ -649,12 +540,10 @@ func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
 		DroppedItems:   tapeDroppedItems(run.lane.floor),
 		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
 		Quests:         chainQuests(t),
-		// The stream's last two words (loadsave.cpp:2925-2926), which a save
-		// carries verbatim.
-		AutomapActive: true,
-		AutoMapScaleX: referenceAutoMapScale,
-		// The smith's stock counters are the reference census's measured values:
-		// the lane has no live stock yet (home: the stores feature).
+		AutomapActive:  true,
+		AutoMapScaleX:  referenceAutoMapScale,
+		// The store counters are the reference census's: the lane has no live stock
+		// (home: the stores feature).
 		PremiumCount: referencePremiumCount,
 		PremiumLevel: referencePremiumLevel,
 	})
@@ -665,7 +554,6 @@ func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
 	return request
 }
 
-// writeAndReadTapeArchive writes the request and reads its game entry back.
 func writeAndReadTapeArchive(t *testing.T, request persist.SaveGameDataRequest) []byte {
 	t.Helper()
 
@@ -712,7 +600,6 @@ func tapeMonsters(registry *gamemonsters.Registry) []persist.SessionMonster {
 	return live
 }
 
-// tapeDroppedItems projects the live floor onto the save's dropped-item block.
 func tapeDroppedItems(floor *items.Registry) *persist.DroppedItems {
 	block := persist.DroppedItems{ActiveCount: floor.Count()}
 
@@ -728,8 +615,6 @@ func tapeDroppedItems(floor *items.Registry) *persist.DroppedItems {
 	return &block
 }
 
-// readTapeFixture reads and decodes the committed tape dump (xxd, comments
-// allowed — the collection's own fixture form).
 func readTapeFixture(t *testing.T) []byte {
 	t.Helper()
 
@@ -747,8 +632,7 @@ func readTapeFixture(t *testing.T) []byte {
 }
 
 // referenceBlockWords reads the reference block's derived words off the committed
-// save through the production import (_pAFNum, _pSFNum, the animation widths and
-// the level ladder's next-experience word).
+// save through the production import.
 func referenceBlockWords(t *testing.T) persist.PlayerBlockWords {
 	t.Helper()
 

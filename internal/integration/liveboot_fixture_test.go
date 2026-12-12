@@ -1,18 +1,8 @@
 package integration_test
 
-// GOAL7 LIVE BOOT — THE PRE-DEMO SAVE (devilGo-uc44's fixture, box 5's first gate).
-//
-// Upstream's timedemo boots the game from the save that exists BEFORE the tape plays
-// (test/timedemo_test.cpp:86, `gbLoadGame = true`), then asserts the replayed hero
-// against the POST-demo reference (:92-94). The committed reference archive is the
-// demo's END state, so a replay booted from it starts with the tape's answers
-// already in place and the hero parked in PM_QUIT — the vacuity the oracle's
-// TestOracleTapeReplayFiresNoKill pinned.
-//
-// This file lands the missing half: test/fixtures/timedemo/WarriorLevel1to2/spawn_0.sv
-// as internal/persist/testdata/demo_0_boot_spawn_0.sv.hex, decoded through the
-// PRODUCTION span decoder (internal/diablo/gamesave), with the census this wave
-// measured recorded as assertions so the fixture cannot drift.
+// The PRE-demo save upstream's timedemo boots from, decoded through the production
+// span decoder. The census constants below are measured from the decoded stream:
+// they are pins, so a change to them is a re-measurement, not an edit.
 
 import (
 	"crypto/sha256"
@@ -31,33 +21,26 @@ import (
 )
 
 const (
-	// liveBootHexPath is the committed xxd dump of
-	// test/fixtures/timedemo/WarriorLevel1to2/spawn_0.sv.
-	liveBootHexPath = "../../internal/persist/testdata/demo_0_boot_spawn_0.sv.hex"
-	// liveBootEntriesPath is the committed entry/size table of that archive.
+	// The committed xxd dump of test/fixtures/timedemo/WarriorLevel1to2/spawn_0.sv
+	// and the committed entry table of that archive.
+	liveBootHexPath     = "../../internal/persist/testdata/demo_0_boot_spawn_0.sv.hex"
 	liveBootEntriesPath = "../../internal/persist/testdata/demo_0_boot_spawn_0.entries.tsv"
-	// liveBootArchiveBytes and liveBootArchiveSHA256 are the pinned upstream
-	// file's own size and digest (recorded in the dump's provenance header).
+	// The pinned upstream file's own size and digest, from the dump's provenance header.
 	liveBootArchiveBytes  = 574799
 	liveBootArchiveSHA256 = "7a16077788921e9866f8762b76133d68fb973ae9183a488d96f399aed051cd43"
 
-	// liveBootProbedLevels is the number of levels the entry-name probe walks (0..16;
-	// the fixtures' own levels are 0..2).
+	// The entry-name probe walks levels 0..16; the fixtures themselves carry 0..2.
 	liveBootProbedLevels = 17
-	// liveBootLevelNamesCapacity is the probe catalogue's size: the fixed names plus
-	// one name per probed level, per prefix and level kind.
+	// The probe catalogue: the fixed names plus one per probed level, prefix and kind.
 	liveBootLevelNamesCapacity = 6 + 2*4*liveBootProbedLevels
 
-	// pmQuit is PM_QUIT (player.h:119), the menu-quit stance GamemenuNewGame
-	// writes (gamemenu.cpp:105-108). The reference save's hero is in it; the boot
-	// save's hero must NOT be, or the tape plays a hero that never steps.
+	// PM_QUIT, the menu-quit stance the reference save's hero is in and the boot
+	// save's hero must not be, or the tape plays a hero that never steps.
 	pmQuit entities.Mode = 11
 )
 
-// The boot hero's measured census, read off the decoded stream by this wave. The
-// tape is named WarriorLevel1to2 for a reason: the warrior BOOTS at character level
-// 1 with no experience, and the demo's play is what carries it to level 2 / 2299
-// experience (the reference save's numbers, timedemo_byteequal_test.go).
+// The boot hero's measured census: a warrior at character level 1 with no
+// experience, so the tape's own play is what carries it to level 2.
 const (
 	liveBootHeroLevel     = 1
 	liveBootHeroExp       = 0
@@ -82,10 +65,8 @@ type liveBootEntry struct {
 	decoded int
 }
 
-// TestLiveBootFixtureIsThePreDemoSave is the fixture gate: the committed dump
-// decodes to the pinned upstream bytes, the archive's entry table is exactly the
-// measured one, and the stream decodes through the production span decoder into a
-// LIVE hero — not the reference's PM_QUIT stance.
+// TestLiveBootFixtureIsThePreDemoSave is the fixture gate: the pinned bytes, the
+// entry table, and a hero that is LIVE rather than in the reference's PM_QUIT stance.
 func TestLiveBootFixtureIsThePreDemoSave(t *testing.T) {
 	// given the committed boot dump
 	raw := liveBootArchive(t)
@@ -107,20 +88,16 @@ func TestLiveBootFixtureIsThePreDemoSave(t *testing.T) {
 	// and the hero is LIVE: the stand stance, not PM_QUIT
 	assertLiveBootHeroStance(t, loaded.Hero)
 
-	// and the census this wave measured holds
+	// and the measured census holds
 	assertLiveBootHeroCensus(t, loaded.Hero)
 
-	// and the world is the recording's starting point: the Cathedral's population in
-	// place, nothing killed yet
+	// and nothing is killed yet: the demo is what kills
 	assertLiveBootWorldCensus(t, loaded)
 
-	// and the stream's closing words are the pre-demo ones (the reference's
-	// automap is ON: the demo opens the map)
+	// and the stream's closing words are the pre-demo ones (the demo opens the automap)
 	assertLiveBootStreamWords(t, source.Span())
 }
 
-// liveBootSource decodes the boot archive's game stream into the import source the
-// live-boot oracle hydrates from.
 func liveBootSource(t *testing.T) gamesave.Source {
 	t.Helper()
 
@@ -132,8 +109,7 @@ func liveBootSource(t *testing.T) gamesave.Source {
 	return source
 }
 
-// liveBootStreamEntry returns the boot archive's game entry, codec-decoded into the
-// plaintext the memory map describes.
+// liveBootStreamEntry returns the boot archive's codec-decoded game entry.
 func liveBootStreamEntry(t *testing.T) []byte {
 	t.Helper()
 
@@ -147,8 +123,6 @@ func liveBootStreamEntry(t *testing.T) []byte {
 	return entry
 }
 
-// liveBootStore stages the committed boot dump as a .sv file and returns the
-// reader over it.
 func liveBootStore(t *testing.T) persist.LegacySVStore {
 	t.Helper()
 
@@ -160,7 +134,6 @@ func liveBootStore(t *testing.T) persist.LegacySVStore {
 	return persist.LegacySVStore{Path: path, Mode: referenceMode}
 }
 
-// liveBootArchive decodes the committed xxd dump into the archive's bytes.
 func liveBootArchive(t *testing.T) []byte {
 	t.Helper()
 
@@ -177,8 +150,6 @@ func liveBootArchive(t *testing.T) []byte {
 	return raw
 }
 
-// assertLiveBootBytes pins the archive's size and digest against the provenance
-// header's recorded upstream values.
 func assertLiveBootBytes(t *testing.T, raw []byte) {
 	t.Helper()
 
@@ -192,8 +163,7 @@ func assertLiveBootBytes(t *testing.T, raw []byte) {
 	}
 }
 
-// assertLiveBootEntries pins the archive's entry table: every committed row is
-// present with its two sizes, and no other name upstream's writers can emit exists.
+// assertLiveBootEntries pins every committed row and refuses an unrecorded entry.
 func assertLiveBootEntries(t *testing.T, raw []byte) {
 	t.Helper()
 
@@ -207,7 +177,6 @@ func assertLiveBootEntries(t *testing.T, raw []byte) {
 	assertNoUnrecordedLiveBootEntry(t, store, want)
 }
 
-// assertLiveBootEntrySize pins one row's encoded and decoded lengths.
 func assertLiveBootEntrySize(t *testing.T, store persist.LegacySVStore, want liveBootEntry) {
 	t.Helper()
 
@@ -230,9 +199,8 @@ func assertLiveBootEntrySize(t *testing.T, store persist.LegacySVStore, want liv
 	}
 }
 
-// assertNoUnrecordedLiveBootEntry fails on an entry name the committed table does
-// not record: the archive has no (listfile), so the check probes the whole name
-// catalogue upstream's writers can emit.
+// assertNoUnrecordedLiveBootEntry fails on an entry the table does not record: the
+// archive has no (listfile), so every name upstream's writers can emit is probed.
 func assertNoUnrecordedLiveBootEntry(t *testing.T, store persist.LegacySVStore, want []liveBootEntry) {
 	t.Helper()
 
@@ -252,8 +220,6 @@ func assertNoUnrecordedLiveBootEntry(t *testing.T, store persist.LegacySVStore, 
 	}
 }
 
-// liveBootCandidateNames is every entry name upstream's save writers can emit: the
-// fixed names plus GetTempLevelNames/GetPermLevelNames (loadsave.cpp:1063-1071).
 func liveBootCandidateNames() []string {
 	names := make([]string, 0, liveBootLevelNamesCapacity)
 	names = append(names,
@@ -271,7 +237,6 @@ func liveBootCandidateNames() []string {
 	return names
 }
 
-// leftPad2 renders a level number the way LevelEntryName does ("%02d").
 func leftPad2(n int) string {
 	if n < 10 {
 		return "0" + strconv.Itoa(n)
@@ -280,7 +245,6 @@ func leftPad2(n int) string {
 	return strconv.Itoa(n)
 }
 
-// stageLiveBoot writes the archive bytes to a scratch .sv path.
 func stageLiveBoot(t *testing.T, raw []byte) string {
 	t.Helper()
 
@@ -292,7 +256,6 @@ func stageLiveBoot(t *testing.T, raw []byte) string {
 	return path
 }
 
-// readLiveBootEntries parses the committed entry table.
 func readLiveBootEntries(t *testing.T) []liveBootEntry {
 	t.Helper()
 
@@ -319,7 +282,6 @@ func readLiveBootEntries(t *testing.T) []liveBootEntry {
 	return entries
 }
 
-// parseLiveBootEntry parses one "name<TAB>encoded<TAB>decoded" row.
 func parseLiveBootEntry(t *testing.T, lineNo int, line string) liveBootEntry {
 	t.Helper()
 
@@ -341,9 +303,8 @@ func parseLiveBootEntry(t *testing.T, lineNo int, line string) liveBootEntry {
 	return liveBootEntry{name: fields[0], encoded: encoded, decoded: decoded}
 }
 
-// assertLiveBootHeroStance pins the hero's stance: the boot save's hero is LIVE, so
-// upstream's ENTRY_LOAD...InitPlayer skip does not apply the way it does for the
-// reference (player is armed and standing, never the menu-quit stance).
+// assertLiveBootHeroStance pins the live stance: ENTRY_LOAD's InitPlayer skip does
+// not reach this hero, so it is armed and standing, never the menu-quit stance.
 func assertLiveBootHeroStance(t *testing.T, hero *entities.Player) {
 	t.Helper()
 
@@ -365,7 +326,6 @@ func assertLiveBootHeroStance(t *testing.T, hero *entities.Player) {
 	}
 }
 
-// assertLiveBootHeroCensus pins the hero numbers this wave measured.
 func assertLiveBootHeroCensus(t *testing.T, hero *entities.Player) {
 	t.Helper()
 
@@ -393,9 +353,8 @@ func assertLiveBootHeroCensus(t *testing.T, hero *entities.Player) {
 	}
 }
 
-// assertLiveBootWorldCensus pins the world the save carries: the recording's
-// starting point — the Cathedral's population in place and NOTHING killed yet, so
-// every kill the reference save counts is a kill the tape still has to make.
+// assertLiveBootWorldCensus pins the save's starting point: every kill the reference
+// counts is a kill the tape still has to make.
 func assertLiveBootWorldCensus(t *testing.T, loaded session.Loaded) {
 	t.Helper()
 
@@ -416,9 +375,8 @@ func assertLiveBootWorldCensus(t *testing.T, loaded session.Loaded) {
 	}
 }
 
-// assertLiveBootStreamWords pins the stream's closing words: the boot save was
-// written before the tape opened the automap, so AutomapActive is false here while
-// the reference's is true — one measured proof the tape moves the save.
+// assertLiveBootStreamWords pins the closing words: automap off here, on in the
+// reference, which is one measured proof the tape moves the save.
 func assertLiveBootStreamWords(t *testing.T, span gamesave.GameSpan) {
 	t.Helper()
 
