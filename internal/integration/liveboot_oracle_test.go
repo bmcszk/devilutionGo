@@ -1,0 +1,284 @@
+package integration_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/bmcszk/devilutionGo/internal/game/kernel"
+	"github.com/bmcszk/devilutionGo/internal/game/world"
+	"github.com/bmcszk/devilutionGo/internal/persist"
+)
+
+const (
+	// The measured sum of the classes below; asserted on its own so a divergence the
+	// classes do not cover cannot hide inside their ranges.
+	liveBootHeroDiffBytes = 50
+
+	persistHeroEntryName = "hero"
+)
+
+// liveBootHeroClasses is the measured divergence of the replayed hero entry, in
+// PlayerPack field order. Offsets are into the decoded 1266-byte hero record.
+var liveBootHeroClasses = []liveBootHeroClass{
+	{
+		name:    "destination words + tile",
+		differs: func(off int) bool { return off >= 8 && off <= 15 },
+		count:   4,
+		owner: "the click -> destination -> walk chain: the end tile is the whole trajectory, and the " +
+			"replay walks a flat level image where every in-bounds tile is walkable, so it cannot " +
+			"match until the save's own level image loads",
+	},
+	{
+		name:    "level-up stats, experience, gold, vitals",
+		differs: func(off int) bool { return off >= 49 && off <= 78 },
+		count:   13,
+		owner: "the kill handler and level-up chain: no attack starts, because the click router " +
+			"selects no monster (the reference hero is level 2, 2299 experience, 226 gold)",
+	},
+	{
+		name:    "the item blocks (body, inventory, grid, belt)",
+		differs: func(off int) bool { return off >= 124 },
+		count:   33,
+		owner: "the pickup and auto-equip machines; the reference hero holds a Buckler and a " +
+			"Scroll of Identify in its belt",
+	},
+}
+
+// liveBootHeroClass is one recorded byte-class of the live-boot hero entry.
+type liveBootHeroClass struct {
+	name    string
+	differs func(offset int) bool
+	// count is the measured number of differing bytes: a class that moves without
+	// this number moving is a silent divergence.
+	count int
+	// owner names the mechanism that owes the difference.
+	owner string
+}
+
+// TestLiveBootOracleHeroEntryIsByteEqual boots from the PRE-demo save, plays the
+// tape, and judges the exported hero entry against the committed reference.
+func TestLiveBootOracleHeroEntryIsByteEqual(t *testing.T) {
+	// given the session upstream boots from and the tape it plays
+	run := replayTheLiveTape(t)
+
+	// when the replayed session exports its demo archive
+	actual, reference := liveBootHeroEntries(t, run)
+
+	// then every differing byte is inside a recorded class, and every recorded
+	// class still differs by its measured count
+	differing := differingHeroOffsets(t, actual, reference)
+	assertLiveBootClassesCover(t, differing)
+	assertLiveBootClassesStillDiffer(t, differing)
+
+	// and the recorded classes are the WHOLE divergence
+	if len(differing) != liveBootHeroDiffBytes {
+		t.Fatalf("the replayed hero entry differs in %d bytes, want the measured %d",
+			len(differing), liveBootHeroDiffBytes)
+	}
+
+	// and the day no class is left, the entry is byte-equal — upstream's
+	// assertion, taken here through the comparator rather than a test-side diff
+	if len(liveBootHeroClasses) == 0 {
+		assertLiveBootHeroIsSame(t, run)
+	}
+}
+
+// TestLiveBootOracleActsOnTheTape is the vacuity pin: booted from the PRE-demo save
+// the replay must act, so a boot regression cannot silently restore the vacuous
+// oracle the reference-boot half records.
+func TestLiveBootOracleActsOnTheTape(t *testing.T) {
+	// given the live replay
+	run := replayTheLiveTape(t)
+
+	// when its trace is walked
+	pathed := oracleEventsOfKind(run.kernel, kernel.KindPlayerPathed)
+	stepped := oracleEventsOfKind(run.kernel, kernel.KindPlayerStep)
+
+	// then the tape armed destinations and the hero walked them
+	if pathed == 0 {
+		t.Fatal("the live replay armed no destination: the tape's presses reach no handler")
+	}
+
+	if stepped == 0 {
+		t.Fatal("the live replay stepped no tile: the hero never walks the path it armed")
+	}
+
+	// and the hero left the tile the save put it on
+	bootTile := liveBootHeroTile(t)
+	if tile := run.lane.hero.Position.Tile; tile.X == bootTile.X && tile.Y == bootTile.Y {
+		t.Fatalf("the replayed hero still stands on the boot tile %v: the save never moved", bootTile)
+	}
+
+	// and the kills the tape owes are still zero, which is what the level-up class
+	// above records
+	if died := oracleEventsOfKind(run.kernel, kernel.KindMonsterDied); died != 0 {
+		t.Fatalf("the live replay killed %d monsters: the kill chain moved, so the recorded "+
+			"level-up class must be re-measured deliberately", died)
+	}
+
+	if killed := oracleKillTotal(run.lane.state.KillCounts()); killed != 0 {
+		t.Fatalf("the live replay's save counts %d kills, want 0", killed)
+	}
+
+	// and the experience delta is therefore zero as well
+	hero := *run.lane.hero
+	if hero.Experience != liveBootHeroExp {
+		t.Fatalf("the replayed hero has %d experience, want the boot's %d until the kill "+
+			"chain lands", hero.Experience, liveBootHeroExp)
+	}
+}
+
+// TestLiveBootOracleIsDeterministic pins that two fresh replays export the same
+// hero entry byte for byte; a replay that is only sometimes equal would make the
+// oracle above meaningless.
+func TestLiveBootOracleIsDeterministic(t *testing.T) {
+	// given two fresh live replays
+	first := replayTheLiveTape(t)
+	second := replayTheLiveTape(t)
+
+	assertLiveRunsAreIndependent(t, first, second)
+
+	// when both export
+	firstEntry, _ := liveBootHeroEntries(t, first)
+	secondEntry, _ := liveBootHeroEntries(t, second)
+
+	// then the two hero entries are byte-equal
+	if string(firstEntry) != string(secondEntry) {
+		t.Fatalf("two live replays of the same tape exported different hero entries: %v",
+			differingHeroOffsets(t, secondEntry, firstEntry))
+	}
+}
+
+// replayTheLiveTape boots a fresh session from the PRE-demo save and plays the
+// committed tape to completion.
+func replayTheLiveTape(t *testing.T) tapeRun {
+	t.Helper()
+
+	return replayTheTapeFrom(t, liveBootSource(t), tapeWiringUpstream)
+}
+
+// liveBootHeroEntries exports one live replay and stages the reference beside it.
+func liveBootHeroEntries(t *testing.T, run tapeRun) (actual, reference []byte) {
+	t.Helper()
+
+	actualPath := exportTapeArchive(t, run)
+	referencePath := stageReferenceArchive(t)
+
+	return readOracleEntry(t, actualPath, persistHeroEntryName), readOracleEntry(t, referencePath, persistHeroEntryName)
+}
+
+// differingHeroOffsets lists the offsets where two records disagree, in order. It
+// refuses records of unequal length, which would report a partial divergence as the
+// whole one.
+func differingHeroOffsets(t *testing.T, actual, reference []byte) []int {
+	t.Helper()
+
+	if len(actual) != len(reference) {
+		t.Fatalf("hero entries of different lengths: %d bytes replayed, %d referenced — "+
+			"the whole-divergence claim needs one record size", len(actual), len(reference))
+	}
+
+	differing := make([]int, 0, liveBootHeroDiffBytes)
+
+	for off := range actual {
+		if actual[off] != reference[off] {
+			differing = append(differing, off)
+		}
+	}
+
+	return differing
+}
+
+func assertLiveBootClassesCover(t *testing.T, differing []int) {
+	t.Helper()
+
+	for _, off := range differing {
+		if !liveBootClassOf(off) {
+			t.Fatalf("hero-entry byte %d differs with no recorded class: diagnose it and name its owner", off)
+		}
+	}
+}
+
+func assertLiveBootClassesStillDiffer(t *testing.T, differing []int) {
+	t.Helper()
+
+	for _, class := range liveBootHeroClasses {
+		if class.count == 0 || class.owner == "" {
+			t.Fatalf("class %q: every recorded class states its count and its owner", class.name)
+		}
+
+		if got := classDiffCount(class, differing); got != class.count {
+			t.Fatalf("class %q now differs in %d bytes, want the measured %d: "+
+				"the owning mechanism moved, so re-measure the class deliberately", class.name, got, class.count)
+		}
+	}
+}
+
+func classDiffCount(class liveBootHeroClass, differing []int) int {
+	count := 0
+
+	for _, off := range differing {
+		if class.differs(off) {
+			count++
+		}
+	}
+
+	return count
+}
+
+func liveBootClassOf(off int) bool {
+	for _, class := range liveBootHeroClasses {
+		if class.differs(off) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func assertLiveBootHeroIsSame(t *testing.T, run tapeRun) {
+	t.Helper()
+
+	result := compareArchiveFiles(t, exportTapeArchive(t, run), stageReferenceArchive(t))
+
+	if result.Status != persist.DemoSame {
+		t.Fatalf("the live replay is not byte-equal to the reference: %v\n%s", result.Status, result.Message)
+	}
+}
+
+func liveBootHeroTile(t *testing.T) world.Tile {
+	t.Helper()
+
+	loaded, ok := liveBootSource(t).Loaded()
+	if !ok {
+		t.Fatal("the production import could not decode the boot save")
+	}
+
+	return world.Tile{X: loaded.Hero.Position.Tile.X, Y: loaded.Hero.Position.Tile.Y}
+}
+
+// assertLiveRunsAreIndependent fails when two replays shared their session or their
+// kernel, which would make the determinism claim vacuous.
+func assertLiveRunsAreIndependent(t *testing.T, first, second tapeRun) {
+	t.Helper()
+
+	if first.kernel == second.kernel || first.lane.state == second.lane.state {
+		t.Fatal("the two live replays share a kernel or a world state: the determinism claim is vacuous")
+	}
+
+	if first.hash != second.hash {
+		t.Fatalf("two live replays folded different traces: %#x and %#x", first.hash, second.hash)
+	}
+}
+
+func stageReferenceArchive(t *testing.T) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "reference_single_0.sv")
+	if err := os.WriteFile(path, decodeReferenceArchive(t), 0o600); err != nil {
+		t.Fatalf("stage reference archive: %v", err)
+	}
+
+	return path
+}

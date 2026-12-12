@@ -5,30 +5,37 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
-// WorldSurfaceWidth and WorldSurfaceHeight are the ENGINE's world logical
-// surface (AGENTS.md §6: 640x480, integer-scaled to the window): the pixel space
-// the recorded pointer positions were captured in (the demo settings record the
-// 640x480-era surface, demomode.cpp:162-165).
+// The world logical surface: the pixel space recorded pointer positions were
+// captured in, integer-scaled to whatever window the player has.
 const (
 	WorldSurfaceWidth  = 640
 	WorldSurfaceHeight = 480
+	// The main panel, which spans the full width at 640.
+	MainPanelWidth  = 640
+	MainPanelHeight = 128
+	// The rows the click seam counts over: the screen minus the panel, not the
+	// surface itself (two of the surface's fifteen rows sit under the panel).
+	WorldViewportHeight = WorldSurfaceHeight - MainPanelHeight
 )
 
-// ScreenToTile maps one pointer pixel onto the dungeon tile under it: the
-// engine's own ConvertToTileGrid + diamond snap (tilemap.ScreenToTile,
-// cursor.cpp:902-931) over a view CENTRED ON THE HERO.
+// ScreenToTile maps one pointer pixel onto the dungeon tile under it.
 //
-// Recorded deviation (home: the presenter slice): the SCROLLING camera is
-// presentation state the session does not carry, so the view position is the
-// hero's tile (ViewPosition, the word a level load writes) and does not follow
-// the hero's walk mid-replay. One seam serves every lane — the window's clicks,
-// the headless tape and the parity replay — so they cannot disagree about what a
-// recorded press means.
-func ScreenToTile(hero world.Tile, x, y uint16) world.Tile {
-	columns, rows := tilemap.TilesInView(WorldSurfaceWidth, WorldSurfaceHeight)
+// view is the save's ViewPosition, which the walk re-anchors at each completed
+// step: a caller that passes anything else resolves presses against the wrong view.
+//
+// Deviation (home: the presenter slice): upstream also slides the pixel by
+// CalcTileOffset, which is zero on this surface, and by the hero's mid-step
+// displacement, which this seam does not carry — a press that lands mid-step
+// resolves up to one tile away from the pixel the player saw.
+func ScreenToTile(view world.Tile, x, y uint16) world.Tile {
+	columns, rows := tilemap.TilesInView(WorldSurfaceWidth, WorldViewportHeight)
 
-	view := tilemap.View{Columns: columns, LowRows: rows, ViewX: hero.X, ViewY: hero.Y}
-	tileX, tileY := tilemap.ScreenToTile(view, int(x), int(y), world.SizeX, world.SizeY)
+	// RowsCoveredByPanel is 0 at this width; the subtraction stays as upstream
+	// composes the row count rather than being folded away.
+	shownRows := rows - tilemap.RowsCoveredByPanel(WorldSurfaceWidth, MainPanelWidth, MainPanelHeight)
+
+	frame := tilemap.View{Columns: columns, LowRows: shownRows, ViewX: view.X, ViewY: view.Y}
+	tileX, tileY := tilemap.ScreenToTile(frame, int(x), int(y), world.SizeX, world.SizeY)
 
 	return world.Tile{X: tileX, Y: tileY}
 }
