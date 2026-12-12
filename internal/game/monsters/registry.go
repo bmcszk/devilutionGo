@@ -246,10 +246,10 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 // and the animation frames are the save's words, not fresh rolls
 // (loadsave.cpp:1508-1620 restores every one of them).
 //
-// The occupancy is written as a STANDING monster (a positive dMonster cell,
-// monster.cpp:5045-5050): the saved monster block carries no in-flight marker,
-// so a loaded monster starts on its tile. An id the registry cannot address, and
-// a type index the corpus does not know, is skipped and counted out of ok.
+// It writes NO occupancy: upstream's LoadMonsters reads the id list and the records
+// and never touches dMonster (loadsave.cpp:2542-2578), and the grid the save
+// carries is the occupancy authority the hydrate already wrote — an in-flight
+// monster's cell is negative, which a record's tile alone cannot say.
 //
 // It is idempotent per call only in the sense that it REPLACES: a second call
 // re-writes the same slots. The exclusivity of the two boot paths is the gate's
@@ -268,7 +268,6 @@ func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int 
 		}
 
 		r.slots[i] = monsters[i]
-		r.OccupyAt(i, world.Tile{X: monsters[i].Position.Tile.X, Y: monsters[i].Position.Tile.Y})
 		r.active = append(r.active, i)
 	}
 
@@ -300,4 +299,8 @@ func (r *Registry) countKill(id, typeIndex int) {
 	}
 
 	r.killCounts[typeIndex]++
+
+	if r.opts.KillSink != nil {
+		r.opts.KillSink(typeIndex, r.killCounts[typeIndex])
+	}
 }

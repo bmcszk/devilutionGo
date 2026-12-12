@@ -23,9 +23,9 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
 
-// portalRecordSize is the SavePortal stride: five 32-bit words
+// portalRecordSize is the SavePortal stride: six 32-bit words
 // (loadsave.cpp:1814-1826).
-const portalRecordSize = 5 * 4
+const portalRecordSize = 6 * 4
 
 // townLevelType is DTYPE_TOWN: a town stream carries no monster block and no
 // dungeon grids (loadsave.cpp:2845, :2885), so this walk does not apply to it.

@@ -504,8 +504,18 @@ func (s *State) Hydrated() bool { return s.hydrated }
 // LoadedLevelSeed is LevelSeeds[currlevel] as the hydrate wrote it.
 func (s *State) LoadedLevelSeed() uint32 { return s.levelSeed }
 
-// KillCounts returns MonsterKillCounts as the hydrate wrote it.
+// KillCounts returns MonsterKillCounts as the save carries it, kills included.
 func (s *State) KillCounts() []int32 { return slices.Clone(s.killCounts) }
+
+// SetKillCount writes one type's MonsterKillCounts entry: the sink a kill path
+// hands the registry so the table a save writes is the live one.
+func (s *State) SetKillCount(typeIndex int, count int32) {
+	if typeIndex < 0 || typeIndex >= len(s.killCounts) {
+		return
+	}
+
+	s.killCounts[typeIndex] = count
+}
 
 // writeLoadedFlags copies the save's dFlags cells onto the grid, in the save's
 // row-outer order (loadsave.cpp:2874-2878).

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
+	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
@@ -313,6 +314,12 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	player.RegisterClicks(k, lane.player)
 	player.RegisterPlayers(k, lane.player)
+	// The award chain rides the attack command's own chain (ADR-018 law 3): a kill
+	// the blow records is awarded in the SAME pass, as upstream's
+	// MonsterDeath -> AddPlrMonstExper does inside one call stack.
+	dmonsters.RegisterExperienceOn(k, kernel.KindProcessPlayers, registry, loaded.Hero, dmonsters.ProgressionConfig{
+		Ladder: chainLadder(t), Vitals: chainVitals(), Flags: enums.SimFlags{Spawn: true},
+	})
 	session.RegisterHydrate(k, lane.view, fixedSpanSource{loaded: loaded})
 	vision.Register(k, state, visions, lights)
 
@@ -350,6 +357,8 @@ func tapeRegistry(
 		BaseMeleeToHit: warriorBaseMeleeToHit,
 		Reseed:         wiring.killReseed(loot),
 		Loot:           loot.Loot,
+		// The kill table a save writes is the session's own.
+		KillSink: state.SetKillCount,
 	}))
 
 	return registry, streams

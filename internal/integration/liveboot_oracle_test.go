@@ -33,8 +33,11 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   13,
-		owner: "the kill handler and level-up chain: no attack starts, because the click router " +
-			"selects no monster (the reference hero is level 2, 2299 experience, 226 gold)",
+		owner: "the WALK, not the kill chain: the chain fires (one kill, 360 experience, the " +
+			"kill table written), but the hero reaches one monster of the tape's thirty-one " +
+			"because walkability is the regenerated level image and it stops the walk at " +
+			"{83,45} against the reference {49,63} — home: the level-generation bean. Gold is " +
+			"untouched for the same reason (autoGoldPickup has no tile to stand on)",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",
@@ -105,28 +108,11 @@ func TestLiveBootOracleActsOnTheTape(t *testing.T) {
 	}
 
 	// and the hero left the tile the save put it on
-	bootTile := liveBootHeroTile(t)
-	if tile := run.lane.hero.Position.Tile; tile.X == bootTile.X && tile.Y == bootTile.Y {
-		t.Fatalf("the replayed hero still stands on the boot tile %v: the save never moved", bootTile)
-	}
+	assertLiveBootHeroMoved(t, run)
 
-	// and the kills the tape owes are still zero, which is what the level-up class
-	// above records
-	if died := oracleEventsOfKind(run.kernel, kernel.KindMonsterDied); died != 0 {
-		t.Fatalf("the live replay killed %d monsters: the kill chain moved, so the recorded "+
-			"level-up class must be re-measured deliberately", died)
-	}
-
-	if killed := oracleKillTotal(run.lane.state.KillCounts()); killed != 0 {
-		t.Fatalf("the live replay's save counts %d kills, want 0", killed)
-	}
-
-	// and the experience delta is therefore zero as well
-	hero := *run.lane.hero
-	if hero.Experience != liveBootHeroExp {
-		t.Fatalf("the replayed hero has %d experience, want the boot's %d until the kill "+
-			"chain lands", hero.Experience, liveBootHeroExp)
-	}
+	// and the kill chain fires: the tape's clicks reach a monster, the swing lands
+	// and the kill is awarded in the same pass
+	assertLiveBootKillChain(t, run)
 }
 
 // TestLiveBootOracleIsDeterministic pins that two fresh replays export the same
@@ -281,4 +267,42 @@ func stageReferenceArchive(t *testing.T) string {
 	}
 
 	return path
+}
+
+// assertLiveBootHeroMoved fails when the replay left the hero on the boot tile.
+func assertLiveBootHeroMoved(t *testing.T, run tapeRun) {
+	t.Helper()
+
+	bootTile := liveBootHeroTile(t)
+	if tile := run.lane.hero.Position.Tile; tile.X == bootTile.X && tile.Y == bootTile.Y {
+		t.Fatalf("the replayed hero still stands on the boot tile %v: the save never moved", bootTile)
+	}
+}
+
+// assertLiveBootKillChain pins the chain this wave landed: the kill counted in the
+// table a save writes, the award it raised, and the hero it left.
+func assertLiveBootKillChain(t *testing.T, run tapeRun) {
+	t.Helper()
+
+	if died := oracleEventsOfKind(run.kernel, kernel.KindMonsterDied); died != liveBootKills {
+		t.Fatalf("the live replay killed %d monsters, want the measured %d", died, liveBootKills)
+	}
+
+	if killed := oracleKillTotal(run.lane.state.KillCounts()); killed != liveBootKills {
+		t.Fatalf("the live replay's save counts %d kills, want the measured %d", killed, liveBootKills)
+	}
+
+	if awards := oracleEventsOfKind(run.kernel, kernel.KindExperienceGained); awards != liveBootKills {
+		t.Fatalf("the live replay announced %d awards, want one per kill (%d)", awards, liveBootKills)
+	}
+
+	hero := *run.lane.hero
+	if hero.Experience != liveBootReplayedExp {
+		t.Fatalf("the replayed hero has %d experience, want the measured %d", hero.Experience, liveBootReplayedExp)
+	}
+
+	if hero.Level != liveBootHeroLevel || hero.Gold != liveBootHeroGold {
+		t.Fatalf("the replayed hero = (level %d, %d gold), want the boot's (%d, %d)",
+			hero.Level, hero.Gold, liveBootHeroLevel, liveBootHeroGold)
+	}
 }

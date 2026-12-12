@@ -95,7 +95,16 @@ type Progress struct {
 // the attack handler records the kills and this one awards them, in the SAME pass
 // (ADR-018 law 3).
 func Register(k *kernel.Kernel, reg *monsters.Registry, hero *entities.Player, policy Policy) {
-	k.Register(kernel.KindMouseAttack, handler(reg, hero, policy))
+	RegisterOn(k, kernel.KindMouseAttack, reg, hero, policy)
+}
+
+// RegisterOn is Register over the pass that actually KILLS: a driver whose blow
+// runs inside the hero's own per-tick pass (DoAttack's action frame) awards there,
+// because the award must land in the pass the kill happened in, not a later one.
+func RegisterOn(
+	k *kernel.Kernel, kind kernel.Kind, reg *monsters.Registry, hero *entities.Player, policy Policy,
+) {
+	k.Register(kind, handler(reg, hero, policy))
 }
 
 // AwardFor computes one kill's progress without touching the hero, so the flow is

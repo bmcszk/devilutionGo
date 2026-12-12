@@ -34,6 +34,16 @@ func RegisterExperience(k *kernel.Kernel, reg *monsters.Registry, hero *entities
 	progression.Register(k, reg, hero, ProgressionPolicy(cfg))
 }
 
+// RegisterExperienceOn is RegisterExperience over the pass that kills. The live
+// hero kills inside its own per-tick pass (DoAttack -> HitMonster), so the award
+// registers on KindProcessPlayers after the hero's handler: the same pass, in the
+// order upstream's MonsterDeath -> AddPlrMonstExper runs them.
+func RegisterExperienceOn(
+	k *kernel.Kernel, kind kernel.Kind, reg *monsters.Registry, hero *entities.Player, cfg ProgressionConfig,
+) {
+	progression.RegisterOn(k, kind, reg, hero, ProgressionPolicy(cfg))
+}
+
 // ProgressionPolicy builds the generic flow's policy from Diablo's content: the
 // committed ladder, the _addExperience scaling (player.cpp:2407-2445), the
 // CalcStatDiff stat-point rule (player.cpp:2352-2376) and the class vitals.
