@@ -1,29 +1,8 @@
 package integration_test
 
-// GOAL7 LEVEL IMAGE — THE DUNGEON THE BOOT SAVE WAS PLAYED IN.
-//
-// Upstream's boot HAS the dungeon. LoadGame ends in LoadGameLevel(firstflag,
-// ENTRY_LOAD) (loadsave.cpp:2542), whose standard-level branch calls
-// CreateLevel(lvldir) (diablo.cpp:3319-3321) and then LoadLevelSOLData
-// (diablo.cpp:3402-3416). CreateLevel re-runs the level's own generator from the
-// save's seed words — CreateDungeon(DungeonSeeds[currlevel], entry)
-// (diablo.cpp:1441-1443) → CreateL5Dungeon's SetRndSeed + GenerateLevel + Pass3
-// (levels/drlg_l1.cpp:1298-1313) — and GenerateLevel re-anchors to
-// LevelSeeds[currlevel] when the save recorded one (levels/drlg_l1.cpp:1166-1169).
-// LoadLevelSOLData then classifies every piece from the level's SOL record
-// (levels/dun_tile_data.cpp:100-164).
-//
-// The level STREAM is not the geometry: LoadLevel reads dCorpse, the monster /
-// item / object blocks, dFlags, dItem, dMonster, dObject, dLight, dPreLight and
-// AutomapView (loadsave.cpp:2013-2042, :2076-2108) — dPiece and SOLData are
-// rebuilt from the seeds, exactly as above. The live-boot session walked a FLAT
-// image instead (gamesave/source.go spanLayout: one piece id, SOL 0), which is
-// the trajectory divergence the oracle records; this file is the gate that the
-// boot save's session carries ITS OWN dungeon.
-//
-// Every expectation below is read off the save's own bytes (its seeds, its
-// dMonster grid, its view position) or off the ported generator the DRLG parity
-// gates pin — nothing here is an invented coordinate.
+// The boot save's session must carry ITS OWN dungeon: every expectation here is read
+// off the save's own bytes (its seeds, its dMonster/dItem grids, its view position) or
+// off the ported generator the DRLG parity gates pin.
 
 import (
 	"encoding/binary"
@@ -42,45 +21,36 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/render"
 )
 
-// The boot save's measured level census, read off the rebuilt image by this
-// wave. liveBootSolidTiles is the count of world tiles whose SOL entry carries
-// TileProperties::Solid: the flat image's count was 0, and the count is pinned
-// so a generation change cannot pass silently.
+// The boot save's measured level census: the solid-tile count is pinned so a
+// generation change cannot pass silently (the flat image's count was 0).
 const (
 	liveBootSolidTiles  = 9676
 	liveBootLayoutTiles = world.SizeX * world.SizeY
 
-	// liveBootBorder is the world-tile dirt skirt Pass3 fills around the level
-	// (levels/gendung.cpp:594-612) and liveBootEndTile is the tape's measured end
-	// tile on the rebuilt image: the flat image ended it at {81,0}, the north
-	// dirt edge.
+	// liveBootBorder is the world-tile dirt skirt Pass3 fills around the level, and
+	// liveBootEndTileX and liveBootEndTileY the tape's measured end tile
+	// on the rebuilt image.
 	liveBootBorder   = 16
 	liveBootEndTileX = 83
 	liveBootEndTileY = 45
 
-	// liveBootCathedralLevel is the level both archives were recorded on
-	// (currlevel), and liveBootCathedralSeed / liveBootCathedralLevelSeed are the
-	// seed words they carry for it: the generation seed (loadsave.cpp:2517-2521)
-	// and the re-generation seed (loadsave.cpp:1919-1932). The cross-check reads
-	// all four words off the archives and pins them to this pair.
+	// The cathedral level both archives were recorded on, with the two seed words they
+	// carry for it: the generation seed and the re-generation seed.
 	liveBootCathedralLevel     = 1
 	liveBootCathedralSeed      = 1545811660
 	liveBootCathedralLevelSeed = 2688303048
 )
 
-// The retail level records the rebuild reads, from the committed corpora the
-// DRLG and render parity gates own (internal/testdata/drlg/README.md,
-// internal/testdata/render/tiles): this test package is the composition root, so
-// it supplies the asset bytes the span decoder never opens.
+// The retail level records the rebuild reads, from the committed corpora the DRLG and
+// render parity gates own: this package is the composition root, so it supplies the
+// asset bytes the span decoder never opens.
 const (
-	// liveBootMegaTilePath is levels\l1data\l1.til (diablo.cpp:1360-1385).
 	liveBootMegaTilePath = "../../internal/testdata/drlg/assets/l1.til.csv"
-	// liveBootSOLPath is levels\l1data\l1.sol (levels/dun_tile_data.cpp:100-164).
-	liveBootSOLPath = "../../internal/testdata/render/tiles/sol/l1.sol.hex"
+	liveBootSOLPath      = "../../internal/testdata/render/tiles/sol/l1.sol.hex"
 )
 
 // cathedralSeedWord is one of the level's seed words as each archive carries it,
-// next to the value the fixture header documents for both.
+// next to the value both are documented to hold.
 type cathedralSeedWord struct {
 	name       string
 	boot       uint32
@@ -88,9 +58,8 @@ type cathedralSeedWord struct {
 	documented uint32
 }
 
-// TestLiveBootLayoutCarriesTheSaveDungeon is the level-image gate: the session
-// booted from the PRE-demo save must stand on the Cathedral level 1 floor plan
-// its own seeds describe, not on a flat sheet.
+// TestLiveBootLayoutCarriesTheSaveDungeon pins that the session booted from the
+// PRE-demo save stands on the Cathedral level 1 floor plan its own seeds describe.
 func TestLiveBootLayoutCarriesTheSaveDungeon(t *testing.T) {
 	// given the session booted from the committed PRE-demo save
 	state := liveBootWorld(t)
@@ -99,10 +68,7 @@ func TestLiveBootLayoutCarriesTheSaveDungeon(t *testing.T) {
 	grid := state.Grid()
 	solid, walkable := countTiles(func(x, y int) bool { return grid.IsTileSolid(x, y) })
 
-	// then the image carries real walls: the SOL record the level's own pieces
-	// index classifies part of the grid solid (LoadLevelSOLData,
-	// levels/dun_tile_data.cpp:100-164)
-
+	// then the image carries real walls, not the flat sheet
 	if solid == 0 {
 		t.Fatalf("the boot session's layout is %d/%d walkable: the flat image is still "+
 			"installed, so nothing constrains the walk", walkable, liveBootLayoutTiles)
@@ -112,15 +78,13 @@ func TestLiveBootLayoutCarriesTheSaveDungeon(t *testing.T) {
 		t.Fatalf("the boot session's layout is %d/%d solid: no tile is walkable", solid, liveBootLayoutTiles)
 	}
 
-	// and the count is the generator's, measured: the save's seed words expanded
-	// through the ported DRLG (levels/l1.go) and Pass3 (levels/piece.go)
+	// and the count is the generator's, measured
 	if solid != liveBootSolidTiles {
 		t.Fatalf("the boot layout has %d solid tiles, want the measured %d", solid, liveBootSolidTiles)
 	}
 
-	// and the world-tile border is the level's dirt skirt (fillDirtPieces,
-	// levels/gendung.cpp:594-612): the far corners are solid, the flat image's
-	// were not
+	// and the world-tile border is the level's dirt skirt: the far corners are solid,
+	// the flat image's were not
 	for _, corner := range []world.Tile{{X: 0, Y: 0}, {X: world.SizeX - 1, Y: world.SizeY - 1}} {
 		if !grid.IsTileSolid(corner.X, corner.Y) {
 			t.Fatalf("corner %v is walkable: the level's dirt border did not install", corner)
@@ -134,16 +98,13 @@ func TestLiveBootLayoutCarriesTheSaveDungeon(t *testing.T) {
 		t.Fatalf("the hero's own tile %v is solid in the rebuilt image", hero)
 	}
 
-	// and every monster the save's dMonster grid places stands on a walkable
-	// tile: InitMonsters spawns on free floor, so the save's grid is the
-	// geometry's own cross-check (loadsave.cpp:2886-2888)
+	// and every monster the save's dMonster grid places stands on a walkable tile, so
+	// the save's own grid is the geometry's cross-check
 	assertSaveCellsAreWalkable(t, grid, "dMonster", liveBootMonsterCells(t))
 }
 
-// TestLiveBootLayoutPositionsAreTheSavesOwn pins the second cross-check: the
-// save's dItem grid — the eleven dropped items the boot level carries — must lie
-// on walkable tiles of the rebuilt image too. A piece grid generated for the
-// wrong seed puts its rooms somewhere else and fails here.
+// TestLiveBootLayoutPositionsAreTheSavesOwn pins the second cross-check: a piece grid
+// generated for the wrong seed puts its rooms somewhere else and fails here.
 func TestLiveBootLayoutPositionsAreTheSavesOwn(t *testing.T) {
 	// given the booted session and the save's own item grid
 	state := liveBootWorld(t)
@@ -156,14 +117,9 @@ func TestLiveBootLayoutPositionsAreTheSavesOwn(t *testing.T) {
 	assertSaveCellsAreWalkable(t, grid, "dItem", cells)
 }
 
-// TestLiveBootOracleEndTileIsInTheDungeon is the trajectory instrument this wave
-// can honestly move: with the level image installed the replay's hero no longer
-// runs off the level. MEASURED: the flat image ended the tape at {81,0} — the
-// north dirt edge, the class owner's "unconstrained" run — and the rebuilt image
-// ends it at {83,45}, one tile from the boot tile {77,46} it walked from. The
-// reference ends at {49,63}, so the walk itself is still the open chain (the
-// click → destination → walk class); this pin freezes only the EDGE claim and the
-// measured tile, so neither can drift back or forward without a deliberate edit.
+// TestLiveBootOracleEndTileIsInTheDungeon freezes the EDGE claim and the measured end
+// tile (<83,45> on the rebuilt image against <81,0> on the flat one): the walk itself
+// is still open, the reference ends at <49,63>.
 func TestLiveBootOracleEndTileIsInTheDungeon(t *testing.T) {
 	// given the live replay on the rebuilt level image
 	run := replayTheLiveTape(t)
@@ -180,20 +136,16 @@ func TestLiveBootOracleEndTileIsInTheDungeon(t *testing.T) {
 
 	assertInsideTheBorder(t, end)
 
-	// and the measured end tile is the one this wave recorded
+	// and the measured end tile is the one this run recorded
 	if end != (world.Tile{X: liveBootEndTileX, Y: liveBootEndTileY}) {
 		t.Fatalf("the replayed hero ends at %v, want the measured {%d %d}", end, liveBootEndTileX, liveBootEndTileY)
 	}
 }
 
-// TestReferenceSaveLayoutMatchesItsOwnDungeon is the second instance: the
-// POST-demo reference save of the same game carries the SAME seed words as the
-// boot save for the level both were recorded on (DungeonSeeds[1] = 1545811660,
-// LevelSeeds[1] = 2688303048 — both read below off BOTH archives' own bytes), so
-// its boot must rebuild the SAME floor plan, piece for piece, and its own
-// dMonster and dItem grids, which the tape's play rewrote, must lie on that plan
-// too. Two archives, one image: the cross-check cannot be fitted to the boot save
-// alone.
+// TestReferenceSaveLayoutMatchesItsOwnDungeon is the second instance: the POST-demo
+// reference save carries the SAME seed words for the level both were recorded on, so
+// its boot must rebuild the same floor plan, piece for piece, and its own rewritten
+// dMonster/dItem grids must lie on that plan too.
 func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
 	// given both archives, decoded through the same production import
 	bootSpan := liveBootSource(t).Span()
@@ -201,10 +153,8 @@ func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
 	reference := referenceImageSource(t)
 	referenceSeeds := referenceLevelSeeds(t)
 
-	// when the level's two seed words are read from each archive in turn — the
-	// seed the level was GENERATED from (loadsave.cpp:2517-2521, diablo.cpp:1441-1443)
-	// and the seed GenerateLevel re-anchors to (loadsave.cpp:1919-1932,
-	// levels/drlg_l1.cpp:1166-1169)
+	// when the level's two seed words are read from each archive in turn: the seed the
+	// level was generated from and the seed GenerateLevel re-anchors to
 	words := []cathedralSeedWord{
 		{
 			name:       "DungeonSeeds[1]",
@@ -235,9 +185,8 @@ func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
 		t.Fatal("the hydrate refused the reference save's world image")
 	}
 
-	// then the two rides are ONE image, not merely one census: every cell of the
-	// [y][x] dPiece grid is the boot save's piece, classified by the same SOL
-	// record the level's own pieces index
+	// then the two rides are ONE image, not merely one census: every cell of the [y][x]
+	// piece grid matches, classified by the same SOL record
 	grid := state.Grid()
 	assertSameFloorPlan(t, liveBootWorld(t).Grid(), grid)
 
@@ -257,8 +206,7 @@ func TestReferenceSaveLayoutMatchesItsOwnDungeon(t *testing.T) {
 		occupiedCells("dItem", len(items), func(i int) int { return int(items[i]) }))
 }
 
-// referenceImageSource is the reference archive's source with its own rebuilt
-// image: the same wiring as the boot source, over the post-demo save.
+// referenceImageSource is the reference archive's source with its own rebuilt image.
 func referenceImageSource(t *testing.T) gamesave.Source {
 	t.Helper()
 
@@ -276,7 +224,6 @@ func referenceImageSource(t *testing.T) gamesave.Source {
 	return source
 }
 
-// referenceLevelSeeds is the reference archive's `levelseeds` entry.
 func referenceLevelSeeds(t *testing.T) persist.LevelSeeds {
 	t.Helper()
 
@@ -294,8 +241,6 @@ func referenceLevelSeeds(t *testing.T) persist.LevelSeeds {
 	return seeds
 }
 
-// assertSeedWordShared fails unless the reference archive carries the same seed
-// word as the boot archive, and that word is the documented one.
 func assertSeedWordShared(t *testing.T, word cathedralSeedWord) {
 	t.Helper()
 
@@ -309,8 +254,6 @@ func assertSeedWordShared(t *testing.T, word cathedralSeedWord) {
 	}
 }
 
-// assertSameFloorPlan fails on the first tile where the two hydrated images
-// disagree, and on differing SOL classifications of the same pieces.
 func assertSameFloorPlan(t *testing.T, boot, reference *world.Grid) {
 	t.Helper()
 
@@ -329,8 +272,6 @@ func assertSameFloorPlan(t *testing.T, boot, reference *world.Grid) {
 	}
 }
 
-// assertSaveCellsAreWalkable fails on the first save cell that the rebuilt
-// image classifies solid, naming the grid and the tile.
 func assertSaveCellsAreWalkable(t *testing.T, grid *world.Grid, name string, cells []liveBootCell) {
 	t.Helper()
 
@@ -346,19 +287,16 @@ func assertSaveCellsAreWalkable(t *testing.T, grid *world.Grid, name string, cel
 	}
 }
 
-// assertInsideTheBorder fails on a tile in the level's dirt skirt.
 func assertInsideTheBorder(t *testing.T, tile world.Tile) {
 	t.Helper()
 
 	lastInside := world.SizeX - liveBootBorder
 
 	if tile.X < liveBootBorder || tile.Y < liveBootBorder || tile.X >= lastInside || tile.Y >= lastInside {
-		t.Fatalf("tile %v is in the %d-tile dirt border the level's Pass3 fills "+
-			"(levels/gendung.cpp:594-612)", tile, liveBootBorder)
+		t.Fatalf("tile %v is in the %d-tile dirt border the level's Pass3 fills", tile, liveBootBorder)
 	}
 }
 
-// countTiles counts the tiles that satisfy one predicate.
 func countTiles(matches func(x, y int) bool) (yes, no int) {
 	for y := range world.SizeY {
 		for x := range world.SizeX {
@@ -373,11 +311,8 @@ func countTiles(matches func(x, y int) bool) (yes, no int) {
 	return yes, no
 }
 
-// liveBootImageSource is the boot source the live session hydrates from: the
-// production span PLUS the level image the save's own seeds rebuild
-// (gamesave.NewImageSource → GameSpan.LevelImage). It replaces the flat span
-// source for every live-boot gate, so the session the tape plays walks the
-// dungeon the save was recorded in.
+// liveBootImageSource is the boot source the live session hydrates from: the production
+// span plus the level image the save's own seeds rebuild.
 func liveBootImageSource(t *testing.T) gamesave.Source {
 	t.Helper()
 
@@ -395,9 +330,8 @@ func liveBootImageSource(t *testing.T) gamesave.Source {
 	return source
 }
 
-// liveBootLevelSeeds is the archive's `levelseeds` entry (loadsave.cpp:1919-1932):
-// the per-level re-generation seeds the boot save recorded. Level 1 has one, so
-// the generator re-anchors to it (levels/drlg_l1.cpp:1166-1169).
+// liveBootLevelSeeds is the archive's levelseeds entry: level 1 recorded one, so the
+// generator re-anchors to it.
 func liveBootLevelSeeds(t *testing.T) persist.LevelSeeds {
 	t.Helper()
 
@@ -414,18 +348,14 @@ func liveBootLevelSeeds(t *testing.T) persist.LevelSeeds {
 	return seeds
 }
 
-// liveBootLevelAssets supplies the cathedral's retail tile records from the
-// committed corpora.
 func liveBootLevelAssets(t *testing.T) gamesave.LevelAssets {
 	t.Helper()
 
 	return gamesave.LevelAssets{MegaTiles: liveBootMegaTiles(t), SOL: liveBootSOL(t)}
 }
 
-// liveBootMegaTiles rebuilds the levels\l1data\l1.til record from the committed
-// mega-tile table: "count,4" then count*4 micro ids, written back as the
-// little-endian MegaTile array LoadFileInMem<MegaTile> reads
-// (diablo.cpp:1360-1385, levels/dun_tile_data.hpp:56-61).
+// liveBootMegaTiles rebuilds the .til record from the committed mega-tile table:
+// "count,4" then count*4 micro ids, written back as little-endian MegaTiles.
 func liveBootMegaTiles(t *testing.T) []byte {
 	t.Helper()
 
@@ -457,11 +387,10 @@ func liveBootMegaTiles(t *testing.T) []byte {
 	return out
 }
 
-// liveBootSOL decodes the committed cathedral SOL record and applies the level
-// type's hand patches — LoadLevelSOLData's own last step
-// (levels/dun_tile_data.cpp:100-164). The rebuild takes the PATCHED record: the
-// sim package may not import the render layer that ports the patch table
-// (ADR-017 sim purity), so the composition root runs it, like the town layout.
+// liveBootSOL decodes the committed cathedral SOL record and applies the level type's
+// hand patches, the last step of the load's own classification: the rebuild takes the
+// PATCHED record, and the sim package may not import the render layer that ports the
+// patch table (ADR-017), so the composition root runs it here.
 func liveBootSOL(t *testing.T) []byte {
 	t.Helper()
 
@@ -483,7 +412,6 @@ func liveBootSOL(t *testing.T) []byte {
 	return solBytes(render.ApplySOLHandPatches(values, render.LevelCathedral))
 }
 
-// solBytes is one patched SOLData array as the record bytes the layout holds.
 func solBytes(values render.SOLData) []byte {
 	out := make([]byte, render.MaxTiles)
 	for i, entry := range values {
@@ -493,7 +421,6 @@ func solBytes(values render.SOLData) []byte {
 	return out
 }
 
-// readCorpusCSV parses one committed comma-separated corpus file.
 func readCorpusCSV(t *testing.T, path string) [][]string {
 	t.Helper()
 

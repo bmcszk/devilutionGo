@@ -1,14 +1,10 @@
-// Package world ports the DRLG world-grid state and tile properties:
-// dun_tile_data.hpp:26-120 (arrays, DungeonFlag, MegaTile), gendung.h
-// Miniset, tile_properties.cpp:11-41 + CanStep (:66-86).
+// Package world ports the DRLG world-grid state and tile properties.
 package world
 
 import "github.com/bmcszk/devilutionGo/internal/engine"
 
-// Grid dimensions (gendung.h MAXDUNX/MAXDUNY): Diablo's world is 112x112 tiles,
-// and the size is on the save-format critical path (persist indexes its
-// fixed-size grid blocks by it). The generic layer carries it as its tile size;
-// a second ARPG supplies its own.
+// Diablo's world is 112x112 tiles, and the size is on the save-format critical path:
+// persist indexes its fixed-size grid blocks by it. A second ARPG supplies its own.
 const (
 	SizeX = 112
 	SizeY = 112
@@ -19,20 +15,15 @@ const (
 	TileSolid        TileProperties = 1 << 0
 	TileBlockMissile TileProperties = 1 << 1
 	TileOpaque       TileProperties = 1 << 2
-	// TileBlockLight is TileProperties::BlockLight (levels/dun_tile.hpp:106-114):
-	// the tile stops the vision ray (TileAllowsLight, lighting.cpp:81-88).
+	// TileBlockLight stops the vision ray.
 	TileBlockLight TileProperties = 1 << 3
-	// TileTrap is TileProperties::Trap. It moves one bit up from 1 << 3 so the
-	// BlockLight flag can live in this dense word; the SOL record keeps
-	// upstream's bit (solTrap below).
+	// TileTrap sits one bit above its upstream position so BlockLight fits this dense
+	// word; the SOL record keeps upstream's bit (solTrap).
 	TileTrap TileProperties = 1 << 4
 )
 
-// SOL flag bits (levels/dun_tile.hpp:106-114). The grid packs the flags its
-// predicates test densely (TileSolid, TileBlockMissile, TileBlockLight,
-// TileTrap); the SOL record keeps the upstream layout, where BlockLight sits
-// between Solid and BlockMissile and the three transparency bits between
-// BlockMissile and Trap.
+// The SOL record's own bit layout, where BlockLight sits between Solid and
+// BlockMissile. The grid packs only the flags its predicates test.
 const (
 	solSolid        byte = 1 << 0
 	solBlockLight   byte = 1 << 1
@@ -52,96 +43,71 @@ const (
 	FlagExplored     DungeonFlag = 1 << 7
 )
 
-// SavedFlags = ~(Missile | Visible | DeadPlayer) (dun_tile_data.hpp:50).
-// LoadedFlags (dun_tile_data.hpp:51).
+// SavedFlags and LoadedFlags are the flag masks a save round trip applies.
 const (
 	SavedFlags  = FlagPopulated | FlagLit | FlagExplored
 	LoadedFlags = FlagMissile | FlagVisible | FlagDeadPlayer | FlagPopulated | FlagLit | FlagExplored
 )
 
-// TileProperties mirrors tile_properties.hpp flag bits (SOL entry).
+// TileProperties is one SOL entry's flags.
 type TileProperties uint16
 
-// DungeonFlag mirrors dun_tile_data.hpp:32-49 (saved/loaded flag bits).
+// DungeonFlag is the per-tile dungeon flag word.
 type DungeonFlag uint8
 
-// WorldObject is the IsTileWalkable-visible object slice
-// (objects.h _oSolidFlag / isDoor) plus the two flags CheckMissileCol /
-// IsMissileBlockedByTile read (devilGo-mwlm slice 2):
-// _oMissFlag (objects.h:54 — true if missiles pass through) and
-// _oBreak (objects.h:51 — IsBreakable is _oBreak == 1, objects.h:154-157).
+// WorldObject is the IsTileWalkable-visible object slice plus the two flags the
+// missile rules read.
 type WorldObject struct {
 	SolidFlag bool
 	IsDoor    bool
-	// MissFlag ports _oMissFlag (objects.h:54): missiles pass through.
+	// MissFlag: missiles pass through.
 	MissFlag bool
-	// Breakable ports IsBreakable() (objects.h:154-157, _oBreak == 1).
+	// Breakable is IsBreakable (_oBreak == 1).
 	Breakable bool
-	// Shrine ports IsShrine() — ProcessNovaBall keeps the nova alive on a
-	// shrine tile (missiles.cpp:3035-3038).
+	// Shrine keeps the nova alive on a shrine tile.
 	Shrine bool
-	// Interactive ports canInteractWith() (objects.h:173-176): selectionRegion
-	// is not None, i.e. an unopened container or a breakable object. ItemSpaceOk
-	// refuses a drop that such an object could overlap (objects.cpp:3684-3696).
-	// Recorded deviation: no producer sets it yet — the object registry is not
-	// wired (home: the object/level-init wave), so the rule is inert and the
-	// tile scan sees only solid objects.
+	// Interactive is an unopened container or a breakable object, which ItemSpaceOk
+	// refuses to drop onto. No producer sets it yet — the object registry is not
+	// wired — so the rule is inert.
 	Interactive bool
 }
 
-// Grid holds the world arrays the tile-property predicates read. Upstream
-// these are globals (gendung.h); here they are one struct so tests can
-// script them.
+// Grid holds the world arrays the tile-property predicates read. Upstream these are
+// globals; here they are one struct so tests can script them.
 type Grid struct {
-	// Flags is dFlags (gendung.h), the DungeonFlag lookup table, indexed
-	// [y][x] like Piece; PutMissile registers missiles here.
+	// Flags is the DungeonFlag table, indexed [y][x] like Piece.
 	Flags [SizeY][SizeX]DungeonFlag
-	// Piece holds the SOL/micro piece index per tile. Upstream dPiece is
-	// [MAXDUNX][MAXDUNY] indexed [x][y] (dun_tile_data.hpp:99; the same
-	// [x][y] layout as dMonster at :118). This Go array transposes it to
-	// [y][x] on purpose — do not transpose again when porting.
+	// Piece holds the SOL/micro piece index per tile. Upstream dPiece is [x][y]; this
+	// array transposes it to [y][x] on purpose — do not transpose again.
 	Piece [SizeY][SizeX]int
-	// Occupancy is the per-tile occupant map (dMonster/dPlayer/dItem/dObject).
+	// Occupancy is the per-tile occupant map.
 	Occupancy Occupancy
-	// SOLData: per-piece tile properties (LoadLevelSOLData fills it).
+	// SOLData is the per-piece tile properties LoadLevelSOLData fills.
 	SOLData []TileProperties
-	// Trans is dTransVal: the transparency region id of every tile
-	// (gendung.h, filled by the level generator's InitTrans passes). Two tiles
-	// share a room exactly when their ids agree, which is the rule the enemy
-	// search and the pack scatter read (monster.cpp:700, :343). A grid with no
-	// level loaded leaves every cell zero, so everything is one room — the
-	// honest answer for a level that has no transparency data yet.
+	// Trans is the transparency region id of every tile: two tiles share a room exactly
+	// when their ids agree. A grid with no level loaded leaves every cell zero, so
+	// everything is one room.
 	Trans [SizeY][SizeX]int8
-	// Objects: 0-based object storage; Occupancy.Object stores index+1.
+	// Objects: 0-based storage; Occupancy.Object stores index+1.
 	Objects []WorldObject
 }
 
-// Occupancy is the per-tile occupant map. Upstream keeps four globals — dMonster
-// (dun_tile_data.hpp:118), dPlayer (gendung.h), dItem (items.cpp:100) and dObject
-// (gendung.h) — all indexed [x][y]; this Go struct transposes them to [y][x] like
-// Piece, so do not transpose again when porting.
+// Occupancy is the per-tile occupant map. Upstream keeps four globals, all indexed
+// [x][y]; this struct transposes them to [y][x] like Piece, so do not transpose again.
 type Occupancy struct {
-	// Monster is dMonster: 0 = no monster, else monster id + 1
-	// (monster.cpp:5045-5050). A negative cell marks a monster in flight; the
-	// sign encoding is Diablo's and stays verbatim because the save format
+	// Monster: 0 = no monster, else monster id + 1. A negative cell marks a monster in
+	// flight; the sign encoding is Diablo's and stays verbatim, because the save format
 	// carries these cells.
 	Monster [SizeY][SizeX]int32
-	// Player is dPlayer: 0 = no player, else player id + 1. The session keeps
-	// its single hero here through setHero, so the grid and the hero tile never
-	// disagree.
+	// Player: 0 = no player, else player id + 1. The session keeps its single hero here,
+	// so the grid and the hero tile never disagree.
 	Player [SizeY][SizeX]int32
-	// Item is dItem: 0 = no item, else 1-based item index.
+	// Item: 0 = no item, else 1-based item index.
 	Item [SizeY][SizeX]int
-	// Object is dObject: 0 = no object, else 1-based Objects index.
+	// Object: 0 = no object, else 1-based Objects index.
 	Object [SizeY][SizeX]int
 }
 
-// SOLTileProperties maps one SOL record byte onto the grid's property word.
-// Only the flags a grid predicate reads are carried over: the three
-// transparency bits steer rendering, and TileOpaque has no SOL source at all
-// (upstream marks visibility through the transparency bits, not an opaque bit).
-// BlockLight is carried because the vision ray tests it (TileAllowsLight,
-// lighting.cpp:81-88).
 func SOLTileProperties(sol byte) TileProperties {
 	var props TileProperties
 
@@ -164,23 +130,19 @@ func SOLTileProperties(sol byte) TileProperties {
 	return props
 }
 
-// NewGrid builds an empty grid with a SOL table covering the base piece ids.
 func NewGrid() *Grid {
 	return &Grid{SOLData: make([]TileProperties, 1379)} // MAXTILES
 }
 
-// InDungeonBounds mirrors InDungeonBounds (point.hpp).
 func InDungeonBounds(x, y int) bool {
 	return x >= 0 && x < SizeX && y >= 0 && y < SizeY
 }
 
-// GetPathDirection delegates to the engine port (path.cpp:178-182).
 func GetPathDirection(sx, sy, dx, dy int) int8 {
 	return engine.GetPathDirection(engine.Point{X: sx, Y: sy}, engine.Point{X: dx, Y: dy})
 }
 
-// directionDelta mirrors DisplacementOf::fromDirection
-// (engine/displacement.hpp:247-275): {dx, dy} per Direction enum order.
+// directionDelta gives the {dx, dy} offset of each direction, in Direction enum order.
 func directionDelta(d int8) (deltaX, deltaY int) {
 	switch d {
 	case 0: // South
@@ -204,7 +166,6 @@ func directionDelta(d int8) (deltaX, deltaY int) {
 	}
 }
 
-// TileHasAny reports whether the tile's SOL entry has any of the flags.
 func (g *Grid) TileHasAny(x, y int, flags TileProperties) bool {
 	piece := g.Piece[y][x]
 	if piece < 0 || piece >= len(g.SOLData) {
@@ -214,7 +175,6 @@ func (g *Grid) TileHasAny(x, y int, flags TileProperties) bool {
 	return g.SOLData[piece]&flags != 0
 }
 
-// IsTileNotSolid ports tile_properties.cpp:11-19.
 func (g *Grid) IsTileNotSolid(x, y int) bool {
 	if !InDungeonBounds(x, y) {
 		return false
@@ -223,7 +183,6 @@ func (g *Grid) IsTileNotSolid(x, y int) bool {
 	return !g.TileHasAny(x, y, TileSolid)
 }
 
-// IsTileSolid ports tile_properties.cpp:21-29.
 func (g *Grid) IsTileSolid(x, y int) bool {
 	if !InDungeonBounds(x, y) {
 		return false
@@ -232,10 +191,8 @@ func (g *Grid) IsTileSolid(x, y int) bool {
 	return g.TileHasAny(x, y, TileSolid)
 }
 
-// IsTileVisible is IsTileVisible (levels/dun_tile_data.hpp:204-207): the tile is
-// in the dungeon and a reveal has raised DungeonFlag::Visible on it. Only the
-// monster AI routines read it today, which is why an unrevealed session answers
-// false for every tile.
+// IsTileVisible reports an in-dungeon tile a reveal has raised DungeonFlag::Visible on:
+// an unrevealed session answers false for every tile.
 func (g *Grid) IsTileVisible(x, y int) bool {
 	if !InDungeonBounds(x, y) {
 		return false
@@ -244,9 +201,7 @@ func (g *Grid) IsTileVisible(x, y int) bool {
 	return g.Flags[y][x]&FlagVisible != 0
 }
 
-// IsTileLit is IsTileLit (levels/dun_tile_data.hpp:214-217): the tile is in the
-// dungeon and a visible reveal has raised DungeonFlag::Lit on it. The cursor
-// probe's selection gate reads it (cursor.cpp:88).
+// IsTileLit reports an in-dungeon tile a visible reveal has raised DungeonFlag::Lit on.
 func (g *Grid) IsTileLit(x, y int) bool {
 	if !InDungeonBounds(x, y) {
 		return false
@@ -255,8 +210,7 @@ func (g *Grid) IsTileLit(x, y int) bool {
 	return g.Flags[y][x]&FlagLit != 0
 }
 
-// IsTileWalkable ports tile_properties.cpp:31-45 (object occupancy,
-// doors not ignored).
+// IsTileWalkable is the object-occupancy walkability test, doors included.
 func (g *Grid) IsTileWalkable(x, y int) bool {
 	if obj := g.FindObjectAtPosition(x, y); obj != nil {
 		if obj.SolidFlag {
@@ -267,8 +221,7 @@ func (g *Grid) IsTileWalkable(x, y int) bool {
 	return g.IsTileNotSolid(x, y)
 }
 
-// IsTileWalkableIgnoreDoors is the ignoreDoors=true variant of
-// IsTileWalkable (tile_properties.cpp:31-45): doors do not block.
+// IsTileWalkableIgnoreDoors is the same test with doors not blocking.
 func (g *Grid) IsTileWalkableIgnoreDoors(x, y int) bool {
 	if obj := g.FindObjectAtPosition(x, y); obj != nil {
 		if obj.IsDoor {
@@ -283,12 +236,9 @@ func (g *Grid) IsTileWalkableIgnoreDoors(x, y int) bool {
 	return g.IsTileNotSolid(x, y)
 }
 
-// FindObjectAtPosition is FindObjectAtPosition (objects.cpp:3660-3675) with its
-// default considerLargeObjects = true: a POSITIVE dObject cell is the object's
-// own tile, a NEGATIVE one is a tile a large object covers, and both resolve to
-// the object (ObjectAtPosition's abs, objects.h:320-323). A cell past the
-// registry answers nil — upstream reads a slot no ActiveObjects entry filled, an
-// object with _oSolidFlag clear, so the walkability answer is the same.
+// FindObjectAtPosition resolves dObject's 1-based index, negative cells included: a
+// sign only says the tile is covered by a large object. A cell past the registry
+// answers nil, which leaves the walkability answer unchanged.
 func (g *Grid) FindObjectAtPosition(x, y int) *WorldObject {
 	if !InDungeonBounds(x, y) {
 		return nil
@@ -306,8 +256,8 @@ func (g *Grid) FindObjectAtPosition(x, y int) *WorldObject {
 	return &g.Objects[idx-1]
 }
 
-// CanStep ports tile_properties.cpp:66-86: diagonal steps check the two
-// tiles flanking the corner; cardinal steps are always allowed.
+// CanStep reports whether a hero may step between two adjacent tiles: a diagonal step
+// needs both flanking tiles free, a cardinal one always passes.
 func (g *Grid) CanStep(sx, sy, dx, dy int) bool {
 	rv := true
 
@@ -329,16 +279,15 @@ func (g *Grid) CanStep(sx, sy, dx, dy int) bool {
 		c, d := directionDelta(5) // NorthEast
 		rv = g.IsTileNotSolid(dx+a, dy+b) && g.IsTileNotSolid(dx+c, dy+d)
 	default:
-		// Non-adjacent / same-tile steps: upstream switch covers 5-8 only.
+		// non-adjacent and same-tile steps pass through no branch
 	}
 
 	return rv
 }
 
-// loadImage copies one level image onto the grid. InitGlobals clears dFlags,
-// dObject, dItem and dMonster on every load (gendung.cpp:290-300), so nothing of
-// the town or of the previous level survives the swap. An image that does not
-// cover the dungeon leaves the grid untouched and reports false.
+// loadImage copies one level image onto the grid, wiping the previous level's flags
+// and occupants. An image that does not cover the dungeon leaves the grid untouched and
+// reports false.
 func (g *Grid) loadImage(layout *LevelLayout) bool {
 	if len(layout.Piece) != SizeY*SizeX {
 		return false
@@ -349,8 +298,8 @@ func (g *Grid) loadImage(layout *LevelLayout) bool {
 	g.Objects = nil
 	g.SOLData = layout.properties()
 
-	// The image is flattened x-major (Piece[x*SizeY+y], the upstream
-	// dPiece[x][y] order); Piece is [y][x], so the axes are swapped on write.
+	// the image is flattened x-major (Piece[x*SizeY+y]) and Piece is [y][x], so the
+	// axes are swapped on write
 	for i, piece := range layout.Piece {
 		g.Piece[i%SizeY][i/SizeY] = piece
 	}
@@ -361,9 +310,8 @@ func (g *Grid) loadImage(layout *LevelLayout) bool {
 	return true
 }
 
-// loadTrans copies the level's transparency regions onto the grid
-// (dTransVal, filled by the generator's InitTrans passes). A source with no
-// transparency data leaves the grid's single region.
+// loadTrans copies the level's transparency regions onto the grid; a source with none
+// leaves the grid's single region.
 func (g *Grid) loadTrans(trans []int8) {
 	if len(trans) != SizeY*SizeX {
 		return
@@ -374,9 +322,7 @@ func (g *Grid) loadTrans(trans []int8) {
 	}
 }
 
-// placeFloorItems writes the items the load leaves on the floor (the dItem
-// registry, items.cpp:100; InitItems is diablo.cpp:3155, which this slice does
-// not run — the level load hands the items in already placed).
+// placeFloorItems writes the items a load hands in already placed.
 func (g *Grid) placeFloorItems(items []FloorItem) {
 	for _, item := range items {
 		if !InDungeonBounds(item.Tile.X, item.Tile.Y) {

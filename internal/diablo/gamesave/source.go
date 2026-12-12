@@ -33,11 +33,9 @@ func NewSource(entry []byte, mode persist.GameMode) (Source, error) {
 	return Source{span: span}, nil
 }
 
-// NewImageSource decodes the stream and returns the source that serves it WITH
-// the level the save was played in: the image LevelImage rebuilds from the
-// save's own seeds plus the retail level records. It is the boot a session needs
-// to walk the real dungeon; NewSource is the same decode with the flat image the
-// level-image deviation records.
+// NewImageSource decodes the stream and serves it WITH the level the save was played
+// in, rebuilt by LevelImage from the save's own seeds plus the retail level records.
+// NewSource is the same decode with the flat image.
 func NewImageSource(
 	entry []byte, mode persist.GameMode, seeds persist.LevelSeeds, quests levels.Quests, assets LevelAssets,
 ) (Source, error) {
@@ -122,27 +120,12 @@ func (s Source) decodeFloor() ([]entities.Item, error) {
 	return live, nil
 }
 
-// world projects the span's world half onto the session's loaded state.
+// world projects the span's world half onto the session's loaded state, over image
+// (a flat floor when nil).
 //
-// Recorded deviations, each with its home:
-//   - a Source built without an image keeps a flat, all-walkable floor: the save
-//     format carries no dPiece grid (memory_map/game.txt has no piece row), so
-//     the geometry has to be REBUILT from the save's seed words (LevelImage,
-//     the upstream CreateLevel path) and a caller that passes none walks the
-//     flat image — a layout that decides nothing about the exported bytes, which
-//     is why the export pins stay put;
-//   - CorpseGrid is left unset: the world grid carries no corpse array yet, so a
-//     loaded session has nowhere to put the save's dCorpse (home: the corpse
-//     slice);
-//   - the light grids ARE restored: dPreLight and the automap view ride the span
-//     (loadsave.cpp:2640-2649) and dLight is the hydrate's recompute from them
-//     (:2650-2652), never the stream's dLight bytes;
-//   - LevelSeed carries the stream's FIRST DungeonSeeds word, not
-//     DungeonSeeds[currlevel]: the exporter writes that one word back at index 0
-//     (persist's levelSeeds), so the round-trip pin needs the loaded value there.
-//     The level's own seed word is what LevelImage regenerates from (the
-//     per-level table), and closing this last gap is the exporter's per-level
-//     seed table — the zero-tick export pin's `game.levelSeeds.DungeonSeeds` rows.
+// Deviations: CorpseGrid is left unset, because the grid carries no corpse array yet;
+// LevelSeed carries the stream's FIRST seed word, which is where the exporter writes
+// it back, not DungeonSeeds[currlevel].
 func (s GameSpan) world(image *world.LevelLayout) world.LoadedState {
 	if image == nil {
 		image = spanLayout()

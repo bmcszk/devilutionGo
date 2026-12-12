@@ -1,12 +1,5 @@
 package gamesave_test
 
-// The level-image rebuild's own gates: the guards a span decoder must refuse, the
-// purity contract (two rebuilds of one stream are equal and the game's RNG stream
-// does not move), and the retail records the rebuild reads. The geometry's
-// cross-check against the boot save lives in the integration gate
-// (internal/integration/liveboot_levelimage_test.go), which is where the session
-// boots.
-
 import (
 	"encoding/binary"
 	"encoding/csv"
@@ -25,16 +18,15 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/render"
 )
 
-// The retail level records the rebuild reads, from the committed corpora the
-// DRLG and render parity gates own.
+// The retail level records the rebuild reads, from the committed corpora the DRLG and
+// render parity gates own.
 const (
 	levelImageMegaTilePath = "../../testdata/drlg/assets/l1.til.csv"
 	levelImageSOLPath      = "../../testdata/render/tiles/sol/l1.sol.hex"
 )
 
-// TestLevelImageRefusesWhatItCannotRebuild is the guard table: a span whose level
-// no ported generator serves, or whose seed table has no word for its level, must
-// be an error — never a silently empty image.
+// TestLevelImageRefusesWhatItCannotRebuild pins the guard table: an unserved level
+// type or a missing seed word is an error, never a silently empty image.
 func TestLevelImageRefusesWhatItCannotRebuild(t *testing.T) {
 	assets := levelImageAssets(t)
 
@@ -69,8 +61,8 @@ func TestLevelImageRefusesWhatItCannotRebuild(t *testing.T) {
 	}
 }
 
-// TestLevelImageRefusesAMalformedMegaTileTable pins the .til guard: the record is
-// a whole number of four-micro-id tiles (diablo.cpp:1360-1385).
+// TestLevelImageRefusesAMalformedMegaTileTable pins the .til guard: the record is a
+// whole number of four-micro-id tiles.
 func TestLevelImageRefusesAMalformedMegaTileTable(t *testing.T) {
 	// given a span the rebuild could otherwise serve
 	span := gamesave.GameSpan{
@@ -87,10 +79,8 @@ func TestLevelImageRefusesAMalformedMegaTileTable(t *testing.T) {
 	}
 }
 
-// TestLevelImageIsPure is the determinism contract: the same stream and the same
-// records give the same image twice, and the rebuild leaves the game's
-// package-level RNG stream where it found it — the generator runs on its own LCG
-// (gamesave/levelimage.go lcgRnd).
+// TestLevelImageIsPure pins the determinism contract: the same stream and records give
+// the same image twice, and the game's package-level RNG stream never moves.
 func TestLevelImageIsPure(t *testing.T) {
 	// given a span whose level the ported cathedral generator serves
 	span := gamesave.GameSpan{
@@ -123,9 +113,8 @@ func TestLevelImageIsPure(t *testing.T) {
 	}
 }
 
-// TestLevelImageCarriesTheRetailSOLRecord pins the classification the image hands
-// the grid: MAXTILES entries with the cathedral hand patches applied
-// (levels/dun_tile_data.cpp:100-164) and the level's own piece ids inside it.
+// TestLevelImageCarriesTheRetailSOLRecord pins the classification the image hands the
+// grid: MAXTILES entries, patched, with the level's own piece ids inside it.
 func TestLevelImageCarriesTheRetailSOLRecord(t *testing.T) {
 	// given the rebuild of a cathedral level
 	span := gamesave.GameSpan{
@@ -140,16 +129,14 @@ func TestLevelImageCarriesTheRetailSOLRecord(t *testing.T) {
 		t.Fatalf("the image's SOL record is %d entries, want MAXTILES %d", len(image.SOL), render.MaxTiles)
 	}
 
-	// and it carries the three hand patches upstream marks by name: arched tiles
-	// 9/15/16 gain BlockLight|BlockMissile, and the mis-marked wall 450 too
+	// and it carries the named hand patches: arched tiles 9/15/16 gain
+	// BlockLight|BlockMissile, and the mis-marked wall 450 too
 	assertSOLPatched(t, image.SOL)
 
 	// and the grids are one level image, every piece inside the record
 	assertLevelGrids(t, image)
 }
 
-// assertSOLPatched fails on a hand patch the cathedral record must carry
-// (levels/dun_tile_data.cpp:107-133).
 func assertSOLPatched(t *testing.T, sol []byte) {
 	t.Helper()
 
@@ -162,8 +149,6 @@ func assertSOLPatched(t *testing.T, sol []byte) {
 	}
 }
 
-// assertLevelGrids fails when the piece or transparency grid is not one level
-// image, or a piece indexes outside the SOL record.
 func assertLevelGrids(t *testing.T, image *world.LevelLayout) {
 	t.Helper()
 
@@ -184,8 +169,6 @@ func assertLevelGrids(t *testing.T, image *world.LevelLayout) {
 	}
 }
 
-// assertLevelImageRefused fails when the rebuild serves an image for a span it
-// cannot rebuild, or serves one beside an error.
 func assertLevelImageRefused(t *testing.T, image *world.LevelLayout, err error) {
 	t.Helper()
 
@@ -198,7 +181,6 @@ func assertLevelImageRefused(t *testing.T, image *world.LevelLayout, err error) 
 	}
 }
 
-// levelImage rebuilds one image and fails the test on error.
 func levelImage(
 	t *testing.T, span gamesave.GameSpan, seeds persist.LevelSeeds, assets gamesave.LevelAssets,
 ) *world.LevelLayout {
@@ -212,15 +194,12 @@ func levelImage(
 	return image
 }
 
-// levelImageAssets supplies the cathedral's retail records from the committed
-// corpora.
 func levelImageAssets(t *testing.T) gamesave.LevelAssets {
 	t.Helper()
 
 	return gamesave.LevelAssets{MegaTiles: levelImageMegaTiles(t), SOL: levelImageSOL(t)}
 }
 
-// levelImageMegaTiles rebuilds the .til record from the committed mega-tile table.
 func levelImageMegaTiles(t *testing.T) []byte {
 	t.Helper()
 
@@ -252,7 +231,6 @@ func levelImageMegaTiles(t *testing.T) []byte {
 	return out
 }
 
-// levelImageCSV parses one committed comma-separated corpus file.
 func levelImageCSV(t *testing.T, path string) [][]string {
 	t.Helper()
 
@@ -274,11 +252,9 @@ func levelImageCSV(t *testing.T, path string) [][]string {
 	return records
 }
 
-// levelImageSOL loads the committed cathedral SOL record and applies the level
-// type's hand patches: the production rebuild takes the PATCHED record (this
-// package may not import the render layer that ports the patch table, ADR-017),
-// so the caller here is the one that runs render.LoadSOLData +
-// render.ApplySOLHandPatches, exactly like the town layout source.
+// levelImageSOL loads the committed cathedral SOL record and applies the level type's
+// hand patches: the caller owns that step, because this package may not import the
+// render layer that ports the patch table (ADR-017).
 func levelImageSOL(t *testing.T) []byte {
 	t.Helper()
 
