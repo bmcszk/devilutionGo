@@ -171,6 +171,34 @@ func TestMonsterDelayKeepsTheStandFrame(t *testing.T) {
 	}
 }
 
+// TestMonsterAttackActionFrameDoesNotHoldWithoutLastFrame pins the off-last-frame answer.
+func TestMonsterAttackActionFrameDoesNotHoldWithoutLastFrame(t *testing.T) {
+	tests := []struct {
+		name string
+		mode uint8
+	}{
+		{name: "melee attack", mode: ai.ModeMeleeAttack},
+		{name: "special melee attack", mode: ai.ModeSpecialMeleeAttack},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// given
+			h := newHarness(t)
+			monster := h.spawn(world.Tile{X: 40, Y: 40})
+			monster.Mode = test.mode
+			monster.AnimInfo.NumberOfFrames = 4
+			monster.AnimInfo.CurrentFrame = 1
+			// when
+			holds, _ := ai.UpdateModeStance(h.kernelState(), monster, 0)
+			// then
+			if holds {
+				t.Fatal("the action frame reported a held stance off the last frame")
+			}
+		})
+	}
+}
+
 // assertStanceAnswer drives one stance on a monster whose animation has elapsed.
 func assertStanceAnswer(t *testing.T, test stanceCase) {
 	t.Helper()

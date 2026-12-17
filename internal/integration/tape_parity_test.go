@@ -13,12 +13,14 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
+	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/cursor"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
+	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/player"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
@@ -42,6 +44,7 @@ const (
 	// per-kill re-anchor for the oracle's mutation probe.
 	tapeWiringUpstream tapeLaneWiring = iota
 	tapeWiringNoKillReseed
+	tapeWiringLiveAI
 
 	referenceDungeonLevel = 1
 	// The reference census's own smith counters and zoom word.
@@ -285,6 +288,9 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	k := tapeKernel(state, registry, streams)
 	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
+	if wiring == tapeWiringLiveAI {
+		monsterai.Register(k, coreai.StateWorld{State: state, Sight: coreai.NewSight(state)}, registry)
+	}
 
 	visions := light.NewVisionList()
 	lights := light.NewLightList()

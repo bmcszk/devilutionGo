@@ -63,23 +63,19 @@ func UpdateModeStance(s *State, monster *entities.Monster, tick uint32) (bool, [
 // its own Attack hook, so the port keeps the generic shape and the pack's rows
 // carry the specials.
 func MonsterAttack(s *State, monster *entities.Monster, _ uint32) (bool, []kernel.Event) {
+	var events []kernel.Event
 	spec, ok := s.Registry.Type(monsterID(s, monster))
 	if ok && monster.AnimInfo.CurrentFrame == spec.Animation.AttackFrame-1 {
-		events := AttackEnemy(s, monster)
-		if monster.AnimInfo.IsLastFrame() {
-			MStartStand(s, monster, int8(monster.Direction))
-		}
-
-		return true, events
+		events = AttackEnemy(s, monster)
 	}
 
 	if monster.AnimInfo.IsLastFrame() {
 		MStartStand(s, monster, int8(monster.Direction))
 
-		return true, nil
+		return true, events
 	}
 
-	return false, nil
+	return false, events
 }
 
 // MonsterGotHit is MonsterGotHit (monster.cpp:1549-1559): the HitRecovery stance
@@ -155,21 +151,19 @@ func MonsterDeath(s *State, monster *entities.Monster) {
 // melee stance attacks on the action frame and ends on the last frame. It is
 // UNREACHABLE for the L1 four (see TestRangedStanceArmsAreUnreachableForTheLevelOneBehaviours).
 func MonsterSpecialAttack(s *State, monster *entities.Monster, _ uint32) (bool, []kernel.Event) {
+	var events []kernel.Event
 	spec, ok := s.Registry.Type(monsterID(s, monster))
 	if ok && monster.AnimInfo.CurrentFrame == spec.Animation.AttackFrame-1 {
-		events := AttackEnemy(s, monster)
-		MStartStand(s, monster, int8(monster.Direction))
-
-		return true, events
+		events = AttackEnemy(s, monster)
 	}
 
 	if monster.AnimInfo.IsLastFrame() {
 		MStartStand(s, monster, int8(monster.Direction))
 
-		return true, nil
+		return true, events
 	}
 
-	return false, nil
+	return false, events
 }
 
 // MonsterRangedAttack is MonsterRangedAttack (monster.cpp:1321-1339): the missile
