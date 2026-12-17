@@ -25,19 +25,19 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the click -> destination -> walk chain: the level image is no longer part of this " +
-			"class, since the boot rebuilds the save's own floor plan and the hero stops at walls, but " +
-			"the end tile is still {83,45} against the reference's {49,63} — the walk itself is open",
+		owner: "the click -> destination -> walk chain: the boot rebuilds the save's own floor plan, " +
+			"but the end tile is still {83,45} against the reference's {49,63}: the panel-gated click " +
+			"router and the monster load-RNG state are the open walk blockers",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   13,
-		owner: "the WALK, not the kill chain: the chain fires (one kill, 360 experience, the " +
-			"kill table written), but the hero reaches one monster of the tape's thirty-one " +
-			"because walkability is the regenerated level image and it stops the walk at " +
-			"{83,45} against the reference {49,63} — home: the level-generation bean. Gold is " +
-			"untouched for the same reason (autoGoldPickup has no tile to stand on)",
+		owner: "the WALK, not the kill chain: the chain fires (two kills, 406 experience, the " +
+			"kill table written), but the hero reaches two monsters of the tape's thirty-one " +
+			"because the walk stalls at {83,45} against the reference {49,63} — home: the walk " +
+			"and monster-RNG beans. Gold is untouched for the same reason (autoGoldPickup has " +
+			"no tile to stand on)",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",
@@ -141,7 +141,7 @@ func TestLiveBootOracleIsDeterministic(t *testing.T) {
 func replayTheLiveTape(t *testing.T) tapeRun {
 	t.Helper()
 
-	return replayTheTapeFrom(t, liveBootSource(t), tapeWiringUpstream)
+	return replayTheTapeFrom(t, liveBootSource(t), tapeWiringLiveAI)
 }
 
 // liveBootHeroEntries exports one live replay and stages the reference beside it.

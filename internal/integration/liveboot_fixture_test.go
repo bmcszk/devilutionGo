@@ -59,12 +59,10 @@ const (
 	liveBootAutomapActive = false
 )
 
-// The replay's own end state, measured through the chain this wave landed: the
-// tape's clicks reach ONE monster over the boot save's level image (the reference
-// hero reaches thirty-one), and that kill's award is 360 experience.
+// Measured live replay: two kills, 406 experience, end tile {83,45}.
 const (
-	liveBootKills       = 1
-	liveBootReplayedExp = 360
+	liveBootKills       = 2
+	liveBootReplayedExp = 406
 )
 
 // liveBootCell is one occupied cell of a save grid: the value the grid stores
