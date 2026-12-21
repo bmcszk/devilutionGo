@@ -59,10 +59,12 @@ const (
 	liveBootAutomapActive = false
 )
 
-// Measured live replay: two kills, 406 experience, end tile {83,45}.
+// Measured live replay: nineteen kills, 2298 experience, end tile {17,50}.
 const (
-	liveBootKills       = 2
-	liveBootReplayedExp = 406
+	liveBootKills       = 19
+	liveBootReplayedExp = 2298
+	liveBootReplayLevel = 2
+	liveBootReplayGold  = 100
 )
 
 // liveBootCell is one occupied cell of a save grid: the value the grid stores
