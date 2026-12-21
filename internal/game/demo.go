@@ -47,6 +47,10 @@ type DemoReplay struct {
 	// booted records that the hydrate command was submitted, so a second replay on
 	// the same adapter does not boot twice.
 	booted bool
+	// frame is the per-pass hook that runs on every pass, tick or render.
+	frame    func(tick uint32, progress uint8)
+	pointer  PointerSink
+	progress uint8
 	// verbs is the per-tick phase hook: the driver submits the tick's gameplay
 	// commands (ProcessPlayers and its siblings) AFTER the recorded inputs are
 	// buffered and BEFORE the pass, which is the ProcessInput -> ProcessPlayers
@@ -90,10 +94,25 @@ type DemoRecordCounts struct {
 	Customs int
 }
 
+// PointerSink receives the raw pointer and key records before they are buffered.
+type PointerSink interface {
+	MouseMotion(x, y uint16)
+	Button(down bool)
+	KeyDown(sym uint32)
+	KeyUp(sym uint32)
+}
+
 // NewDemoReplay binds the adapter to the kernel that will run the passes.
 func NewDemoReplay(k *kernel.Kernel) *DemoReplay {
 	return &DemoReplay{kernel: k}
 }
+
+func (d *DemoReplay) WithFrameHook(hook func(tick uint32, progress uint8)) *DemoReplay {
+	d.frame = hook
+	return d
+}
+
+func (d *DemoReplay) WithPointer(sink PointerSink) *DemoReplay { d.pointer = sink; return d }
 
 // WithClickRouter wires the tape-true click resolution onto the replay: every recorded
 // left press resolves through the router into the gameplay command it means, and that
@@ -152,15 +171,17 @@ func (d *DemoReplay) Stats() DemoReplayStats { return d.stats }
 
 // Tick closes the tick boundary the stream recorded: the buffered inputs are
 // submitted at the current tick and the kernel runs its single ordered pass.
-func (d *DemoReplay) Tick(uint8) {
+func (d *DemoReplay) Tick(progress uint8) {
 	d.stats.Records.GameTicks++
+	d.progress = progress
 	d.pass()
 }
 
 // Render closes a render-only frame, which drives the same single pass as a
 // tick boundary (demomode.cpp:539-542).
-func (d *DemoReplay) Render(uint8) {
+func (d *DemoReplay) Render(progress uint8) {
 	d.stats.Records.Renders++
+	d.progress = progress
 	d.pass()
 }
 
@@ -176,6 +197,9 @@ func (d *DemoReplay) Custom(uint8) {
 // MouseMotion records the recorded pointer position for the current tick.
 func (d *DemoReplay) MouseMotion(x, y uint16) {
 	d.stats.Records.MouseMotions++
+	if d.pointer != nil {
+		d.pointer.MouseMotion(x, y)
+	}
 	d.buffer(kernel.Command{Kind: kernel.KindMouseMotion, A: int32(x), B: int32(y)})
 }
 
@@ -189,6 +213,10 @@ func (d *DemoReplay) MouseButton(button uint8, x, y, mod uint16, down bool) {
 		d.stats.Records.MouseButtonUps++
 	}
 
+	if d.pointer != nil {
+		d.pointer.MouseMotion(x, y)
+		d.pointer.Button(down)
+	}
 	d.buffer(kernel.Command{
 		Kind: kernel.KindMouseButton,
 		A:    int32(button),
@@ -218,6 +246,13 @@ func (d *DemoReplay) Key(sym uint32, mod uint16, down bool) {
 		d.stats.Records.KeyUps++
 	}
 
+	if d.pointer != nil {
+		if down {
+			d.pointer.KeyDown(sym)
+		} else {
+			d.pointer.KeyUp(sym)
+		}
+	}
 	d.buffer(kernel.Command{Kind: kernel.KindKey, A: int32(sym), B: int32(mod), Down: down})
 }
 
@@ -293,6 +328,9 @@ func (d *DemoReplay) pass() {
 
 	d.pending = nil
 
+	if d.frame != nil {
+		d.frame(d.tick, d.progress)
+	}
 	if d.verbs != nil {
 		d.verbs(d.tick)
 	}

@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	// The measured sum of the classes below; asserted on its own so a divergence the
-	// classes do not cover cannot hide inside their ranges.
-	liveBootHeroDiffBytes = 50
+	// The measured sum of the classes below; asserted on it so a divergence the classes do not cover cannot hide.
+	liveBootHeroDiffBytes = 45
 
 	persistHeroEntryName = "hero"
 )
@@ -25,19 +24,17 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the click -> destination -> walk chain: the boot rebuilds the save's own floor plan, " +
-			"but the end tile is still {83,45} against the reference's {49,63}: the panel-gated click " +
-			"router and the monster load-RNG state are the open walk blockers",
+		owner: "the walk advances past the {93,45} ping-pong to {17,50} against the reference's {49,63} " +
+			"with the tracked click chain; the load-RNG state (InitObjects/InitMonsters/InitItems/" +
+			"CreateThemeRooms) and the full AI/render-tick parity are the open walk blockers",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
-		count:   13,
-		owner: "the WALK, not the kill chain: the chain fires (two kills, 406 experience, the " +
-			"kill table written), but the hero reaches two monsters of the tape's thirty-one " +
-			"because the walk stalls at {83,45} against the reference {49,63} — home: the walk " +
-			"and monster-RNG beans. Gold is untouched for the same reason (autoGoldPickup has " +
-			"no tile to stand on)",
+		count:   8,
+		owner: "the WALK and the monster load-RNG state: nineteen kills and 2298 experience now " +
+			"reach level 2 against the reference's 2299, and gold stays 100 against 226 because " +
+			"autoGoldPickup is not wired",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",
@@ -301,8 +298,8 @@ func assertLiveBootKillChain(t *testing.T, run tapeRun) {
 		t.Fatalf("the replayed hero has %d experience, want the measured %d", hero.Experience, liveBootReplayedExp)
 	}
 
-	if hero.Level != liveBootHeroLevel || hero.Gold != liveBootHeroGold {
-		t.Fatalf("the replayed hero = (level %d, %d gold), want the boot's (%d, %d)",
-			hero.Level, hero.Gold, liveBootHeroLevel, liveBootHeroGold)
+	if hero.Level != liveBootReplayLevel || hero.Gold != liveBootReplayGold {
+		t.Fatalf("the replayed hero = (level %d, %d gold), want the measured (%d, %d)",
+			hero.Level, hero.Gold, liveBootReplayLevel, liveBootReplayGold)
 	}
 }

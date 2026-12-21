@@ -14,6 +14,7 @@ import (
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/engine/demo"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/cursor"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
@@ -57,7 +58,7 @@ const (
 // hydrated, destination-wired session. The passes are counted per recorded RECORD
 // where upstream runs the game loop once per GameTick; that deviation is named in
 // the liveboot wave log.
-const tapePinTraceHash uint64 = 0x0a6e967328622477
+const tapePinTraceHash uint64 = 0x35e6ef727dab7eed
 
 // waveOwnedKeys are the destination machine's own memory-map rows: they must not
 // differ after the tape.
@@ -98,6 +99,7 @@ type tapeLane struct {
 	lights   *light.LightList
 	kernel   *kernel.Kernel
 	probe    *cursor.StateProbe
+	tracker  *game.CursorTracker
 }
 
 // tapeLaneWiring selects the RNG verb the lane's monster registry is given: the
@@ -129,6 +131,8 @@ type warriorAnimSource struct{ class int }
 
 // TestTapeReplayFoldsToTheCommittedTraceHash pins the deterministic replay: the
 // exact trace hash, the pass count, and that the tape's clicks reached a handler.
+type tapePointer struct{ lane *tapeLane }
+
 func TestTapeReplayFoldsToTheCommittedTraceHash(t *testing.T) {
 	// when the committed tape replays through the hydrated, destination-wired
 	// session
@@ -259,12 +263,18 @@ func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiri
 
 	src := newTapeLaneFrom(t, source, wiring)
 
+	raw := readTapeFixture(t)
+	geometry := tapeGeometry(t, raw)
+	src.lane.tracker = game.NewCursorTracker(geometry, src.lane.probe, src.lane.state.Hero())
+
 	replay := game.NewDemoReplay(src.kernel).
 		WithHydrate(tapeHydrate{}).
 		WithPerTickVerbs(src.lane.perTickVerbs).
-		WithClickRouter(src.lane.clickRouter())
+		WithClickRouter(src.lane.clickRouter()).
+		WithPointer(src.lane.pointerSink()).
+		WithFrameHook(src.lane.cursorFrame())
 
-	hash, err := replay.ReplayUpstream(bytes.NewReader(readTapeFixture(t)))
+	hash, err := replay.ReplayUpstream(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatalf("ReplayUpstream: %v", err)
 	}
@@ -459,19 +469,15 @@ func (l *tapeLane) perTickVerbs(tick uint32) {
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessVision})
 }
 
-// clickRouter wires the tape's recorded presses onto the hero's destinations through
-// the same seam the window's lane uses, so the tape and the window cannot disagree
-// about what a click means.
-//
-// Deviation (home: the presenter slice): the press is counted from the hero's TILE,
-// not from the mid-step pixel, so a press landing mid-step resolves up to one tile
-// away from the pixel the player saw.
+// clickRouter resolves the tape's presses through the tracked cursor.
 func (l *tapeLane) clickRouter() *game.ClickRouter {
 	return game.NewClickRouter(l.state, nil).WithResolver(
 		func(x, y uint16) game.CursorState {
-			resolved := cursor.Select(l.probe, l.screenToTile(x, y))
-
-			return game.CursorState{Tile: resolved.Tile, Monster: resolved.Monster, Held: resolved.Held}
+			state, ok := l.tracker.Click(x, y)
+			if !ok {
+				state.Held = true
+			}
+			return state
 		},
 		func(state game.CursorState) (kernel.Command, bool) {
 			return inputbridge.MousePathCommandForCursor(
@@ -480,10 +486,50 @@ func (l *tapeLane) clickRouter() *game.ClickRouter {
 	)
 }
 
-// screenToTile maps one recorded pointer pixel onto the tile under it through the
-// production seam, reused rather than restated so the two lanes cannot drift.
-func (l *tapeLane) screenToTile(x, y uint16) world.Tile {
-	return game.ScreenToTile(l.state.Hero(), x, y)
+func tapeGeometry(t *testing.T, raw []byte) game.ScreenGeometry {
+	t.Helper()
+
+	reader := bytes.NewReader(raw)
+	if _, err := demo.ReadHeader(reader); err != nil {
+		t.Fatalf("read tape header: %v", err)
+	}
+	settings, err := demo.ReadSettings(reader)
+	if err != nil {
+		t.Fatalf("read tape settings: %v", err)
+	}
+
+	return game.ScreenGeometry{Width: int(settings.Width), Height: int(settings.Height)}
+}
+
+func (p tapePointer) MouseMotion(x, y uint16) { p.lane.tracker.MouseMove(x, y) }
+func (p tapePointer) Button(down bool)        { p.lane.tracker.Button(down) }
+func (p tapePointer) KeyDown(sym uint32) {
+	switch sym {
+	case 105:
+		p.lane.tracker.ToggleInventory()
+	case 99:
+		p.lane.tracker.ToggleCharacter()
+	case 27:
+		p.lane.tracker.ClosePanels()
+	default:
+	}
+}
+
+func (tapePointer) KeyUp(uint32) {}
+
+func (l *tapeLane) pointerSink() game.PointerSink { return tapePointer{lane: l} }
+
+func (l *tapeLane) cursorFrame() func(tick uint32, progress uint8) {
+	return func(_ uint32, progress uint8) {
+		if l.hero == nil {
+			return
+		}
+		if l.hero.Mode == entities.ModeWalk {
+			l.tracker.ResolveFrameWalking(l.state.Hero(), l.hero.Direction, l.hero.AnimInfo, progress)
+			return
+		}
+		l.tracker.ResolveFrame(l.state.Hero())
+	}
 }
 
 // tapeBlow binds the action frame's hit to the content's damage formula.

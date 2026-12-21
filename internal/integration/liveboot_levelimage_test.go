@@ -31,8 +31,8 @@ const (
 	// liveBootEndTileX and liveBootEndTileY the tape's measured end tile
 	// on the rebuilt image.
 	liveBootBorder   = 16
-	liveBootEndTileX = 83
-	liveBootEndTileY = 45
+	liveBootEndTileX = 17
+	liveBootEndTileY = 50
 
 	// The cathedral level both archives were recorded on, with the two seed words they
 	// carry for it: the generation seed and the re-generation seed.
@@ -117,9 +117,8 @@ func TestLiveBootLayoutPositionsAreTheSavesOwn(t *testing.T) {
 	assertSaveCellsAreWalkable(t, grid, "dItem", cells)
 }
 
-// TestLiveBootOracleEndTileIsInTheDungeon freezes the EDGE claim and the measured end
-// tile (<83,45> on the rebuilt image against <81,0> on the flat one): the walk itself
-// is still open, the reference ends at <49,63>.
+// TestLiveBootOracleEndTileIsInTheDungeon freezes the measured end tile on the rebuilt image.
+
 func TestLiveBootOracleEndTileIsInTheDungeon(t *testing.T) {
 	// given the live replay on the rebuilt level image
 	run := replayTheLiveTape(t)

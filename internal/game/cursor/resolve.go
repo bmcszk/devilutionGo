@@ -143,6 +143,20 @@ type probeCandidate struct {
 // wedge falls in. It is the type-safe form of upstream's flipflag.
 type Snap uint8
 
+// priorityProbe restricts the probe to one previously selected monster id.
+type priorityProbe struct {
+	Probe
+	id int
+}
+
+func (p priorityProbe) MonsterAt(tile world.Tile) (Selection, bool) {
+	selection, ok := p.Probe.MonsterAt(tile)
+	if !ok || selection.ID != p.id {
+		return Selection{}, false
+	}
+	return selection, true
+}
+
 // Resolve is CheckCursMove's resolution half for one frame: the pixel becomes a tile
 // through the camera, the tile is snapped to the diamond cell the pixel really falls
 // in (ShiftToDiamondGridAlignment), and the seven-offset probe selects a monster from
@@ -160,6 +174,30 @@ func Resolve(view tilemap.View, pixel Pixel, probe Probe, maxDunX, maxDunY int) 
 		snap = SnapFlipped
 	}
 
+	resolved := selectWith(probe, clicked, snap)
+	resolved.Flip = flip
+
+	return resolved
+}
+
+// ResolveWithPriority is Resolve with the previously selected monster's priority pass.
+func ResolveWithPriority(
+	view tilemap.View, pixel Pixel, probe Probe, priorityID, maxDunX, maxDunY int,
+) Cursor {
+	tileX, tileY := tilemap.ConvertToTileGrid(view, pixel.X, pixel.Y)
+	snappedX, snappedY, flip := tilemap.ShiftToDiamondGridAlignment(
+		pixel.X, pixel.Y, tileX, tileY, maxDunX, maxDunY)
+	clicked := world.Tile{X: snappedX, Y: snappedY}
+	snap := SnapUnflipped
+	if flip {
+		snap = SnapFlipped
+	}
+	if priorityID != None {
+		id, position := selectMonster(priorityProbe{Probe: probe, id: priorityID}, clicked, snap)
+		if id != None {
+			return Cursor{Tile: position, Monster: id, Flip: flip}
+		}
+	}
 	resolved := selectWith(probe, clicked, snap)
 	resolved.Flip = flip
 
