@@ -59,10 +59,10 @@ const (
 	liveBootAutomapActive = false
 )
 
-// Measured live replay: nineteen kills, 2298 experience, end tile {17,50}.
+// Measured live replay with the load-RNG replay: fifteen kills, 2256 experience, end tile {33,68}.
 const (
-	liveBootKills       = 19
-	liveBootReplayedExp = 2298
+	liveBootKills       = 15
+	liveBootReplayedExp = 2256
 	liveBootReplayLevel = 2
 	liveBootReplayGold  = 100
 )

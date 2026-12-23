@@ -36,6 +36,8 @@ type Loaded struct {
 	// the persist decoder produced. The session keeps it for the export and for
 	// the formulas that read it; a nil pointer means the caller had no entity.
 	Hero *entities.Player
+	// Replay runs the level-load consumers the save's own load applies to the RNG.
+	Replay func(*kernel.Streams)
 }
 
 // LoadSource serves the decoded save a hydrate command writes: the seam the
@@ -109,10 +111,14 @@ func RegisterHydrate(k *kernel.Kernel, live *Session, source LoadSource) {
 
 // hydrateHandler applies one HydrateSession command.
 func hydrateHandler(live *Session, source LoadSource) kernel.Handler {
-	return func(kernel.Command, *kernel.Streams) []kernel.Event {
+	return func(_ kernel.Command, streams *kernel.Streams) []kernel.Event {
 		loaded, ok := source.Loaded()
 		if !ok || !live.hydrate(loaded) {
 			return nil
+		}
+
+		if loaded.Replay != nil {
+			loaded.Replay(streams)
 		}
 
 		return []kernel.Event{{

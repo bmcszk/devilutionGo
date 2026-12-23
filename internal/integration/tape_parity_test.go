@@ -98,6 +98,7 @@ type tapeLane struct {
 	visions  *light.VisionList
 	lights   *light.LightList
 	kernel   *kernel.Kernel
+	streams  *kernel.Streams
 	probe    *cursor.StateProbe
 	tracker  *game.CursorTracker
 }
@@ -290,6 +291,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	if !ok {
 		t.Fatal("the production import could not decode the boot save")
 	}
+	loaded = attachLoadReplay(t, loaded, source)
 
 	state := world.NewState()
 	floor := items.NewRegistry(state)
@@ -308,7 +310,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	lane := &tapeLane{
 		state: state, registry: registry, floor: floor, hero: loaded.Hero,
 		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Hero: loaded.Hero},
-		visions: visions, lights: lights, kernel: k,
+		visions: visions, lights: lights, kernel: k, streams: streams,
 		probe: cursor.NewStateProbe(state, registry),
 	}
 
