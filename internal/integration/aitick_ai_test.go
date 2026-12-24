@@ -119,7 +119,7 @@ func TestTapeRenderFramesDoNotDriveGameLogic(t *testing.T) {
 	}
 }
 
-// TestLiveBootLoaderAppliesTheMonsterLoadFixes pins LoadMonster's two rewrites at
+// TestLiveBootLoaderAppliesTheMonsterLoadFixes pins LoadMonster's three rewrites at
 // the production decode boundary (loadsave.cpp:689, :763-766): the frame counter
 // is stored +1 and restored -1, and the saved leader byte 0 is NoLeader.
 func TestLiveBootLoaderAppliesTheMonsterLoadFixes(t *testing.T) {
