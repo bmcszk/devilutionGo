@@ -76,6 +76,10 @@ func (w StateWorld) MonsterStep(tile world.Tile) bool {
 		return false
 	}
 
+	if w.State.HeroFuture() == tile {
+		return false
+	}
+
 	return grid.IsTileWalkable(tile.X, tile.Y)
 }
 
@@ -121,11 +125,12 @@ func (w StateWorld) TileLit(tile Point) bool {
 // session holds.
 func (w StateWorld) Targets() []Target {
 	hero := w.State.Hero()
+	future := w.State.HeroFuture()
 
 	return []Target{{
 		ID:     MyPlayerID,
 		Tile:   Point{X: hero.X, Y: hero.Y},
-		Future: Point{X: hero.X, Y: hero.Y},
+		Future: Point{X: future.X, Y: future.Y},
 	}}
 }
 

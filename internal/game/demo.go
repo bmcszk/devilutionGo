@@ -57,6 +57,9 @@ type DemoReplay struct {
 	// order a real GameLogic runs (diablo.cpp:1526-1531). A nil hook leaves the
 	// replay driving the recorded input alone.
 	verbs func(tick uint32)
+	// inPass marks the frame hook running inside a live pass, so a frame command
+	// queues for the next tick (ProcessInput's RepeatPlayerAction order).
+	inPass bool
 }
 
 // DemoReplayStats is the accounting of one replay: the record histogram, the
@@ -169,6 +172,18 @@ func (d *DemoReplay) ReplayUpstream(stream io.Reader) (uint64, error) {
 // Stats returns the accounting of the last replay.
 func (d *DemoReplay) Stats() DemoReplayStats { return d.stats }
 
+// QueueCommand buffers a command a frame hook raised: ProcessInput commands queue
+// for the next GameTick (diablo.cpp:240-241, :1528).
+func (d *DemoReplay) QueueCommand(command kernel.Command) {
+	if d.inPass {
+		command.Tick = d.tick + 1
+	} else {
+		command.Tick = d.tick
+	}
+	d.pending = append(d.pending, command)
+	d.stats.Commands++
+}
+
 // Tick closes the tick boundary the stream recorded: the buffered inputs are
 // submitted at the current tick and the kernel runs its single ordered pass.
 func (d *DemoReplay) Tick(progress uint8) {
@@ -177,12 +192,14 @@ func (d *DemoReplay) Tick(progress uint8) {
 	d.pass()
 }
 
-// Render closes a render-only frame, which drives the same single pass as a
-// tick boundary (demomode.cpp:539-542).
+// Render closes a render-only frame: upstream's !runGameLoop arm runs ProcessInput
+// and draws, never GameLogic (diablo.cpp:925-941).
 func (d *DemoReplay) Render(progress uint8) {
 	d.stats.Records.Renders++
 	d.progress = progress
-	d.pass()
+	if d.frame != nil {
+		d.frame(d.tick, progress)
+	}
 }
 
 // QuitPass runs the pass a quit record owns before Quit is delivered: it is a
@@ -328,14 +345,16 @@ func (d *DemoReplay) pass() {
 
 	d.pending = nil
 
-	if d.frame != nil {
-		d.frame(d.tick, d.progress)
-	}
-	if d.verbs != nil {
-		d.verbs(d.tick)
-	}
-
-	d.noteHydrated(d.kernel.Pass(d.tick))
+	d.inPass = true
+	d.noteHydrated(d.kernel.PassBetween(d.tick, func() {
+		if d.frame != nil {
+			d.frame(d.tick, d.progress)
+		}
+		if d.verbs != nil {
+			d.verbs(d.tick)
+		}
+	}))
+	d.inPass = false
 	d.tick++
 }
 

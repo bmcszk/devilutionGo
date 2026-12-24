@@ -134,7 +134,8 @@ func scavenge(s *ai.State, monster *entities.Monster) {
 
 // eat is StartEating's effect (monster.cpp:2226-2250): the non-Hellfire heal of one
 // whole point, then the goal clears once the monster is back above three quarters.
-func eat(_ *ai.State, monster *entities.Monster) {
+func eat(s *ai.State, monster *entities.Monster) {
+	ai.StartEating(s, monster)
 	monster.HitPoints += 1 << fixedShift
 
 	target := monster.MaxHitPoints/2 + monster.MaxHitPoints/4

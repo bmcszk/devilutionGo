@@ -219,6 +219,24 @@ func ReplayLoad(req LoadReplayRequest, streams *kernel.Streams) (LoadReplayResul
 	}, nil
 }
 
+// LevelMonsterTypeRows returns the level's slot -> monstdat row mapping that
+// GetLevelMTypes draws from the dungeon seed (monster.cpp:434).
+func LevelMonsterTypeRows(req LoadReplayRequest, streams *kernel.Streams) ([]int, error) {
+	d, err := newLoadWorld(req, streams)
+	if err != nil {
+		return nil, err
+	}
+	d.reseed(req.Seed)
+	if err := d.getLevelMTypes(); err != nil {
+		return nil, err
+	}
+	rows := make([]int, len(d.monTypes))
+	for i := range d.monTypes {
+		rows[i] = d.monTypes[i].rowIndex
+	}
+	return rows, nil
+}
+
 func newLoadWorld(req LoadReplayRequest, streams *kernel.Streams) (*loadWorld, error) {
 	d := &loadWorld{req: req, streams: streams}
 	d.rnd = kernel.StreamRnd(streams, kernel.VanillaStream)

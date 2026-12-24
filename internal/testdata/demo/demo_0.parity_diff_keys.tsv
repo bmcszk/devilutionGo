@@ -112,7 +112,6 @@ game.monsters.futureY	31
 game.monsters.goal	31
 game.monsters.hitPoints	31
 game.monsters.intelligence	1
-game.monsters.leader	31
 game.monsters.level	18
 game.monsters.levelType	26
 game.monsters.maxDamage	22

@@ -102,6 +102,14 @@ func (m MonsterRecord) Encode(derived MonsterDerived, walking MonsterWalking) []
 	return out.buf
 }
 
+// leaderByte maps NoLeader to the saved 0 (loadsave.cpp:1608).
+func leaderByte(leader uint8) uint8 {
+	if leader == 255 {
+		return 0
+	}
+	return leader
+}
+
 // lightByte is the stored light id: NO_LIGHT maps to 0, everything else is
 // written as-is (loadsave.cpp:1613-1617).
 func (m MonsterRecord) lightByte() int8 {
@@ -202,7 +210,7 @@ func (m MonsterRecord) encodeTail(out *recordWriter, derived MonsterDerived, wal
 	out.le16(m.Resistance)
 	out.zeroes(2) // Alignment
 	out.i32(m.TalkMsg)
-	out.u8(m.Leader)
+	out.u8(leaderByte(m.Leader))
 	out.u8(m.LeaderRelation)
 	out.u8(m.PackSize)
 	out.u8(uint8(m.lightByte()))

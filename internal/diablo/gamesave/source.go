@@ -98,10 +98,24 @@ func (s Source) decodeMonsters() ([]entities.Monster, error) {
 			return nil, fmt.Errorf("gamesave: monster record %d: %w", i, err)
 		}
 
+		applyLoadMonsterFixes(&monster)
 		live = append(live, monster)
 	}
 
 	return live, nil
+}
+
+// applyLoadMonsterFixes applies LoadMonster's compatibility rewrites
+// (loadsave.cpp:689, :763-766): the stored counter is one higher, leader 0 is
+// NoLeader and a petrified mode freezes interpolation.
+func applyLoadMonsterFixes(monster *entities.Monster) {
+	monster.AnimInfo.TickCounterOfCurrentFrame--
+	if monster.Leader == 0 {
+		monster.Leader = 255
+	}
+	if monster.Mode == 15 {
+		monster.AnimInfo.IsPetrified = true
+	}
 }
 
 // decodeFloor decodes every dropped-item record in SaveDroppedItems order.

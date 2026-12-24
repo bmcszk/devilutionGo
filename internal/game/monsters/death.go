@@ -35,7 +35,7 @@ func killMonster(
 ) []kernel.Event {
 	tile := world.Tile{X: monster.Position.Tile.X, Y: monster.Position.Tile.Y}
 
-	monsterDeathState(reg, monster)
+	monsterDeathState(reg, id, monster)
 	reg.countKill(id, int(monster.LevelType))
 	reseedForLoot(reg, monster, stream)
 	events := lootDeath(reg, id, tile, stream)
@@ -93,13 +93,24 @@ func questKill(reg *Registry, id int) {
 // cleared goal, unless the monster is petrified).
 //
 // The tile keeps its occupancy so the corpse stays findable.
-func monsterDeathState(reg *Registry, monster *entities.Monster) {
+func monsterDeathState(reg *Registry, id int, monster *entities.Monster) {
 	monster.HitPoints = 0
 
 	if onDeath := reg.opts.Content.OnDeath; onDeath != nil {
 		onDeath(monster)
 	}
 
+	if startDeath := reg.opts.Content.StartDeath; startDeath != nil {
+		startDeath(reg, id, monster)
+	}
+
+	from := world.Tile{X: monster.Position.Tile.X, Y: monster.Position.Tile.Y}
+	future := world.Tile{X: monster.Position.Future.X, Y: monster.Position.Future.Y}
+	old := world.Tile{X: monster.Position.Old.X, Y: monster.Position.Old.Y}
+	reg.ReleaseMonster(id, from)
+	reg.ReleaseMonster(id, future)
+
 	monster.Position.Tile = monster.Position.Old
 	monster.Position.Future = monster.Position.Old
+	reg.OccupyAt(id, old)
 }

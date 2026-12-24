@@ -47,7 +47,7 @@ func WalkInDirection(s *State, monster *entities.Monster, direction int8) {
 	monster.Var1 = int16(deltaX)
 	monster.Var2 = int16(deltaY)
 	monster.Var3 = direction
-	NewMonsterAnim(s, monster, GraphicWalk, uint8(direction), animation.FlagProcessAnimationPending, 0, 0)
+	NewMonsterAnim(s, monster, GraphicWalk, uint8(direction), animation.FlagProcessAnimationPending, -1, 0)
 }
 
 // OccupyTile writes a STANDING monster's occupancy on a tile (Monster::occupyTile
@@ -136,7 +136,20 @@ func NewMonsterAnim(s *State, monster *entities.Monster, graphic, direction uint
 		animation.NewAnimationOptions{
 			Flags: flags, NumSkippedFrames: skipped, DistributeFramesBeforeFrame: distributeBefore,
 		})
+	monster.Flags &^= FlagLockAnimation | FlagAllowSpecial
 	monster.Direction = direction
+}
+
+// ChangeMonsterAnim is Monster::changeAnimationData (monster.h:301-316): rebind the
+// graphic's frame count and rate in place, preserving the current frame.
+func ChangeMonsterAnim(s *State, monster *entities.Monster, graphic uint8) {
+	spec, ok := s.Registry.Type(monsterID(s, monster))
+	if !ok {
+		return
+	}
+
+	index := min(int(graphic), len(spec.Animation.Frames)-1)
+	monster.AnimInfo.ChangeAnimationData(int(spec.Animation.Frames[index]), int(spec.Animation.Rate[index]))
 }
 
 // MStartStand is M_StartStand (monster.cpp:3937-3950): back to standing, with the
@@ -145,7 +158,11 @@ func NewMonsterAnim(s *State, monster *entities.Monster, graphic, direction uint
 // that just arrived re-acquires what it can see.
 func MStartStand(s *State, monster *entities.Monster, direction int8) {
 	ClearMVars(monster)
-	NewMonsterAnim(s, monster, GraphicStand, uint8(direction), animation.FlagNone, 0, 0)
+	if monster.Flags&FlagGolem != 0 {
+		NewMonsterAnim(s, monster, GraphicWalk, uint8(direction), animation.FlagNone, 0, 0)
+	} else {
+		NewMonsterAnim(s, monster, GraphicStand, uint8(direction), animation.FlagNone, 0, 0)
+	}
 	monster.Var1 = int16(monster.Mode)
 	monster.Var2 = 0
 	monster.Mode = ModeStand
@@ -209,7 +226,11 @@ func IsPlayerMinion(monster *entities.Monster) bool { return monster.Summoned }
 // animation's last frame, and bumps var2 (the "how long have I been standing"
 // counter the Overlord family reads).
 func MonsterIdle(s *State, monster *entities.Monster) {
-	NewMonsterAnim(s, monster, GraphicStand, monster.Direction, animation.FlagNone, 0, 0)
+	if monster.Flags&FlagGolem != 0 {
+		ChangeMonsterAnim(s, monster, GraphicWalk)
+	} else {
+		ChangeMonsterAnim(s, monster, GraphicStand)
+	}
 
 	if monster.AnimInfo.IsLastFrame() {
 		UpdateEnemy(s, monster)
@@ -242,6 +263,15 @@ func StartAttack(s *State, monster *entities.Monster) {
 	monster.Position.Old = monster.Position.Tile
 }
 
+// StartEating is StartEating (monster.cpp:822-831): the Special sequence's stance
+// a scavenger adopts while it eats.
+func StartEating(s *State, monster *entities.Monster) {
+	NewMonsterAnim(s, monster, GraphicSpecial, monster.Direction, animation.FlagNone, 0, 0)
+	monster.Mode = ModeSpecialMeleeAttack
+	monster.Position.Future = monster.Position.Tile
+	monster.Position.Old = monster.Position.Tile
+}
+
 // StartSpecialStand is StartSpecialStand (monster.cpp:827-834 in the special rows
 // of the behaviour table): the Special sequence's stance, which the Fallen's rally
 // enters.
@@ -268,7 +298,7 @@ func CheckStandAnimationIsLoaded(s *State, monster *entities.Monster, direction 
 	}
 
 	monster.Direction = uint8(direction)
-	NewMonsterAnim(s, monster, GraphicStand, uint8(direction), animation.FlagNone, 0, 0)
+	ChangeMonsterAnim(s, monster, GraphicStand)
 }
 
 // RandomWalk is RandomWalk (monster.cpp:1735-1753): try the wanted direction, then

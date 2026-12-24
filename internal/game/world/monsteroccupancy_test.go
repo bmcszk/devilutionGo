@@ -182,3 +182,25 @@ func TestSpawnAllowedBlocksMonsterInTown(t *testing.T) {
 		t.Fatal("SpawnAllowed in town on an occupied tile = true, want false (player.cpp:3100-3102)")
 	}
 }
+
+// TestPosOkPlayerRefusesAnInFlightMonsterCell pins player.cpp:3103: a negative
+// dMonster cell (a monster walking into the tile) is never walkable for the hero,
+// even though it is not a standing occupant.
+func TestPosOkPlayerRefusesAnInFlightMonsterCell(t *testing.T) {
+	// given a dungeon level whose tile holds a monster walking into it
+	state := world.NewState()
+	if _, ok := state.LoadLevel(openLayout(), world.Tile{X: 1, Y: 1}, 1, 1); !ok {
+		t.Fatal("LoadLevel: the open layout did not load")
+	}
+	tile := world.Tile{X: 5, Y: 5}
+	state.OccupyMonsterCellMoving(0, tile)
+	state.SetMonsterView(scriptedMonsters{0: true})
+
+	// when the hero's tile predicate judges it
+	ok := state.PosOkPlayer(tile)
+
+	// then the in-flight cell blocks the hero
+	if ok {
+		t.Fatal("PosOkPlayer accepted a tile with a negative in-flight monster cell")
+	}
+}

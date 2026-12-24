@@ -153,7 +153,7 @@ func MonsterDeath(s *State, monster *entities.Monster) {
 func MonsterSpecialAttack(s *State, monster *entities.Monster, _ uint32) (bool, []kernel.Event) {
 	var events []kernel.Event
 	spec, ok := s.Registry.Type(monsterID(s, monster))
-	if ok && monster.AnimInfo.CurrentFrame == spec.Animation.AttackFrame-1 {
+	if ok && monster.AnimInfo.CurrentFrame == spec.Animation.SpecialAttackFrame-1 {
 		events = AttackEnemy(s, monster)
 	}
 
@@ -221,9 +221,12 @@ func MonsterFadeOut(s *State, monster *entities.Monster, _ uint32) (bool, []kern
 func StartMonsterGotHit(s *State, monster *entities.Monster) {
 	NewMonsterAnim(s, monster, GraphicGotHit, monster.Direction, animation.FlagNone, 0, 0)
 	monster.Mode = ModeHitRecovery
+	from := monster.Position.Tile
+	future := monster.Position.Future
 	monster.Position.Tile = monster.Position.Old
 	monster.Position.Future = monster.Position.Old
-	ClearTile(s, monster, monster.Position.Old)
+	ClearTile(s, monster, from)
+	ClearTile(s, monster, future)
 	OccupyTile(s, monster, monster.Position.Tile)
 }
 

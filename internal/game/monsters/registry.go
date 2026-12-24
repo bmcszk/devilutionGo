@@ -55,6 +55,9 @@ type Registry struct {
 	slots []entities.Monster
 	// active holds the ids of every monster ever placed, in placement order.
 	active []int
+	// order is ActiveMonsters: the live iteration order after DeleteMonsterList's
+	// swap removals (monster.cpp:4228-4250).
+	order []int
 	// killCounts is per type index: how many of each type the session killed,
 	// which a save game writes.
 	killCounts []int32
@@ -79,10 +82,22 @@ func NewRegistry(types TypeSource, tiles MonsterTiles, opts Options) *Registry {
 // Count is how many monsters the level holds.
 func (r *Registry) Count() int { return len(r.active) }
 
-// ActiveIDs returns the live monster ids in placement (id) order: upstream's
-// ActiveMonsters list, which ProcessMonsters iterates (monster.cpp:4270-4271).
-// The slice is a copy, so a caller cannot reorder the registry.
-func (r *Registry) ActiveIDs() []int { return slices.Clone(r.active) }
+// ActiveIDs returns upstream's ActiveMonsters order, which ProcessMonsters
+// iterates (monster.cpp:4270-4271). The slice is a copy.
+func (r *Registry) ActiveIDs() []int { return slices.Clone(r.order) }
+
+// PruneInvalid is DeleteMonsterList (monster.cpp:4228-4250): invalid monsters
+// after the reserved leading slots leave ActiveMonsters by a swap with the last
+// active slot; a monster targeting the removed id loses its enemy.
+func (r *Registry) PruneInvalid() {
+	for i := r.opts.ReservedSlots; i < len(r.order); {
+		if !r.slotIsInvalid(r.order[i]) {
+			i++
+			continue
+		}
+		r.removeActive(i)
+	}
+}
 
 // OccupantAt resolves the monster id standing on a tile through the grid's
 // occupancy, ok=false for an empty tile or one whose cell is negative (a monster
@@ -160,6 +175,7 @@ func (r *Registry) Add(
 
 	r.spawn(&r.slots[id], spec, typeIndex, dir, tile, rnd, next)
 	r.active = append(r.active, id)
+	r.order = append(r.order, id)
 
 	return id, true
 }
@@ -253,6 +269,7 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 // rule (world.RuleAlreadyLoaded), not this method's.
 func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int {
 	r.active = r.active[:0]
+	r.order = r.order[:0]
 	r.died = nil
 
 	if len(r.slots) < len(monsters) {
@@ -266,6 +283,7 @@ func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int 
 
 		r.slots[i] = monsters[i]
 		r.active = append(r.active, i)
+		r.order = append(r.order, i)
 	}
 
 	for i, count := range killCounts {
@@ -299,5 +317,21 @@ func (r *Registry) countKill(id, typeIndex int) {
 
 	if r.opts.KillSink != nil {
 		r.opts.KillSink(typeIndex, r.killCounts[typeIndex])
+	}
+}
+
+func (r *Registry) slotIsInvalid(id int) bool {
+	return id >= len(r.slots) || r.slots[id].IsInvalid
+}
+
+func (r *Registry) removeActive(i int) {
+	id := r.order[i]
+	r.order[i] = r.order[len(r.order)-1]
+	r.order = r.order[:len(r.order)-1]
+	for _, otherID := range r.order {
+		other := &r.slots[otherID]
+		if other.Flags&1<<4 != 0 && int(other.Enemy) == id {
+			other.Flags |= 1 << 10
+		}
 	}
 }

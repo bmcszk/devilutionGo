@@ -12,7 +12,7 @@ import (
 
 const (
 	// The measured sum of the classes below; asserted on it so a divergence the classes do not cover cannot hide.
-	liveBootHeroDiffBytes = 45
+	liveBootHeroDiffBytes = 50
 
 	persistHeroEntryName = "hero"
 )
@@ -24,17 +24,19 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the walk advances past the {93,45} ping-pong to {33,68} against the reference's {49,63} " +
-			"with the tracked click chain and the load-RNG replay; the full AI decision tree/" +
-			"render-tick parity and item pickup/auto-equip are the open walk blockers",
+		owner: "the walk now ends at {37,67} against the reference's {49,63} (distance 12, was 16) " +
+			"with the tracked click chain, load-RNG replay and render-tick cadence; the remaining " +
+			"9 reference-kill click resolutions and item pickup/auto-equip are the open owners",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
-		count:   8,
-		owner: "the walk and the full AI decision tree: fifteen kills and 2256 experience now " +
-			"reach level 2 against the reference's 2299, and gold stays 100 against 226 because " +
-			"autoGoldPickup is not wired",
+		count:   13,
+		owner: "the corrected level type table now awards the real monster experience: 19 kills " +
+			"and 1456 experience stay level 1 against the reference's 31 kills / 2299 / level 2; " +
+			"the missing 9 reference kills (ids 5,10,20,29,53,59,64,91,100) are clicks whose " +
+			"cursor target differs (remaining click-chain target resolution), and gold stays 100 " +
+			"against 226 because autoGoldPickup is not wired",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",

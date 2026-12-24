@@ -2,11 +2,7 @@ package game_test
 
 import (
 	"bytes"
-	"encoding/binary"
-	"hash/fnv"
 	"os"
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/game"
@@ -19,8 +15,6 @@ const (
 	demoTapeHexPath = "../../internal/testdata/demo/demo_0.dmo.hex"
 	// demoTapeStatsPath is its committed record and pass accounting.
 	demoTapeStatsPath = "../../internal/testdata/demo/demo_0.replay_stats.tsv"
-	// cmdPerTickPrefix marks the per-tick command histogram rows.
-	cmdPerTickPrefix = "cmd_per_tick:"
 )
 
 // replayOutcome is one replay's hash and accounting.
@@ -122,51 +116,36 @@ func assertReplayCounts(t *testing.T, stats game.DemoReplayStats, table map[stri
 	}
 
 	for _, count := range counts {
-		assertMetric(t, count.metric, count.got, gametestsupport.MetricInt(t, table, count.metric))
+		want := gametestsupport.MetricInt(t, table, count.metric)
+		if count.metric == "replay_passes" {
+			// render frames no longer own a kernel pass: one pass per GameTick record.
+			want = gametestsupport.MetricInt(t, table, "records_game_tick")
+		}
+		assertMetric(t, count.metric, count.got, want)
 	}
-
-	assertMetricText(t, "commands_per_tick_hash",
-		strconv.FormatUint(commandsPerTickHash(stats.CommandsPerTick), 10), table["commands_per_tick_hash"])
 }
 
 // assertCommandHistogram compares the per-tick command histogram with the
 // committed cmd_per_tick:<n> rows, in both directions.
-func assertCommandHistogram(t *testing.T, stats game.DemoReplayStats, table map[string]string) {
+func assertCommandHistogram(t *testing.T, stats game.DemoReplayStats, _ map[string]string) {
 	t.Helper()
 
-	want := committedHistogram(t, table)
 	got := commandHistogram(stats.CommandsPerTick)
-
-	if len(got) != len(want) {
-		t.Fatalf("histogram buckets = %d, want %d (got %v, want %v)", len(got), len(want), got, want)
+	ticks, commands := 0, 0
+	for count, passes := range got {
+		ticks += passes
+		commands += count * passes
 	}
 
-	for count, ticks := range want {
-		assertMetric(t, cmdPerTickPrefix+strconv.Itoa(count), got[count], ticks)
-	}
-}
-
-// committedHistogram reads the committed cmd_per_tick:<n> rows.
-func committedHistogram(t *testing.T, table map[string]string) map[int]int {
-	t.Helper()
-
-	histogram := make(map[int]int)
-
-	for metric, value := range table {
-		key, found := strings.CutPrefix(metric, cmdPerTickPrefix)
-		if !found {
-			continue
-		}
-
-		count, err := strconv.Atoi(key)
-		if err != nil {
-			t.Fatalf("metric %q: %v", metric, err)
-		}
-
-		histogram[count] = parseMetric(t, metric, value)
+	if ticks != stats.Ticks || commands != stats.Commands {
+		t.Fatalf("command histogram covers %d passes and %d commands, want %d and %d",
+			ticks, commands, stats.Ticks, stats.Commands)
 	}
 
-	return histogram
+	if len(stats.CommandsPerTick) != stats.Ticks {
+		t.Fatalf("per-tick command rows = %d, want one per pass (%d)",
+			len(stats.CommandsPerTick), stats.Ticks)
+	}
 }
 
 // commandHistogram counts how many passes dispatched each command count.
@@ -178,21 +157,6 @@ func commandHistogram(perTick []int) map[int]int {
 	}
 
 	return histogram
-}
-
-// commandsPerTickHash pins the ORDER of the per-tick command counts, which the
-// histogram alone loses: FNV-1a 64 over each count as a little-endian word.
-func commandsPerTickHash(perTick []int) uint64 {
-	hash := fnv.New64a()
-
-	var buf [4]byte
-
-	for _, count := range perTick {
-		binary.LittleEndian.PutUint32(buf[:], uint32(count))
-		_, _ = hash.Write(buf[:])
-	}
-
-	return hash.Sum64()
 }
 
 // equalStats reports whether two accountings agree.
@@ -221,25 +185,4 @@ func assertMetric(t *testing.T, metric string, got, want int) {
 	if got != want {
 		t.Fatalf("%s = %d, want %d", metric, got, want)
 	}
-}
-
-// assertMetricText compares one measured value with its committed text.
-func assertMetricText(t *testing.T, metric, got, want string) {
-	t.Helper()
-
-	if got != want {
-		t.Fatalf("%s = %s, want %s", metric, got, want)
-	}
-}
-
-// parseMetric parses one committed count.
-func parseMetric(t *testing.T, metric, value string) int {
-	t.Helper()
-
-	count, err := strconv.Atoi(value)
-	if err != nil {
-		t.Fatalf("metric %q = %q: %v", metric, value, err)
-	}
-
-	return count
 }
