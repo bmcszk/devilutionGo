@@ -91,6 +91,24 @@ func (s *Streams) Reseed(name string, seed uint32) bool {
 	return true
 }
 
+// State returns the named stream's current state word, ok=false when the
+// stream is unknown.
+func (s *Streams) State(name string) (uint32, bool) {
+	if s == nil {
+		return 0, false
+	}
+
+	if name == VanillaStream {
+		if s.vanilla == nil {
+			return 0, false
+		}
+
+		return s.vanilla.State(), true
+	}
+
+	return 0, false
+}
+
 // Draw advances the named stream once. An unknown stream draws nothing and
 // reports false, so a handler stays honest instead of silently inventing a
 // generator.

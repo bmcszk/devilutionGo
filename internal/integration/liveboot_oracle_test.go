@@ -24,15 +24,15 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the walk advances past the {93,45} ping-pong to {17,50} against the reference's {49,63} " +
-			"with the tracked click chain; the load-RNG state (InitObjects/InitMonsters/InitItems/" +
-			"CreateThemeRooms) and the full AI/render-tick parity are the open walk blockers",
+		owner: "the walk advances past the {93,45} ping-pong to {33,68} against the reference's {49,63} " +
+			"with the tracked click chain and the load-RNG replay; the full AI decision tree/" +
+			"render-tick parity and item pickup/auto-equip are the open walk blockers",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   8,
-		owner: "the WALK and the monster load-RNG state: nineteen kills and 2298 experience now " +
+		owner: "the walk and the full AI decision tree: fifteen kills and 2256 experience now " +
 			"reach level 2 against the reference's 2299, and gold stays 100 against 226 because " +
 			"autoGoldPickup is not wired",
 	},
