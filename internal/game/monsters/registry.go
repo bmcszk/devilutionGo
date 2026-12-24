@@ -55,6 +55,8 @@ type Registry struct {
 	slots []entities.Monster
 	// active holds the ids of every monster ever placed, in placement order.
 	active []int
+	// order is the ActiveMonsters live iteration order, maintained across swap removals.
+	order []int
 	// killCounts is per type index: how many of each type the session killed,
 	// which a save game writes.
 	killCounts []int32
@@ -79,10 +81,20 @@ func NewRegistry(types TypeSource, tiles MonsterTiles, opts Options) *Registry {
 // Count is how many monsters the level holds.
 func (r *Registry) Count() int { return len(r.active) }
 
-// ActiveIDs returns the live monster ids in placement (id) order: upstream's
-// ActiveMonsters list, which ProcessMonsters iterates (monster.cpp:4270-4271).
-// The slice is a copy, so a caller cannot reorder the registry.
-func (r *Registry) ActiveIDs() []int { return slices.Clone(r.active) }
+// ActiveIDs returns upstream's ActiveMonsters order, which ProcessMonsters
+// iterates (monster.cpp:4270-4271). The slice is a copy.
+func (r *Registry) ActiveIDs() []int { return slices.Clone(r.order) }
+
+// PruneInvalid swap-removes invalid monsters after the reserved slots and flags their pursuers enemy-less.
+func (r *Registry) PruneInvalid() {
+	for i := r.opts.ReservedSlots; i < len(r.order); {
+		if !r.slotIsInvalid(r.order[i]) {
+			i++
+			continue
+		}
+		r.removeActive(i)
+	}
+}
 
 // OccupantAt resolves the monster id standing on a tile through the grid's
 // occupancy, ok=false for an empty tile or one whose cell is negative (a monster
@@ -160,6 +172,7 @@ func (r *Registry) Add(
 
 	r.spawn(&r.slots[id], spec, typeIndex, dir, tile, rnd, next)
 	r.active = append(r.active, id)
+	r.order = append(r.order, id)
 
 	return id, true
 }
@@ -240,19 +253,10 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 	return monster, spec, true
 }
 
-// Restore replaces the registry's live set with the monsters a decoded save
-// carries, in the save's own id order, and returns how many it wrote. It is the
-// loaded sibling of Add and it consumes NO RNG draw: the seeds, the hit points
-// and the animation frames are the save's words, not fresh rolls
-// (loadsave.cpp:1508-1620 restores every one of them).
-//
-// It writes NO occupancy: the save's grid is the occupancy authority — an in-flight monster's cell is negative.
-//
-// It is idempotent per call only in the sense that it REPLACES: a second call
-// re-writes the same slots. The exclusivity of the two boot paths is the gate's
-// rule (world.RuleAlreadyLoaded), not this method's.
+// Restore replaces the live set and kill counts from a save without consuming RNG or writing occupancy.
 func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int {
 	r.active = r.active[:0]
+	r.order = r.order[:0]
 	r.died = nil
 
 	if len(r.slots) < len(monsters) {
@@ -266,6 +270,7 @@ func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int 
 
 		r.slots[i] = monsters[i]
 		r.active = append(r.active, i)
+		r.order = append(r.order, i)
 	}
 
 	for i, count := range killCounts {
@@ -299,5 +304,21 @@ func (r *Registry) countKill(id, typeIndex int) {
 
 	if r.opts.KillSink != nil {
 		r.opts.KillSink(typeIndex, r.killCounts[typeIndex])
+	}
+}
+
+func (r *Registry) slotIsInvalid(id int) bool {
+	return id >= len(r.slots) || r.slots[id].IsInvalid
+}
+
+func (r *Registry) removeActive(i int) {
+	id := r.order[i]
+	r.order[i] = r.order[len(r.order)-1]
+	r.order = r.order[:len(r.order)-1]
+	for _, otherID := range r.order {
+		other := &r.slots[otherID]
+		if other.Flags&1<<4 != 0 && int(other.Enemy) == id {
+			other.Flags |= 1 << 10
+		}
 	}
 }

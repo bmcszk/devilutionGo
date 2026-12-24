@@ -132,6 +132,9 @@ type Animation struct {
 	// AttackFrame is animFrameNum, the frame of the Attack sequence on which the
 	// blow lands (monster.cpp:1293: currentFrame == animFrameNum - 1).
 	AttackFrame int8
+	// SpecialAttackFrame is animFrameNumSpecial, the frame of the Special
+	// sequence on which the special blow lands (monster.cpp:1362).
+	SpecialAttackFrame int8
 }
 
 // LevelBand is the inclusive dungeon-level range a type spawns on.
@@ -184,6 +187,9 @@ type Content struct {
 	// OnDeath writes the content's death state (Diablo: MonsterMode::Death and
 	// MonsterGoal::None unless the monster is petrified).
 	OnDeath func(m *entities.Monster)
+	// StartDeath binds the death animation after OnDeath (Diablo: NewMonsterAnim
+	// Death, monster.cpp:4020-4027). A nil hook leaves the current animation.
+	StartDeath func(reg *Registry, id int, m *entities.Monster)
 	// OnHit is the non-lethal-hit hook: it runs after the damage word lands on a
 	// monster that is still alive, so the content can start the hit-recovery
 	// stance (Diablo: M_StartHit -> StartMonsterGotHit on a hard hit,
@@ -218,6 +224,9 @@ type Options struct {
 	// Capacity is the monster array size the game budgets (Diablo: MaxMonsters =
 	// 200, monster.h:38).
 	Capacity int
+	// ReservedSlots is the leading slot count DeleteMonsterList never removes
+	// (Diablo: ReservedMonsterSlotsForGolems = 4, monster.cpp:129, :4230).
+	ReservedSlots int
 	// HitPointsShift is the scale of one whole hit point in the monster's hit
 	// point word (Diablo: 6, Fixed26_6; engine/fixed_point.hpp).
 	HitPointsShift uint

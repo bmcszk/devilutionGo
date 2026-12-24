@@ -31,7 +31,7 @@ func NewStateProbe(state *world.State, registry *monsters.Registry) *StateProbe 
 // minion answers ok=true with Selectable=false, so a caller's probe order stays
 // readable.
 func (p *StateProbe) MonsterAt(tile world.Tile) (Selection, bool) {
-	id, ok := p.state.MonsterIDAt(tile)
+	id, ok := p.state.MonsterOccupantAt(tile)
 	if !ok {
 		return Selection{}, false
 	}

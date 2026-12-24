@@ -70,11 +70,11 @@ var monsterClasses = map[string]combat.MonsterClass{
 // monstdatColumnIndexes is the set of header names LoadTypeTable reads, resolved
 // once per table.
 type monstdatColumnIndexes struct {
-	id, name, frames, rate, level, hpMin, hpMax, ai, intelligence int
-	minDamage, maxDamage, minDamageSpecial, maxDamageSpecial      int
-	armorClass, monsterClass, exp                                 int
-	animFrameNum, selectionRegion, minDunLvl, maxDunLvl, avail    int
-	toHit                                                         int
+	id, name, frames, rate, level, hpMin, hpMax, ai, intelligence                   int
+	minDamage, maxDamage, minDamageSpecial, maxDamageSpecial                        int
+	armorClass, monsterClass, exp                                                   int
+	animFrameNum, animFrameNumSpecial, selectionRegion, minDunLvl, maxDunLvl, avail int
+	toHit                                                                           int
 }
 
 // monstdatNumbers is one row's numeric columns, parsed together.
@@ -134,6 +134,7 @@ func monstdatColumns(t *enginetxtdata.Table) (monstdatColumnIndexes, error) {
 		{"frames[6]", &columns.frames},
 		{"rate[6]", &columns.rate},
 		{"animFrameNum", &columns.animFrameNum},
+		{"animFrameNumSpecial", &columns.animFrameNumSpecial},
 		{"toHit", &columns.toHit},
 		{"selectionRegion", &columns.selectionRegion},
 		{"minDunLvl", &columns.minDunLvl},
@@ -287,6 +288,12 @@ func parseMonstdatAnimation(row []string, columns monstdatColumnIndexes,
 	}
 
 	animation.AttackFrame = int8(attackFrame)
+
+	specialAttackFrame, err := parseMonstdatInt(row, columns.animFrameNumSpecial, id, "animFrameNumSpecial")
+	if err != nil {
+		return animation, err
+	}
+	animation.SpecialAttackFrame = int8(specialAttackFrame)
 
 	return animation, nil
 }
