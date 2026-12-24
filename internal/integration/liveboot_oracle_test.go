@@ -26,7 +26,9 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		count:   4,
 		owner: "the walk now ends at {37,67} against the reference's {49,63} (distance 12, was 16) " +
 			"with the tracked click chain, load-RNG replay and render-tick cadence; the remaining " +
-			"9 reference-kill click resolutions and item pickup/auto-equip are the open owners",
+			"12 reference kill counts are 11 seed-matched boot ids (ids 5,9,10,16,20,29,35,53,64,91,100) " +
+			"plus the reference save's extra MT_GZOMBIE kill-count row with no boot record; item " +
+			"pickup/auto-equip is the other open owner",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
@@ -34,9 +36,11 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		count:   13,
 		owner: "the corrected level type table now awards the real monster experience: 19 kills " +
 			"and 1456 experience stay level 1 against the reference's 31 kills / 2299 / level 2; " +
-			"the missing 9 reference kills (ids 5,10,20,29,53,59,64,91,100) are clicks whose " +
-			"cursor target differs (remaining click-chain target resolution), and gold stays 100 " +
-			"against 226 because autoGoldPickup is not wired",
+			"the missing 12 reference kill counts are 11 seed-matched boot ids " +
+			"(ids 5,9,10,16,20,29,35,53,64,91,100) plus the reference save's extra MT_GZOMBIE " +
+			"kill-count row with no boot record, clicks whose cursor target differs (remaining " +
+			"click-chain target resolution), and gold stays 100 against 226 because autoGoldPickup " +
+			"is not wired",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",

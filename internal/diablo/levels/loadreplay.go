@@ -219,8 +219,7 @@ func ReplayLoad(req LoadReplayRequest, streams *kernel.Streams) (LoadReplayResul
 	}, nil
 }
 
-// LevelMonsterTypeRows returns the level's slot -> monstdat row mapping that
-// GetLevelMTypes draws from the dungeon seed (monster.cpp:434).
+// LevelMonsterTypeRows returns the level's slot-to-monstdat-row mapping drawn from the dungeon seed.
 func LevelMonsterTypeRows(req LoadReplayRequest, streams *kernel.Streams) ([]int, error) {
 	d, err := newLoadWorld(req, streams)
 	if err != nil {

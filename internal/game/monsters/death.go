@@ -91,8 +91,6 @@ func questKill(reg *Registry, id int) {
 // position resets to where the monster stood, and the content's death hook writes
 // whatever state its own monster kinds need (Diablo: the death animation and the
 // cleared goal, unless the monster is petrified).
-//
-// The tile keeps its occupancy so the corpse stays findable.
 func monsterDeathState(reg *Registry, id int, monster *entities.Monster) {
 	monster.HitPoints = 0
 

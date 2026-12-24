@@ -62,9 +62,7 @@ func (g *Grid) OccupyMonster(id int, tile Tile) bool {
 	return true
 }
 
-// ReleaseMonster clears the occupancy M_ClearSquares clears (monster.cpp:3948-3955):
-// the cell holds this monster's id + 1, so a release of an id that stands
-// elsewhere changes nothing. It reports whether a cell was cleared.
+// ReleaseMonster clears the tile when it holds this monster's id + 1 or its negation.
 func (g *Grid) ReleaseMonster(id int, tile Tile) bool {
 	if !InDungeonBounds(tile.X, tile.Y) {
 		return false

@@ -140,8 +140,7 @@ func NewMonsterAnim(s *State, monster *entities.Monster, graphic, direction uint
 	monster.Direction = direction
 }
 
-// ChangeMonsterAnim is Monster::changeAnimationData (monster.h:301-316): rebind the
-// graphic's frame count and rate in place, preserving the current frame.
+// ChangeMonsterAnim rebinds the graphic's frame count and rate while keeping the current frame.
 func ChangeMonsterAnim(s *State, monster *entities.Monster, graphic uint8) {
 	spec, ok := s.Registry.Type(monsterID(s, monster))
 	if !ok {

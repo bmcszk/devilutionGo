@@ -236,9 +236,7 @@ func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWil
 	s.runDestination(rec, streams, pmWillBeCalled)
 }
 
-// retargetAttack is CheckNewPath's opening switch on ACTION_ATTACKMON
-// (player.cpp:1082-1093): a dead target stops the hero, any live target's
-// future tile rebuilds the path every tick.
+// retargetAttack stops the hero on a dead target and rebuilds the path to a live target's future tile.
 func (s *Session) retargetAttack(hero *entities.Player) bool {
 	if hero.DestAction != ActionAttackMon || s.Targets == nil {
 		return false

@@ -51,14 +51,9 @@ type DemoReplay struct {
 	frame    func(tick uint32, progress uint8)
 	pointer  PointerSink
 	progress uint8
-	// verbs is the per-tick phase hook: the driver submits the tick's gameplay
-	// commands (ProcessPlayers and its siblings) AFTER the recorded inputs are
-	// buffered and BEFORE the pass, which is the ProcessInput -> ProcessPlayers
-	// order a real GameLogic runs (diablo.cpp:1526-1531). A nil hook leaves the
-	// replay driving the recorded input alone.
+	// verbs submits the tick's gameplay phase commands after the queued input commands in the same pass.
 	verbs func(tick uint32)
-	// inPass marks the frame hook running inside a live pass, so a frame command
-	// queues for the next tick (ProcessInput's RepeatPlayerAction order).
+	// inPass marks the frame hook running inside a live pass, so its commands target the next tick.
 	inPass bool
 }
 
@@ -172,8 +167,7 @@ func (d *DemoReplay) ReplayUpstream(stream io.Reader) (uint64, error) {
 // Stats returns the accounting of the last replay.
 func (d *DemoReplay) Stats() DemoReplayStats { return d.stats }
 
-// QueueCommand buffers a command a frame hook raised: ProcessInput commands queue
-// for the next GameTick (diablo.cpp:240-241, :1528).
+// QueueCommand buffers a frame hook's command; inside a live pass it targets the next tick.
 func (d *DemoReplay) QueueCommand(command kernel.Command) {
 	if d.inPass {
 		command.Tick = d.tick + 1
@@ -192,8 +186,7 @@ func (d *DemoReplay) Tick(progress uint8) {
 	d.pass()
 }
 
-// Render closes a render-only frame: upstream's !runGameLoop arm runs ProcessInput
-// and draws, never GameLogic (diablo.cpp:925-941).
+// Render closes a render-only frame; its frame hook runs ProcessInput only, with no kernel pass.
 func (d *DemoReplay) Render(progress uint8) {
 	d.stats.Records.Renders++
 	d.progress = progress

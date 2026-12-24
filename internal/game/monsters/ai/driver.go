@@ -54,8 +54,8 @@ func DefaultStep(strategies map[string]Strategy) Step {
 //     (:4318-4326).
 //  6. The `while (true)` loop: [decide -> advance stance -> group cohesion] until
 //     the stance reports no mode holds any more (:4329-4336).
-//  7. One animation tick, unless the monster is petrified or its animation is
-//     locked (:4337-4339).
+//  7. One animation tick: petrified and ALLOW_SPECIAL skip it, a locked animation
+//     reverses (:4337-4339).
 //
 // The order is the parity surface: a monster's decision sees every EARLIER
 // monster's new state and no later monster's.
@@ -206,8 +206,6 @@ func modeChange(id int, monster *entities.Monster, before uint8) []kernel.Event 
 	}}
 }
 
-// tickAnimation is the single `animInfo.processAnimation` call after the mode loop
-// (monster.cpp:4337-4339): petrified monsters and locked animations do not advance.
 func tickAnimation(monster *entities.Monster) {
 	if monster.Mode == ModePetrified || monster.Flags&FlagAllowSpecial != 0 {
 		return

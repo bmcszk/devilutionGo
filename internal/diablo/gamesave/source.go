@@ -105,9 +105,7 @@ func (s Source) decodeMonsters() ([]entities.Monster, error) {
 	return live, nil
 }
 
-// applyLoadMonsterFixes applies LoadMonster's compatibility rewrites
-// (loadsave.cpp:689, :763-766): the stored counter is one higher, leader 0 is
-// NoLeader and a petrified mode freezes interpolation.
+// applyLoadMonsterFixes restores LoadMonster's counter-1, leader-0-to-NoLeader and petrified conventions.
 func applyLoadMonsterFixes(monster *entities.Monster) {
 	monster.AnimInfo.TickCounterOfCurrentFrame--
 	if monster.Leader == 0 {

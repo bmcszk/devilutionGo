@@ -55,8 +55,7 @@ type Registry struct {
 	slots []entities.Monster
 	// active holds the ids of every monster ever placed, in placement order.
 	active []int
-	// order is ActiveMonsters: the live iteration order after DeleteMonsterList's
-	// swap removals (monster.cpp:4228-4250).
+	// order is the ActiveMonsters live iteration order, maintained across swap removals.
 	order []int
 	// killCounts is per type index: how many of each type the session killed,
 	// which a save game writes.
@@ -86,9 +85,7 @@ func (r *Registry) Count() int { return len(r.active) }
 // iterates (monster.cpp:4270-4271). The slice is a copy.
 func (r *Registry) ActiveIDs() []int { return slices.Clone(r.order) }
 
-// PruneInvalid is DeleteMonsterList (monster.cpp:4228-4250): invalid monsters
-// after the reserved leading slots leave ActiveMonsters by a swap with the last
-// active slot; a monster targeting the removed id loses its enemy.
+// PruneInvalid swap-removes invalid monsters after the reserved slots and flags their pursuers enemy-less.
 func (r *Registry) PruneInvalid() {
 	for i := r.opts.ReservedSlots; i < len(r.order); {
 		if !r.slotIsInvalid(r.order[i]) {
@@ -256,17 +253,7 @@ func (r *Registry) Target(id int) (*entities.Monster, Type, bool) {
 	return monster, spec, true
 }
 
-// Restore replaces the registry's live set with the monsters a decoded save
-// carries, in the save's own id order, and returns how many it wrote. It is the
-// loaded sibling of Add and it consumes NO RNG draw: the seeds, the hit points
-// and the animation frames are the save's words, not fresh rolls
-// (loadsave.cpp:1508-1620 restores every one of them).
-//
-// It writes NO occupancy: the save's grid is the occupancy authority — an in-flight monster's cell is negative.
-//
-// It is idempotent per call only in the sense that it REPLACES: a second call
-// re-writes the same slots. The exclusivity of the two boot paths is the gate's
-// rule (world.RuleAlreadyLoaded), not this method's.
+// Restore replaces the live set and kill counts from a save without consuming RNG or writing occupancy.
 func (r *Registry) Restore(monsters []entities.Monster, killCounts []int32) int {
 	r.active = r.active[:0]
 	r.order = r.order[:0]

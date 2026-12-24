@@ -65,10 +65,7 @@ func (k *Kernel) Submit(c Command) bool {
 // already passed runs nothing and returns nil, so a tick has exactly one pass.
 func (k *Kernel) Pass(tick uint32) []Event { return k.PassBetween(tick, nil) }
 
-// PassBetween is Pass with a point between the queued commands and the tick's
-// closing phase: between runs after the initial queue settled and may submit the
-// tick's phase verbs, which join the same tick record (the ProcessInput ->
-// ProcessPlayers order, diablo.cpp:1526-1531).
+// PassBetween is Pass with a hook between the queued commands and the tick's phase verbs.
 func (k *Kernel) PassBetween(tick uint32, between func()) []Event {
 	if k.passed && tick <= k.last {
 		return nil

@@ -5,11 +5,12 @@
 # game.DemoReplay.ReplayUpstream), cross-checked against a byte-level decode of
 # the tape's first records: the KeyUp of SDLK_RETURN at offset 0x20, the first
 # tick at 0x28 and the first motion (331, 314).
+# Regenerated at cd145d6: the render-cadence change runs one kernel pass per GameTick; render records run ProcessInput only.
 #
 # metric	value
 tape_steps	24153
 tape_game_ticks	4853
-replay_passes	14560
+replay_passes	4853
 replay_commands	9588
 records_game_tick	4853
 records_render	9707
@@ -21,15 +22,20 @@ records_key_down	13
 records_key_up	14
 records_quit	0
 records_custom	4
-# cmd_per_tick:<n> = how many of the 14560 passes dispatched exactly n commands.
-cmd_per_tick:0	9264
-cmd_per_tick:1	2183
-cmd_per_tick:2	2054
-cmd_per_tick:3	985
-cmd_per_tick:4	64
-cmd_per_tick:5	6
-cmd_per_tick:6	2
-cmd_per_tick:22	2
+# cmd_per_tick:<n> = how many of the 4853 passes dispatched exactly n commands.
+cmd_per_tick:0	2415
+cmd_per_tick:1	727
+cmd_per_tick:2	270
+cmd_per_tick:3	191
+cmd_per_tick:4	222
+cmd_per_tick:5	185
+cmd_per_tick:6	204
+cmd_per_tick:7	466
+cmd_per_tick:8	148
+cmd_per_tick:9	15
+cmd_per_tick:10	8
+cmd_per_tick:22	1
+cmd_per_tick:28	1
 # FNV-1a 64 over the pass-ordered command counts (each as a LE32 word): pins
 # the order the histogram buckets lose.
-commands_per_tick_hash	9898303825080167479
+commands_per_tick_hash	8601044813410665489
