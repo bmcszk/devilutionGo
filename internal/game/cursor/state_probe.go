@@ -1,6 +1,7 @@
 package cursor
 
 import (
+	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
@@ -15,12 +16,35 @@ import (
 type StateProbe struct {
 	state    *world.State
 	registry *monsters.Registry
+	floor    *items.Registry
 }
 
 // NewStateProbe builds the production probe over a session grid and the monster
 // registry living on it.
 func NewStateProbe(state *world.State, registry *monsters.Registry) *StateProbe {
 	return &StateProbe{state: state, registry: registry}
+}
+
+// WithItems binds the floor item registry the item probe reads.
+func (p *StateProbe) WithItems(floor *items.Registry) *StateProbe {
+	p.floor = floor
+	return p
+}
+
+// ItemAt resolves the floor item on a tile and its selection region.
+func (p *StateProbe) ItemAt(tile world.Tile) (ItemSelection, bool) {
+	if p.floor == nil || !world.InDungeonBounds(tile.X, tile.Y) {
+		return ItemSelection{}, false
+	}
+	idx := p.state.Grid().Occupancy.Item[tile.Y][tile.X]
+	if idx <= 0 {
+		return ItemSelection{}, false
+	}
+	item, ok := p.floor.At(idx - 1)
+	if !ok {
+		return ItemSelection{}, false
+	}
+	return ItemSelection{ID: idx - 1, Region: item.SelectionRegion}, true
 }
 
 // MonsterAt is the selection half of the probe: the monster standing on the

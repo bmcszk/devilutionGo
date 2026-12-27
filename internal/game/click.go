@@ -42,6 +42,10 @@ type CursorState struct {
 	Tile world.Tile
 	// Monster is pcursmonst, -1 for none.
 	Monster int
+	// Item is pcursitem, -1 for none.
+	Item int
+	// Object is the object id under the cursor, -1 for none.
+	Object int
 	// Held reports that a held button kept the previous target.
 	Held bool
 }
