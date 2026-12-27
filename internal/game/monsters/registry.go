@@ -291,11 +291,12 @@ func (r *Registry) hasNoLife(monster *entities.Monster) bool {
 // active count is also the next index.
 func (r *Registry) nextSlot() int { return len(r.active) }
 
-// countKill records one kill of the type and queues the id for the experience
-// handler.
-func (r *Registry) countKill(id, typeIndex int) {
+// countKill records one kill under the type's global row and queues the id for
+// the experience handler.
+func (r *Registry) countKill(id int) {
 	r.died = append(r.died, id)
 
+	typeIndex := r.killRow(id)
 	if typeIndex < 0 || typeIndex >= len(r.killCounts) {
 		return
 	}
@@ -305,6 +306,21 @@ func (r *Registry) countKill(id, typeIndex int) {
 	if r.opts.KillSink != nil {
 		r.opts.KillSink(typeIndex, r.killCounts[typeIndex])
 	}
+}
+
+// killRow is MonsterKillCounts[monster.type().type] (monster.cpp:4008): the type's
+// global row, falling back to the slot when no row resolves or the index is out of range.
+func (r *Registry) killRow(id int) int {
+	monster, ok := r.At(id)
+	if !ok {
+		return -1
+	}
+
+	if spec, known := r.Type(id); known && spec.Index >= 0 && spec.Index < len(r.killCounts) {
+		return spec.Index
+	}
+
+	return int(monster.LevelType)
 }
 
 func (r *Registry) slotIsInvalid(id int) bool {
