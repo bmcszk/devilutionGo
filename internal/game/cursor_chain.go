@@ -171,7 +171,9 @@ func (t *CursorTracker) Click(x, y uint16) (CursorState, bool) {
 	}
 
 	return CursorState{
-		Tile: current.Tile, Monster: current.Monster, Item: current.Item, Object: current.Object, Held: false,
+		Tile: current.Tile, Monster: current.Monster,
+		Item: current.Item, HasItem: current.Item != cursor.None,
+		Object: current.Object, HasObject: current.Object != cursor.None, Held: false,
 	}, true
 }
 

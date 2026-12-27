@@ -24,13 +24,13 @@ func MousePathCommandForCursor(cursor game.CursorState, target controls.MousePat
 		return kernel.Command{}, false
 	}
 
-	item := cursor.Item
-	if item < 0 {
-		item = noTarget
+	item := noTarget
+	if cursor.HasItem {
+		item = cursor.Item
 	}
-	object := cursor.Object
-	if object < 0 {
-		object = noTarget
+	object := noTarget
+	if cursor.HasObject {
+		object = cursor.Object
 	}
 
 	cmd, ok := MousePathCommand(controls.MousePathInput{
