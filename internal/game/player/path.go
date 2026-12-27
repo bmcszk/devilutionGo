@@ -156,6 +156,7 @@ func (s *Session) handleWalkMode(rec *tickRecorder, dir uint8) {
 
 	deltaX, deltaY := directionDelta(dir)
 	hero.Position.Future = engine.Point{X: hero.Position.Tile.X + deltaX, Y: hero.Position.Tile.Y + deltaY}
+	s.State.SetHeroFuture(world.Tile{X: hero.Position.Future.X, Y: hero.Position.Future.Y})
 
 	// WalkInDirection (player.cpp:87-91) writes position.temp; the dPlayer write
 	// it also performs for the future tile is a deviation here — the session's
@@ -218,6 +219,10 @@ func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWil
 		return
 	}
 
+	if s.retargetAttack(hero) {
+		return
+	}
+
 	if hero.Walkpath[0] != WalkNone {
 		s.stepAlongPath(rec, pmWillBeCalled)
 
@@ -229,6 +234,27 @@ func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWil
 	}
 
 	s.runDestination(rec, streams, pmWillBeCalled)
+}
+
+// retargetAttack stops the hero on a dead target and rebuilds the path to a live target's future tile.
+func (s *Session) retargetAttack(hero *entities.Player) bool {
+	if hero.DestAction != ActionAttackMon || s.Targets == nil {
+		return false
+	}
+
+	target, alive, ok := s.Targets.MonsterAt(hero.DestParam1)
+	if !ok || !alive {
+		s.clearPath()
+		hero.DestAction = ActionNone
+
+		return true
+	}
+
+	if hero.Position.Future != pointOf(target) {
+		s.makePlrPath(target, pathStopsShort)
+	}
+
+	return false
 }
 
 // stepAlongPath is CheckNewPath's walkpath branch (player.cpp:1118-1188): the

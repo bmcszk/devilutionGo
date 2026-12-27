@@ -34,12 +34,16 @@ func (g *Grid) writeMonsterCell(id int, tile Tile, sign int32) {
 }
 
 // OccupyMonsterCell writes one tile's monster cell through the session grid.
-func (s *State) OccupyMonsterCell(id int, tile Tile) { s.grid.OccupyMonsterCell(id, tile) }
+func (s *State) OccupyMonsterCell(id int, tile Tile) {
+	s.grid.OccupyMonsterCell(id, tile)
+	s.markWalkability()
+}
 
 // OccupyMonsterCellMoving writes one tile's in-flight monster cell through the
 // session grid.
 func (s *State) OccupyMonsterCellMoving(id int, tile Tile) {
 	s.grid.OccupyMonsterCellMoving(id, tile)
+	s.markWalkability()
 }
 
 // OccupyMonster writes one monster's occupancy onto the tile it stands on —
@@ -58,11 +62,13 @@ func (g *Grid) OccupyMonster(id int, tile Tile) bool {
 	return true
 }
 
-// ReleaseMonster clears the occupancy M_ClearSquares clears (monster.cpp:3948-3955):
-// the cell holds this monster's id + 1, so a release of an id that stands
-// elsewhere changes nothing. It reports whether a cell was cleared.
+// ReleaseMonster clears the tile when it holds this monster's id + 1 or its negation.
 func (g *Grid) ReleaseMonster(id int, tile Tile) bool {
-	if !InDungeonBounds(tile.X, tile.Y) || g.Occupancy.Monster[tile.Y][tile.X] != int32(id+1) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return false
+	}
+	cell := g.Occupancy.Monster[tile.Y][tile.X]
+	if cell != int32(id+1) && cell != -int32(id+1) {
 		return false
 	}
 
@@ -73,11 +79,23 @@ func (g *Grid) ReleaseMonster(id int, tile Tile) bool {
 
 // OccupyMonster writes one monster's occupancy through the session grid, so the
 // diablo layer's registry needs no grid handle of its own.
-func (s *State) OccupyMonster(id int, tile Tile) bool { return s.grid.OccupyMonster(id, tile) }
+func (s *State) OccupyMonster(id int, tile Tile) bool {
+	ok := s.grid.OccupyMonster(id, tile)
+	if ok {
+		s.markWalkability()
+	}
+	return ok
+}
 
 // ReleaseMonster clears one monster's occupancy through the session grid
 // (M_ClearSquares, monster.cpp:3948-3955).
-func (s *State) ReleaseMonster(id int, tile Tile) bool { return s.grid.ReleaseMonster(id, tile) }
+func (s *State) ReleaseMonster(id int, tile Tile) bool {
+	ok := s.grid.ReleaseMonster(id, tile)
+	if ok {
+		s.markWalkability()
+	}
+	return ok
+}
 
 // MonsterIDAt implements the registry's tile query through the session grid.
 func (s *State) MonsterIDAt(tile Tile) (id int, ok bool) { return s.grid.MonsterIDAt(tile) }
@@ -99,6 +117,25 @@ func (g *Grid) MonsterIDAt(tile Tile) (id int, ok bool) {
 
 	return int(cell) - 1, true
 }
+
+// MonsterOccupantAt resolves dMonster by absolute value, so an in-flight negative
+// cell still names its monster (cursor.cpp:85-87 TrySelectMonster).
+func (g *Grid) MonsterOccupantAt(tile Tile) (int, bool) {
+	if !InDungeonBounds(tile.X, tile.Y) {
+		return 0, false
+	}
+	cell := g.Occupancy.Monster[tile.Y][tile.X]
+	if cell == 0 {
+		return 0, false
+	}
+	if cell < 0 {
+		cell = -cell
+	}
+	return int(cell) - 1, true
+}
+
+// MonsterOccupantAt resolves dMonster through the session grid, sign ignored.
+func (s *State) MonsterOccupantAt(tile Tile) (int, bool) { return s.grid.MonsterOccupantAt(tile) }
 
 // RegionAt is dTransVal[x][y], the tile's transparency region id
 // (monster.cpp:700, :343: two tiles share a room when their ids agree).

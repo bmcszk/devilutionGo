@@ -12,6 +12,28 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+// TestScavengerStartsEatingOnACorpse pins StartEating (monster.cpp:822-831):
+// eating enters the SpecialMeleeAttack stance, so the same tick's trailing
+// SkeletonAi does not run on a Scavenger that is already eating.
+func TestScavengerStartsEatingOnACorpse(t *testing.T) {
+	// given a wounded Scavenger with a heal run and a corpse under it
+	h := newHarness(t, []int{2, 2, 2}, scavengerRow())
+	monster := h.spawn(world.Tile{X: 40, Y: 40})
+	monster.HitPoints = 10 << 6
+	monster.MaxHitPoints = 40 << 6
+	monster.Goal = coreai.GoalHealing
+	monster.GoalVar3 = 2
+	h.world.corpses[world.Tile{X: 40, Y: 40}] = true
+
+	// when the Scavenger behaviour runs
+	ai.ScavengerAi(h.state, monster)
+
+	// then it entered the eating animation instead of standing up to chase
+	if monster.Mode != coreai.ModeSpecialMeleeAttack {
+		t.Fatalf("mode = %d, want SpecialMeleeAttack from StartEating", monster.Mode)
+	}
+}
+
 // scavengerRow is the Scavenger's type row shape: the L1 row is level 2.
 func TestScavengerSkipsACorpseBehindAWall(t *testing.T) {
 	// given a corpse whose line the world reports as blocked

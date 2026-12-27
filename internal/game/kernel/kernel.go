@@ -63,7 +63,10 @@ func (k *Kernel) Submit(c Command) bool {
 // order, runs each command's handlers in registration order, records the
 // resulting events in the trace, and returns them. A second call for a tick
 // already passed runs nothing and returns nil, so a tick has exactly one pass.
-func (k *Kernel) Pass(tick uint32) []Event {
+func (k *Kernel) Pass(tick uint32) []Event { return k.PassBetween(tick, nil) }
+
+// PassBetween is Pass with a hook between the queued commands and the tick's phase verbs.
+func (k *Kernel) PassBetween(tick uint32, between func()) []Event {
 	if k.passed && tick <= k.last {
 		return nil
 	}
@@ -71,19 +74,19 @@ func (k *Kernel) Pass(tick uint32) []Event {
 	k.passed = true
 	k.last = tick
 
-	queue := k.queue
-	k.queue = nil
+	var commands []Command
+	events := make([]Event, 0, len(k.queue))
+	commands, events = k.drain(tick, commands, events)
 
-	events := make([]Event, 0, len(queue))
-
-	for _, cmd := range queue {
-		events = append(events, k.dispatch(tick, cmd)...)
+	if between != nil {
+		between()
+		commands, events = k.drain(tick, commands, events)
 	}
 
 	k.trace = append(k.trace, events...)
 	k.perTick[tick] = TickRecord{
 		Tick:     tick,
-		Commands: slices.Clone(queue),
+		Commands: slices.Clone(commands),
 		Events:   slices.Clone(events),
 		Checksum: TraceHash(events),
 	}
@@ -144,6 +147,20 @@ func TraceHash(events []Event) uint64 {
 	}
 
 	return h.Sum64()
+}
+
+// drain dispatches every queued command in submission order, appending to the
+// tick's command and event logs.
+func (k *Kernel) drain(tick uint32, commands []Command, events []Event) ([]Command, []Event) {
+	queue := k.queue
+	k.queue = nil
+
+	for _, cmd := range queue {
+		commands = append(commands, cmd)
+		events = append(events, k.dispatch(tick, cmd)...)
+	}
+
+	return commands, events
 }
 
 // dispatch runs one command's chain in registration order and stamps every

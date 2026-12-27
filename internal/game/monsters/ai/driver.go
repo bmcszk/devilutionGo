@@ -54,16 +54,16 @@ func DefaultStep(strategies map[string]Strategy) Step {
 //     (:4318-4326).
 //  6. The `while (true)` loop: [decide -> advance stance -> group cohesion] until
 //     the stance reports no mode holds any more (:4329-4336).
-//  7. One animation tick, unless the monster is petrified or its animation is
-//     locked (:4337-4339).
+//  7. One animation tick: petrified and ALLOW_SPECIAL skip it, a locked animation
+//     reverses (:4337-4339).
 //
 // The order is the parity surface: a monster's decision sees every EARLIER
 // monster's new state and no later monster's.
 func ProcessMonsters(s *State, strategies map[string]Strategy, tick uint32) []kernel.Event {
 	var events []kernel.Event
 
-	// Active is snapshotted, because a behaviour can change the set (a death
-	// invalidates a monster) and upstream iterates its own ActiveMonsters list.
+	s.Registry.PruneInvalid()
+
 	for _, id := range s.Active() {
 		monster, ok := s.MonsterAt(id)
 		if !ok || monster.IsInvalid {
@@ -73,6 +73,8 @@ func ProcessMonsters(s *State, strategies map[string]Strategy, tick uint32) []ke
 		reanchorForLockstep(s, monster)
 		events = append(events, processMonster(s, strategies, id, monster, tick)...)
 	}
+
+	s.Registry.PruneInvalid()
 
 	return events
 }
@@ -204,10 +206,14 @@ func modeChange(id int, monster *entities.Monster, before uint8) []kernel.Event 
 	}}
 }
 
-// tickAnimation is the single `animInfo.processAnimation` call after the mode loop
-// (monster.cpp:4337-4339): petrified monsters and locked animations do not advance.
 func tickAnimation(monster *entities.Monster) {
-	if monster.Mode == ModePetrified || monster.Flags&FlagLockAnimation != 0 {
+	if monster.Mode == ModePetrified || monster.Flags&FlagAllowSpecial != 0 {
+		return
+	}
+
+	if monster.Flags&FlagLockAnimation != 0 {
+		monster.AnimInfo.ProcessAnimationReverse()
+
 		return
 	}
 

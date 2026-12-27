@@ -116,4 +116,5 @@ func (s *Session) syncHeroTile() {
 	hero.Position.Tile = pointOf(tile)
 	hero.Position.Future = pointOf(tile)
 	hero.Position.Old = pointOf(tile)
+	s.State.SetHeroFuture(tile)
 }

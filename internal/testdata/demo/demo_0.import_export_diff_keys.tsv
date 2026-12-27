@@ -61,3 +61,4 @@ game.levelSeeds.gnLevelTypeTbl	13
 game.monsters.exp	84
 game.monsters.level	88
 game.monsters.toHit	84
+game.monsters.tickCounterOfCurrentFrame	88

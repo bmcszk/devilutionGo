@@ -378,6 +378,30 @@ func TestProcessMonstersSkipsTheEnemySearchOutOfSight(t *testing.T) {
 	}
 }
 
+// TestProcessMonstersPrunesInvalidInSwapOrder pins DeleteMonsterList
+// (monster.cpp:4228-4250, :4360): an invalid monster leaves ActiveMonsters by a
+// swap with the last active slot, so the next tick's ids iterate in that order.
+func TestProcessMonstersPrunesInvalidInSwapOrder(t *testing.T) {
+	// given four placed monsters with the second one invalid
+	h := newHarness(t)
+	for i := range 4 {
+		h.spawn(world.Tile{X: 40 + i, Y: 40})
+	}
+	dead, _ := h.reg.At(1)
+	dead.IsInvalid = true
+	state := h.kernelState()
+
+	// when the monster pass runs
+	ai.ProcessMonsters(state, map[string]ai.Strategy{}, 1)
+
+	// then the invalid slot was swap-removed from the active order
+	got := h.reg.ActiveIDs()
+	want := []int{0, 3, 2}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Fatalf("ActiveIDs = %v, want %v (swap with the last active slot)", got, want)
+	}
+}
+
 // recordStrategy is the one behaviour both R6 rows place on the test type: it
 // ends the stance's animation so the mode machine advances, and records the
 // strategy's own bounded draw.

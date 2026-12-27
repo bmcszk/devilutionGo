@@ -202,6 +202,7 @@ func HardHit(level int, monster *entities.Monster, damage int) bool {
 func Options(cfg AttackConfig) monsters.Options {
 	return monsters.Options{
 		Capacity:       maxMonsters,
+		ReservedSlots:  4,
 		HitPointsShift: fixedPointShift,
 		RollHP:         RollHitPoints,
 		Reseed:         cfg.Reseed,

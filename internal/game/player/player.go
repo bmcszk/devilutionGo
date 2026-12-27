@@ -243,6 +243,7 @@ func New(state *world.State, hero *entities.Player, opts Options) *Session {
 		hero.Position.Tile = pointOf(tile)
 		hero.Position.Future = pointOf(tile)
 		hero.Position.Old = pointOf(tile)
+		state.SetHeroFuture(tile)
 	}
 
 	return s

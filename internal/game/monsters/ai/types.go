@@ -104,9 +104,12 @@ const directionCount = 8
 // ability-flag packing writes them, and a second ARPG maps its own flags onto the
 // same bits.
 const (
-	// FlagLockAnimation is MFLAG_LOCK_ANIMATION (monster.h:45): the animation does
-	// not advance this tick.
+	// FlagLockAnimation is MFLAG_LOCK_ANIMATION (monster.h:45): the animation
+	// advances in reverse this tick.
 	FlagLockAnimation = 1 << 1
+	// FlagAllowSpecial is MFLAG_ALLOW_SPECIAL (monster.h:46): the animation tick
+	// is skipped while the special sequence owns it.
+	FlagAllowSpecial = 1 << 2
 	// FlagTargetsMonster is MFLAG_TARGETS_MONSTER (monster.h:47): the enemy word
 	// indexes the MONSTER list rather than the player list.
 	FlagTargetsMonster = 1 << 4

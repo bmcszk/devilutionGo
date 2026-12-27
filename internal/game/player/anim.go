@@ -194,6 +194,7 @@ func (s *Session) startStand(rec *tickRecorder, dir uint8) {
 // move is wired through MoveVision).
 func (s *Session) fixPlayerLocation(dir uint8) {
 	s.Hero.Position.Future = s.Hero.Position.Tile
+	s.State.SetHeroFuture(world.Tile{X: s.Hero.Position.Future.X, Y: s.Hero.Position.Future.Y})
 	s.Hero.Direction = dir
 	s.moveVision()
 }

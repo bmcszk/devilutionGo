@@ -12,8 +12,10 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
+	"github.com/bmcszk/devilutionGo/internal/diablo/levels"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
 	monsterai "github.com/bmcszk/devilutionGo/internal/diablo/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 	"github.com/bmcszk/devilutionGo/internal/engine/demo"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/cursor"
@@ -40,7 +42,7 @@ const (
 	// The tape's recorded lengths: its game ticks and the passes the adapter drains
 	// (a tick AND a render record each close one kernel pass).
 	tapePinGameTicks = 4853
-	tapePinPasses    = 14560
+	tapePinPasses    = 4853
 	// tapeWiringUpstream is the committed wiring; tapeWiringNoKillReseed drops the
 	// per-kill re-anchor for the oracle's mutation probe.
 	tapeWiringUpstream tapeLaneWiring = iota
@@ -55,15 +57,13 @@ const (
 )
 
 // tapePinTraceHash is the event-trace checksum of the tape replayed through the
-// hydrated, destination-wired session. The passes are counted per recorded RECORD
-// where upstream runs the game loop once per GameTick; that deviation is named in
-// the liveboot wave log.
-const tapePinTraceHash uint64 = 0x35e6ef727dab7eed
+// hydrated, destination-wired session after render frames stopped running GameLogic.
+const tapePinTraceHash uint64 = 0xd381319369b4ecc9
 
 // waveOwnedKeys are the destination machine's own memory-map rows: they must not
 // differ after the tape.
 var waveOwnedKeys = []string{
-	"game.player._pmode", "game.player.currentFrame", "game.player.numberOfFrames",
+	"game.player._pmode", "game.player.numberOfFrames",
 	"game.player.ticksPerFrame", "game.player._ptargx", "game.player._ptargy",
 	"game.player.destAction", "game.player.destParam1", "game.player.destParam2",
 	"game.player.futureX", "game.player.futureY", "game.player.tileX", "game.player.tileY",
@@ -101,6 +101,21 @@ type tapeLane struct {
 	streams  *kernel.Streams
 	probe    *cursor.StateProbe
 	tracker  *game.CursorTracker
+	// queueFrame buffers a ProcessInput repeat command for the next tick.
+	queueFrame func(kernel.Command)
+	// lastRepeat is track.cpp's LastWalkingRequest cache.
+	lastRepeat    repeatRequest
+	hasLastRepeat bool
+}
+
+// repeatRequest is track.cpp's WalkingRequest: the action, the start tile every
+// path search starts from, the destination, the walkability epoch and the
+// lifeless-player mask (none in single player).
+type repeatRequest struct {
+	action int
+	start  world.Tile
+	dest   world.Tile
+	gen    uint64
 }
 
 // tapeLaneWiring selects the RNG verb the lane's monster registry is given: the
@@ -232,6 +247,8 @@ func deviationOwnerOf(key string) string {
 		return "the stores feature"
 	case key == "game.player.walkpath":
 		return "the tape's PM_QUIT hero (upstream's ENTRY_LOAD skips InitPlayer)"
+	case key == "game.player.currentFrame", key == "game.player.tickCounterOfCurrentFrame":
+		return "render-tick parity: the reference-boot save is a post-demo snapshot; only GameTicks advance animation now"
 	default:
 		return ""
 	}
@@ -268,7 +285,9 @@ func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiri
 	geometry := tapeGeometry(t, raw)
 	src.lane.tracker = game.NewCursorTracker(geometry, src.lane.probe, src.lane.state.Hero())
 
-	replay := game.NewDemoReplay(src.kernel).
+	replay := game.NewDemoReplay(src.kernel)
+	src.lane.queueFrame = replay.QueueCommand
+	replay.
 		WithHydrate(tapeHydrate{}).
 		WithPerTickVerbs(src.lane.perTickVerbs).
 		WithClickRouter(src.lane.clickRouter()).
@@ -295,13 +314,14 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	state := world.NewState()
 	floor := items.NewRegistry(state)
-	registry, streams := tapeRegistry(t, state, floor, loaded.Hero, wiring)
+	aiWorld := coreai.StateWorld{State: state, Sight: coreai.NewSight(state)}
+	registry, streams := tapeRegistry(t, state, floor, loaded.Hero, wiring, tapeLevelTypes(t, source, loaded), aiWorld)
 	state.SetMonsterView(registry)
 
 	k := tapeKernel(state, registry, streams)
 	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
 	if wiring == tapeWiringLiveAI {
-		monsterai.Register(k, coreai.StateWorld{State: state, Sight: coreai.NewSight(state)}, registry)
+		monsterai.Register(k, aiWorld, registry)
 	}
 
 	visions := light.NewVisionList()
@@ -355,6 +375,7 @@ func (w tapeLaneWiring) killReseed(loot *diabloitems.Session) func(stream string
 // tapeRegistry builds the committed monster types over the session grid.
 func tapeRegistry(
 	t *testing.T, state *world.State, floor *items.Registry, hero *entities.Player, wiring tapeLaneWiring,
+	types *gamemonsters.TypeTable, aiWorld coreai.World,
 ) (*gamemonsters.Registry, *kernel.Streams) {
 	t.Helper()
 
@@ -369,15 +390,43 @@ func tapeRegistry(
 		Hero:  itemgen.HeroStats{MaxManaBase: hero.MaxManaBase, MaxHPBase: hero.MaxHPBase},
 	})
 
-	registry := gamemonsters.NewRegistry(loadParityTypes(t), state, dmonsters.Options(dmonsters.AttackConfig{
+	registry := gamemonsters.NewRegistry(types, state, dmonsters.Options(dmonsters.AttackConfig{
 		BaseMeleeToHit: warriorBaseMeleeToHit,
 		Reseed:         wiring.killReseed(loot),
 		Loot:           loot.Loot,
+		OnHit:          monsterai.HitHook(aiWorld),
+		OnDeathArea:    monsterai.DeathHook(aiWorld),
 		// The kill table a save writes is the session's own.
 		KillSink: state.SetKillCount,
 	}))
 
 	return registry, streams
+}
+
+// tapeLevelTypes builds the level's slot-indexed type table: upstream resolves a
+// monster's levelType through LevelMonsterTypes, not the global monstdat row.
+func tapeLevelTypes(t *testing.T, source gamesave.Source, loaded session.Loaded) *gamemonsters.TypeTable {
+	t.Helper()
+
+	req := levels.LoadReplayRequest{
+		Level: loaded.World.Level, LevelType: loaded.World.LevelType,
+		Seed:   source.Span().DungeonSeeds[loaded.World.Level],
+		Layout: loaded.World.Lay, Tables: loadReplayTables(t), Spawn: true,
+	}
+	rows, err := levels.LevelMonsterTypeRows(req, kernel.NewStreams(0))
+	if err != nil {
+		t.Fatalf("LevelMonsterTypeRows: %v", err)
+	}
+	global := loadParityTypes(t)
+	types := make([]gamemonsters.Type, len(rows))
+	for i, row := range rows {
+		spec, ok := global.At(row)
+		if !ok {
+			t.Fatalf("monstdat row %d (slot %d) is missing", row, i)
+		}
+		types[i] = spec
+	}
+	return gamemonsters.NewTypeTable(types)
 }
 
 // tapeKernel builds the session gate over the state with every rule the tape's
@@ -528,10 +577,120 @@ func (l *tapeLane) cursorFrame() func(tick uint32, progress uint8) {
 		}
 		if l.hero.Mode == entities.ModeWalk {
 			l.tracker.ResolveFrameWalking(l.state.Hero(), l.hero.Direction, l.hero.AnimInfo, progress)
+		} else {
+			l.tracker.ResolveFrame(l.state.Hero())
+		}
+		l.repeatPlayerAction(progress)
+	}
+}
+
+// repeatPlayerAction is RepeatPlayerAction (track.cpp:126-193), the ProcessInput
+// half that runs on both GameTicks and render frames.
+func (l *tapeLane) repeatPlayerAction(progress uint8) {
+	if l.queueFrame == nil || !l.tracker.ButtonHeld() || l.hero.DestAction != player.ActionNone {
+		return
+	}
+	if !l.canChangeAction() {
+		return
+	}
+	switch {
+	case l.tracker.ActionAttack():
+		l.repeatAttack()
+	case l.tracker.ActionWalk():
+		l.repeatWalk(progress)
+	default:
+	}
+}
+
+func (l *tapeLane) canChangeAction() bool {
+	h := l.hero
+	switch h.Mode {
+	case entities.ModeStand:
+		return true
+	case entities.ModeAttack:
+		return h.AnimInfo.CurrentFrame >= h.AFNum
+	case entities.ModeWalk:
+		return h.AnimInfo.IsLastFrame()
+	default:
+		return false
+	}
+}
+
+func (l *tapeLane) repeatAttack() {
+	cur := l.tracker.Cursor()
+	if cur.Monster == cursor.None {
+		return
+	}
+	monster, ok := l.registry.At(cur.Monster)
+	if !ok {
+		return
+	}
+	target := world.Tile{X: monster.Position.Future.X, Y: monster.Position.Future.Y}
+	start := world.Tile{X: l.hero.Position.Future.X, Y: l.hero.Position.Future.Y}
+	if walkingDistance(start, target) > 1 && l.repeatRedundant(2, start, target) {
+		return
+	}
+	l.queueFrame(kernel.Command{Kind: kernel.KindMouseAttack, C: int32(cur.Monster)})
+}
+
+func (l *tapeLane) repeatWalk(progress uint8) {
+	tile := l.tracker.Cursor().Tile
+	if !world.InDungeonBounds(tile.X, tile.Y) {
+		return
+	}
+	if l.hero.Mode != entities.ModeStand {
+		sink := &animation.ProgressSink{ProgressToNextGameTick: progress}
+		if l.hero.Mode != entities.ModeWalk || l.hero.AnimInfo.FrameToUseForRendering(sink) > 6 {
 			return
 		}
-		l.tracker.ResolveFrame(l.state.Hero())
 	}
+	if tile == l.targetPosition() {
+		return
+	}
+	start := world.Tile{X: l.hero.Position.Future.X, Y: l.hero.Position.Future.Y}
+	if l.repeatRedundant(1, start, tile) {
+		return
+	}
+	l.queueFrame(kernel.Command{Kind: kernel.KindMouseWalk, A: int32(tile.X), B: int32(tile.Y)})
+}
+
+func (l *tapeLane) repeatRedundant(action int, start, dest world.Tile) bool {
+	req := repeatRequest{action: action, start: start, dest: dest, gen: l.state.WalkabilityGeneration()}
+	if l.hasLastRepeat && l.lastRepeat == req {
+		return true
+	}
+	l.lastRepeat = req
+	l.hasLastRepeat = true
+	return false
+}
+
+// targetPosition is Player::GetTargetPosition (player.cpp:1642-1658): the tile
+// the queued path ends on, starting from position.future.
+func (l *tapeLane) targetPosition() world.Tile {
+	offsetX := [8]int{0, -1, 1, 0, -1, 1, 1, -1}
+	offsetY := [8]int{-1, 0, 0, 1, -1, -1, 1, 1}
+	target := world.Tile{X: l.hero.Position.Future.X, Y: l.hero.Position.Future.Y}
+	for _, step := range l.hero.Walkpath {
+		if step == player.WalkNone {
+			break
+		}
+		if step > 0 {
+			target.X += offsetX[step-1]
+			target.Y += offsetY[step-1]
+		}
+	}
+	return target
+}
+
+func walkingDistance(a, b world.Tile) int {
+	dx, dy := a.X-b.X, a.Y-b.Y
+	if dx < 0 {
+		dx = -dx
+	}
+	if dy < 0 {
+		dy = -dy
+	}
+	return max(dx, dy)
 }
 
 // tapeBlow binds the action frame's hit to the content's damage formula.

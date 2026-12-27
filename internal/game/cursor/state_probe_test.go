@@ -126,6 +126,25 @@ func TestGridProbeRefusesADeadMonsterOrAMinion(t *testing.T) {
 	}
 }
 
+// TestGridProbeSelectsAWalkingMonsterThroughItsInFlightCell pins TrySelectMonster's
+// `abs(dMonster) - 1` (cursor.cpp:85-87): a monster stepping INTO a tile is still
+// selectable from that tile's negative cell.
+func TestGridProbeSelectsAWalkingMonsterThroughItsInFlightCell(t *testing.T) {
+	// given a monster walking into its future tile (the negative dMonster cell)
+	rig := newLitProbeRig(t)
+	future := world.Tile{X: probeMonsterX + 1, Y: probeMonsterY}
+	rig.state.OccupyMonsterCellMoving(0, future)
+
+	// when the probe reads the future tile
+	selection, found := rig.probe.MonsterAt(future)
+
+	// then the in-flight monster is the answer
+	if !found || selection.ID != 0 || !selection.Selectable {
+		t.Fatalf("MonsterAt(%v) = (%+v, %v), want monster 0 selectable through the in-flight cell",
+			future, selection, found)
+	}
+}
+
 // newLitProbeRig is the probe rig with the monster's tile lit.
 func newLitProbeRig(t *testing.T) *probeRig {
 	t.Helper()

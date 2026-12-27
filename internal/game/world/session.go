@@ -250,17 +250,18 @@ func (s *State) PosOkPlayer(tile Tile) bool {
 		return false
 	}
 
-	if _, occupied := s.grid.MonsterIDAt(tile); occupied {
-		if s.levelKind.IsTown() { // DTYPE_TOWN
-			return false
-		}
+	return s.monsterCellAllowsPlayer(tile)
+}
 
-		if s.monsterAlive(tile) {
-			return false
-		}
+func (s *State) monsterCellAllowsPlayer(tile Tile) bool {
+	cell := s.grid.Occupancy.Monster[tile.Y][tile.X]
+	if cell == 0 {
+		return true
 	}
-
-	return true
+	if s.levelKind.IsTown() || cell <= 0 {
+		return false
+	}
+	return !s.monsterAlive(tile)
 }
 
 // TakeFloorItem removes the item lying on the player's own tile and reports the

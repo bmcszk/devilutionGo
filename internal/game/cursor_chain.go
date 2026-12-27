@@ -178,6 +178,15 @@ func (t *CursorTracker) ClosePanels() {
 
 func (t *CursorTracker) Cursor() cursor.Cursor { return t.resolved }
 
+// ButtonHeld reports sgbMouseDown != CLICK_NONE.
+func (t *CursorTracker) ButtonHeld() bool { return t.button }
+
+// ActionAttack reports LastPlayerAction == AttackMonsterTarget.
+func (t *CursorTracker) ActionAttack() bool { return t.action == trackedActionAttack }
+
+// ActionWalk reports LastPlayerAction == Walk.
+func (t *CursorTracker) ActionWalk() bool { return t.action == trackedActionWalk }
+
 func (t *CursorTracker) MouseMove(x, y uint16) { t.mouseX, t.mouseY = int(x), int(y) }
 
 func (t *CursorTracker) ResolveFrame(hero world.Tile) {

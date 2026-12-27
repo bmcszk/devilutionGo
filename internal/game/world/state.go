@@ -15,9 +15,11 @@ type Tile struct{ X, Y int }
 // player stands on. The write paths are StepTo, LoadLevel, CreateFromPack and
 // TakeFloorItem — one per verb handler that owns a field.
 type State struct {
-	grid  *Grid
-	hero  Tile
-	level int
+	grid       *Grid
+	hero       Tile
+	heroFuture Tile
+	walkGen    uint64
+	level      int
 	// levelKind is the dungeon_type the loaded level reports (State.Level).
 	levelKind LevelKind
 	// loaded records that a dungeon level has been loaded, so the gate can
@@ -62,6 +64,17 @@ func (s *State) Grid() *Grid { return s.grid }
 
 // Hero returns the tile the player stands on.
 func (s *State) Hero() Tile { return s.hero }
+
+// WalkabilityGeneration counts occupancy changes, the MarkWalkabilityChanged
+// epoch RepeatPlayerAction's redundant-request cache compares (track.cpp:32-67).
+func (s *State) WalkabilityGeneration() uint64 { return s.walkGen }
+
+// HeroFuture returns the tile the player's own walk will stand on: position.future
+// while a step is in flight, the current tile otherwise.
+func (s *State) HeroFuture() Tile { return s.heroFuture }
+
+// SetHeroFuture writes the player's future tile (position.future).
+func (s *State) SetHeroFuture(tile Tile) { s.heroFuture = tile }
 
 // AutomapView returns the explored byte at one automap coordinate
 // (AutomapView, automap.cpp:1550). Out-of-range coordinates read unexplored.
@@ -240,6 +253,8 @@ func (s *State) setHero(tile Tile) {
 	}
 
 	s.hero = tile
+	s.heroFuture = tile
+	s.walkGen++
 
 	if InDungeonBounds(tile.X, tile.Y) {
 		s.grid.Occupancy.Player[tile.Y][tile.X] = 1
@@ -253,3 +268,6 @@ func absInt(v int) int {
 
 	return v
 }
+
+// markWalkability advances that epoch on an occupancy write.
+func (s *State) markWalkability() { s.walkGen++ }

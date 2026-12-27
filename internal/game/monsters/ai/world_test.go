@@ -96,6 +96,35 @@ func TestSightHidesAMonsterBehindAWall(t *testing.T) {
 	}
 }
 
+// TestStateWorldTargetsAndStepReadTheHerosFutureTile pins the walking-hero half of
+// IsTileAvailable and UpdateEnemy (monster.cpp:1794-1801, :679-710): while the hero
+// is mid-step, its position.future is the target tile monsters track and the tile
+// they may not enter.
+func TestStateWorldTargetsAndStepReadTheHerosFutureTile(t *testing.T) {
+	// given a session with the hero standing on {40,40} and walking to {41,40}
+	state := world.NewState()
+	if !state.CreateFromPack(world.StartingPack{Class: 0}, world.Tile{X: 40, Y: 40}) {
+		t.Fatal("CreateFromPack refused the hero tile")
+	}
+	state.SetHeroFuture(world.Tile{X: 41, Y: 40})
+	bound := ai.StateWorld{State: state}
+
+	// when the enemy candidate and the monster step query read the world
+	targets := bound.Targets()
+	stepIntoFuture := bound.MonsterStep(world.Tile{X: 41, Y: 40})
+
+	// then the target's future is the tile the hero will stand on
+	if len(targets) != 1 || targets[0].Tile != (ai.Point{X: 40, Y: 40}) ||
+		targets[0].Future != (ai.Point{X: 41, Y: 40}) {
+		t.Fatalf("targets = %+v, want Tile {40,40} and Future {41,40}", targets)
+	}
+
+	// and the in-flight player cell refuses a monster's step, as dPlayer does
+	if stepIntoFuture {
+		t.Fatal("MonsterStep accepted the hero's future tile while the hero walks into it")
+	}
+}
+
 // assertStateWorldCaseCount fails when a table lost (or grew) a case without the
 // contract being revisited.
 func assertStateWorldCaseCount(t *testing.T, got, want int) {
