@@ -27,12 +27,12 @@ func TestTheCursorRowAndTheClickRouterAgree(t *testing.T) {
 	tests := []cursorCase{
 		{
 			name:   "no monster selected -> walk to cursPosition",
-			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: -1},
+			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: -1, Item: -1, Object: -1},
 			want:   kernel.Command{Kind: kernel.KindMouseWalk, A: 41, B: 40},
 		},
 		{
 			name:   "monster selected -> the plain id attack",
-			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7},
+			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Item: -1, Object: -1},
 			want:   kernel.Command{Kind: kernel.KindMouseAttack, A: 0, B: 0, C: 7},
 		},
 	}
@@ -52,7 +52,7 @@ func TestTheCursorRowAndTheClickRouterAgree(t *testing.T) {
 // keeps its target, so the row emits nothing (cursor.cpp:783-795).
 func TestAHeldCursorRaisesNoCommand(t *testing.T) {
 	// given a held cursor over a selected monster
-	held := game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Held: true}
+	held := game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Item: -1, Object: -1, Held: true}
 
 	// when the row runs
 	_, ok := inputbridge.MousePathCommandForCursor(held, controls.MousePathTarget{X: 41, Y: 40})
