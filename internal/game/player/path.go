@@ -210,9 +210,8 @@ func (s *Session) walkSkippedFrames(pmWillBeCalled bool) int8 {
 // armed for a later tick.
 //
 // The destination rows this slice does not execute are skipped exactly where
-// upstream reads them: ACTION_ATTACK/OPERATE/DISARM/SPELL* are recorded
-// deviations (their beans own them) and ACTION_ATTACKMON/ACTION_PICKUPAITEM are
-// the two rows the tape needs.
+// upstream reads them: spells, talk, DISARM and OPERATETK are recorded
+// deviations (their beans own them); ATTACKMON/OPERATE/PICKUP* are the executed rows.
 func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
 	hero, ok := s.hero()
 	if !ok {
@@ -344,9 +343,7 @@ func (s *Session) runDestination(rec *tickRecorder, streams *kernel.Streams, pmW
 	case ActionPickupItem, ActionPickupAItem:
 		s.destinationPickup(rec)
 	default:
-		// The remaining rows (ACTION_* objects, spells, talk) execute nothing
-		// yet — they are recorded deviations with their own beans — but the
-		// tail below still clears them, exactly as upstream's switch does.
+		// Objects execute; spells, talk, DISARM and OPERATETK are residuals; the tail still clears every row.
 	}
 
 	s.fixPlayerLocation(hero.Direction)
@@ -378,7 +375,7 @@ func (s *Session) destinationAttackMon(rec *tickRecorder, pmWillBeCalled bool) {
 	s.startAttack(rec, dir, pmWillBeCalled)
 }
 
-// destinationOperate is ACTION_OPERATE's standing branch (player.cpp:1248-1257).
+// destinationOperate is ACTION_OPERATE's standing branch.
 func (s *Session) destinationOperate(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
 	hero, _ := s.hero()
 	if s.Operate == nil {

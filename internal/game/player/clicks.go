@@ -155,7 +155,7 @@ func objectClickHandler(s *Session) kernel.Handler {
 	}
 }
 
-// GoToObject arms ACTION_OPERATE on the object at tile (msg.cpp:1770-1782).
+// GoToObject arms the operate destination on the object at tile.
 func (s *Session) GoToObject(tile world.Tile) []kernel.Event {
 	hero, ok := s.hero()
 	if !ok || s.Operate == nil {

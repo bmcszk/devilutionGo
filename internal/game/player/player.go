@@ -60,9 +60,7 @@ const (
 	DirNoDirection
 )
 
-// Destination rows (player.h:125-146 action_id). Only the rows this slice
-// executes are named; the rest are recorded deviations (the bean's
-// ACTION_OPERATE/DISARM/SPELL* deferrals).
+// Destination rows: ACTION_OPERATE executes; residuals are spells, DISARM, OPERATETK traps and rteleport.
 const (
 	// ActionNone is ACTION_NONE: no destination is armed.
 	ActionNone int8 = -1

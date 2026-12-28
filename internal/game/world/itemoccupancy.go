@@ -95,9 +95,7 @@ func (g *Grid) addItemBlockedByObject(tile Tile) bool {
 	return g.diagonalObjectOverlaps(tile)
 }
 
-// diagonalObjectOverlaps is IsItemBlockingObjectAtPosition's third clause
-// (objects.cpp:3690-3696): two interactive objects flanking the tile's
-// south-east diagonal may both cover it.
+// diagonalObjectOverlaps reports whether two interactive objects flank the tile's south-east diagonal.
 func (g *Grid) diagonalObjectOverlaps(tile Tile) bool {
 	southEast := g.findObjectExact(tile.X+1, tile.Y)
 	if southEast == nil || !southEast.Interactive {

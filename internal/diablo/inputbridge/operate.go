@@ -82,7 +82,7 @@ func (o *ObjectOperator) ObjectBreakable(id int) bool {
 	return ok && obj.Break == 1
 }
 
-// AdjacentToObject is IsPlayerAdjacentToObject (player.cpp:3064-3074).
+// AdjacentToObject reports adjacency for operating a large object from the north-east side.
 func (o *ObjectOperator) AdjacentToObject(hero world.Tile, id int) bool {
 	obj, ok := o.cfg.Objects.At(id)
 	if !ok {
