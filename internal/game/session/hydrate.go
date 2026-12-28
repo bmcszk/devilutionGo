@@ -19,6 +19,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -32,6 +33,8 @@ type Loaded struct {
 	Monsters monsters.LoadedMonsters
 	// Floor is the item set the save carries, in SaveDroppedItems order.
 	Floor items.LoadedFloor
+	// Objects is the save's object block.
+	Objects objects.Loaded
 	// Hero is the hero entity the save carries: the entity and the block words
 	// the persist decoder produced. The session keeps it for the export and for
 	// the formulas that read it; a nil pointer means the caller had no entity.
@@ -75,6 +78,11 @@ type HeroState interface {
 	Hero() world.Tile
 }
 
+// ObjectRegistry restores the object block onto the grid.
+type ObjectRegistry interface {
+	Restore(objects.Loaded) int
+}
+
 // Vision is the lighting subsystem's activation seam: the hero's reveal slot,
 // which a load starts on the tile the save puts the hero on (ActivateVision,
 // InitPlayer, player.cpp:2510). A session with no lighting subsystem supplies
@@ -94,6 +102,8 @@ type Session struct {
 	Floor    Floor
 	// Hero is the entity the save carries, kept for the export and the formulas.
 	Hero *entities.Player
+	// Objects is the object registry the verb hydrates; nil skips it.
+	Objects ObjectRegistry
 	// Vision is the lighting subsystem's activation seam; nil leaves the hero's
 	// reveal slot alone.
 	Vision Vision
@@ -143,6 +153,9 @@ func (s *Session) hydrate(loaded Loaded) bool {
 	s.activateVision(loaded)
 	s.Monsters.Restore(loaded.Monsters.Monsters, loaded.Monsters.KillCounts)
 	s.Floor.Restore(loaded.Floor)
+	if s.Objects != nil {
+		s.Objects.Restore(loaded.Objects)
+	}
 	s.Hero = loaded.Hero
 
 	return true

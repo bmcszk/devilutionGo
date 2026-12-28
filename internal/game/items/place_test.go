@@ -9,6 +9,13 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+type placementCount struct {
+	tile   world.Tile
+	placed bool
+	rolls  int
+	bound  int
+}
+
 // TestPlacePicksAmongTheFreeBlockCells pins GetItemSpace (items.cpp:550-598):
 // when the 3x3 block around the death tile has free cells, ONE GenerateRnd(15)
 // picks among them and the item lands there with the tile marked.
@@ -43,8 +50,8 @@ func TestPlacePicksAmongTheFreeBlockCells(t *testing.T) {
 }
 
 // TestPlaceFallsBackToTheGrowingSquares pins GetSuperItemSpace (items.cpp:3240-3254):
-// with the whole 3x3 block taken, the scan walks k = 2..49 and the FIRST free
-// cell in upstream's j-then-i order wins, spending no roll at all.
+// with the whole 3x3 block taken, GetItemSpace still spends its rnd(15) before
+// returning false, then the scan walks k = 2..49 and the FIRST free cell wins.
 func TestPlaceFallsBackToTheGrowingSquares(t *testing.T) {
 	// given a grid whose 3x3 block around (30,30) is taken
 	tiles := newOpenTiles()
@@ -54,17 +61,17 @@ func TestPlaceFallsBackToTheGrowingSquares(t *testing.T) {
 	index := allocateOne(t, reg)
 
 	// when the item is placed
-	tile, placed, rolls := placeCounting(reg, index, world.Tile{X: 30, Y: 30})
+	got := placeCounting(reg, index, world.Tile{X: 30, Y: 30})
 
-	// then no roll was spent: the square scan does not draw
-	if rolls != 0 {
-		t.Fatalf("rolls = %d, want 0 (the square scan is roll-free)", rolls)
+	// then the blocked block spent its one rnd(15) roll and the square scan did not draw
+	if got.rolls != 1 || got.bound != 15 {
+		t.Fatalf("rolls = %d bound %d, want 1 draw on 15 (items.cpp:571)", got.rolls, got.bound)
 	}
 
 	// and the first free cell is k=2's j=-2, i=-2 corner: (28,28)
 	want := world.Tile{X: 28, Y: 28}
-	if tile != want || !placed {
-		t.Fatalf("Place = (%v,%t), want (%v,true)", tile, placed, want)
+	if got.tile != want || !got.placed {
+		t.Fatalf("Place = (%v,%t), want (%v,true)", got.tile, got.placed, want)
 	}
 
 	if got := tiles.ItemSlotAt(want); got != index+1 {
@@ -208,17 +215,18 @@ func assertBlockTile(t *testing.T, tiles *openTiles, index int, tile world.Tile)
 }
 
 // placeCounting places one item through a roll source that counts its draws.
-func placeCounting(reg *items.Registry, index int, tile world.Tile) (world.Tile, bool, int) {
-	rolls := 0
-	rnd := func(int) int {
-		rolls++
+func placeCounting(reg *items.Registry, index int, tile world.Tile) placementCount {
+	out := placementCount{}
+	rnd := func(v int) int {
+		out.rolls++
+		out.bound = v
 
 		return 0
 	}
 
-	got, placed := items.Place(reg, rnd, index, tile)
+	out.tile, out.placed = items.Place(reg, rnd, index, tile)
 
-	return got, placed, rolls
+	return out
 }
 
 // placeInMiddleColumnOnly places one item when only the block's middle column is

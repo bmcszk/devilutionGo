@@ -210,9 +210,8 @@ func (s *Session) walkSkippedFrames(pmWillBeCalled bool) int8 {
 // armed for a later tick.
 //
 // The destination rows this slice does not execute are skipped exactly where
-// upstream reads them: ACTION_ATTACK/OPERATE/DISARM/SPELL* are recorded
-// deviations (their beans own them) and ACTION_ATTACKMON/ACTION_PICKUPAITEM are
-// the two rows the tape needs.
+// upstream reads them: spells, talk, DISARM and OPERATETK are recorded
+// deviations (their beans own them); ATTACKMON/OPERATE/PICKUP* are the executed rows.
 func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
 	hero, ok := s.hero()
 	if !ok {
@@ -339,12 +338,12 @@ func (s *Session) runDestination(rec *tickRecorder, streams *kernel.Streams, pmW
 	switch hero.DestAction {
 	case ActionAttackMon:
 		s.destinationAttackMon(rec, pmWillBeCalled)
+	case ActionOperate:
+		s.destinationOperate(rec, streams, pmWillBeCalled)
 	case ActionPickupItem, ActionPickupAItem:
 		s.destinationPickup(rec)
 	default:
-		// The remaining rows (ACTION_* objects, spells, talk) execute nothing
-		// yet — they are recorded deviations with their own beans — but the
-		// tail below still clears them, exactly as upstream's switch does.
+		// Objects execute; spells, talk, DISARM and OPERATETK are residuals; the tail still clears every row.
 	}
 
 	s.fixPlayerLocation(hero.Direction)
@@ -374,6 +373,27 @@ func (s *Session) destinationAttackMon(rec *tickRecorder, pmWillBeCalled bool) {
 
 	dir := directionOf(tileOf(hero.Position.Future), target)
 	s.startAttack(rec, dir, pmWillBeCalled)
+}
+
+// destinationOperate is ACTION_OPERATE's standing branch.
+func (s *Session) destinationOperate(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
+	hero, _ := s.hero()
+	if s.Operate == nil {
+		return
+	}
+	id := hero.DestParam1
+	if !s.Operate.AdjacentToObject(tileOf(hero.Position.Tile), id) {
+		return
+	}
+	pos, ok := s.Operate.ObjectPosition(id)
+	if !ok {
+		return
+	}
+	if s.Operate.ObjectBreakable(id) {
+		s.startAttack(rec, directionOf(tileOf(hero.Position.Tile), pos), pmWillBeCalled)
+		return
+	}
+	rec.events = append(rec.events, s.Operate.OperateObject(id, streams)...)
 }
 
 // destinationPickup is ACTION_PICKUPITEM/ACTION_PICKUPAITEM's standing branch

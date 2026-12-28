@@ -60,12 +60,12 @@ const (
 	DirNoDirection
 )
 
-// Destination rows (player.h:125-146 action_id). Only the rows this slice
-// executes are named; the rest are recorded deviations (the bean's
-// ACTION_OPERATE/DISARM/SPELL* deferrals).
+// Destination rows: ACTION_OPERATE executes; residuals are spells, DISARM, OPERATETK traps and rteleport.
 const (
 	// ActionNone is ACTION_NONE: no destination is armed.
 	ActionNone int8 = -1
+	// ActionOperate is ACTION_OPERATE: operate the object named by destParam1.
+	ActionOperate int8 = 13
 	// ActionPickupItem is ACTION_PICKUPITEM: put the item in hand
 	// (player.cpp:1274-1283).
 	ActionPickupItem int8 = 15
@@ -201,6 +201,19 @@ type Session struct {
 	// step moves the hero's tile (player.cpp:427-428). nil skips the reveal
 	// move, which is what a session with no vision subsystem does.
 	MoveVision func(tile world.Tile)
+	// Operate is the object interaction seam; nil refuses operate clicks.
+	Operate OperateView
+}
+
+// OperateView is the object surface the operate click and destination read.
+type OperateView interface {
+	FindObject(tile world.Tile) (id int, ok bool)
+	ObjectPosition(id int) (world.Tile, bool)
+	ObjectSolid(id int) bool
+	ObjectDoor(id int) bool
+	ObjectBreakable(id int) bool
+	AdjacentToObject(hero world.Tile, id int) bool
+	OperateObject(id int, streams *kernel.Streams) []kernel.Event
 }
 
 // Options are the seams a session is built with: every content decision the
@@ -218,6 +231,8 @@ type Options struct {
 	Pickup PickupSink
 	// MoveVision is ChangeVisionXY.
 	MoveVision func(tile world.Tile)
+	// Operate is the object interaction seam; nil refuses operate clicks.
+	Operate OperateView
 }
 
 // New binds a live hero session: InitPlayer's path clearing (player.cpp:2503
@@ -227,6 +242,7 @@ func New(state *world.State, hero *entities.Player, opts Options) *Session {
 	s := &Session{
 		State: state, Hero: hero, Town: opts.Town, Anims: opts.Anims,
 		Targets: opts.Targets, Blow: opts.Blow, Pickup: opts.Pickup, MoveVision: opts.MoveVision,
+		Operate: opts.Operate,
 	}
 
 	if hero != nil {

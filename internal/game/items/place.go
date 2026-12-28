@@ -43,6 +43,7 @@ func Place(reg *Registry, rnd kernel.Rnd, index int, tile world.Tile) (world.Til
 // placeInBlock is GetItemSpace (items.cpp:550-598): the 3x3 random pick.
 func placeInBlock(reg *Registry, rnd kernel.Rnd, index int, tile world.Tile) (world.Tile, bool) {
 	free := freeBlockCells(reg.tiles, tile)
+	roll := rnd(superSpaceTries)
 	if len(free) == 0 {
 		return world.Tile{}, false
 	}
@@ -51,7 +52,7 @@ func placeInBlock(reg *Registry, rnd kernel.Rnd, index int, tile world.Tile) (wo
 	// (items.cpp:571-590): with ONE free cell every roll lands on it, and with
 	// all nine free the walk wraps after nine, so the roll modulo the free count
 	// is the same cell upstream reaches.
-	pick := free[rnd(superSpaceTries)%len(free)]
+	pick := free[roll%len(free)]
 
 	return pick, reg.tiles.OccupyItem(index, pick)
 }

@@ -87,7 +87,7 @@ func (g *Grid) addItemBlockedByObject(tile Tile) bool {
 		return true
 	}
 
-	south := Tile{X: tile.X, Y: tile.Y + 1}
+	south := Tile{X: tile.X + 1, Y: tile.Y + 1}
 	if object := g.FindObjectAtPosition(south.X, south.Y); object != nil && object.Interactive {
 		return true
 	}
@@ -95,18 +95,27 @@ func (g *Grid) addItemBlockedByObject(tile Tile) bool {
 	return g.diagonalObjectOverlaps(tile)
 }
 
-// diagonalObjectOverlaps is IsItemBlockingObjectAtPosition's third clause
-// (objects.cpp:3690-3696): two interactive objects flanking the tile's
-// south-east diagonal may both cover it.
+// diagonalObjectOverlaps reports whether two interactive objects flank the tile's south-east diagonal.
 func (g *Grid) diagonalObjectOverlaps(tile Tile) bool {
-	southEast := g.FindObjectAtPosition(tile.X+1, tile.Y+1)
+	southEast := g.findObjectExact(tile.X+1, tile.Y)
 	if southEast == nil || !southEast.Interactive {
 		return false
 	}
 
-	southWest := g.FindObjectAtPosition(tile.X-1, tile.Y+1)
+	southWest := g.findObjectExact(tile.X, tile.Y+1)
 
 	return southWest != nil && southWest.Interactive
+}
+
+func (g *Grid) findObjectExact(x, y int) *WorldObject {
+	if !InDungeonBounds(x, y) {
+		return nil
+	}
+	idx := g.Occupancy.Object[y][x]
+	if idx <= 0 || idx > len(g.Objects) {
+		return nil
+	}
+	return &g.Objects[idx-1]
 }
 
 // ItemSlotAt reads one tile's dItem cell through the session grid.

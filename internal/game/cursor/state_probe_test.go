@@ -11,8 +11,10 @@ import (
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/game/cursor"
+	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -142,6 +144,30 @@ func TestGridProbeSelectsAWalkingMonsterThroughItsInFlightCell(t *testing.T) {
 	if !found || selection.ID != 0 || !selection.Selectable {
 		t.Fatalf("MonsterAt(%v) = (%+v, %v), want monster 0 selectable through the in-flight cell",
 			future, selection, found)
+	}
+}
+
+// TestStateProbeAnswersObjectAt pins the production ObjectProbe implementer.
+func TestStateProbeAnswersObjectAt(t *testing.T) {
+	// given a session whose grid references one selectable object
+	rig := newProbeRig(t)
+	tile := world.Tile{X: 5, Y: 7}
+	rig.state.Grid().Occupancy.Object[tile.Y][tile.X] = 1
+	reg := objects.NewRegistry(rig.state)
+	loaded := objects.Loaded{Objects: make([]entities.Object, entities.MaxObjects), ActiveIDs: []int8{0}}
+	loaded.Objects[0] = entities.Object{Otype: 48, SelectionRegion: 3}
+	reg.Restore(loaded)
+
+	// when the production probe with the object registry answers
+	probe := cursor.NewStateProbe(rig.state, rig.registry).WithObjects(reg)
+	sel, ok := probe.ObjectAt(tile)
+
+	// then it carries the object slot id and selection region
+	if !ok || sel.ID != 0 || sel.Region != 3 {
+		t.Fatalf("ObjectAt = (%+v,%v), want id 0 region 3", sel, ok)
+	}
+	if _, found := probe.ObjectAt(world.Tile{X: 2, Y: 2}); found {
+		t.Fatal("empty tile reported an object")
 	}
 }
 

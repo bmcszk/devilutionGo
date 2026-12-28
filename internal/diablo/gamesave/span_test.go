@@ -63,6 +63,75 @@ type censusRow struct {
 	values           []string
 }
 
+// TestReadGameSpanDecodesTheObjectBlock pins the object block layout: the
+// ActiveObjects/AvailableObjects tables and the SaveObject records.
+func TestReadGameSpanDecodesTheObjectBlock(t *testing.T) {
+	// given the committed boot game stream
+	entry := readEntryOfDump(t, bootSaveDump)
+
+	// when the span is decoded
+	boot, err := gamesave.ReadGameSpan(entry, referenceMode)
+	if err != nil {
+		t.Fatalf("ReadGameSpan: %v", err)
+	}
+
+	// then the object block carries one record per active object and the fixed tables
+	if got, want := len(boot.ObjectRecords), int(boot.Header.ActiveObjects); got != want {
+		t.Fatalf("boot object records = %d, want the header's %d", got, want)
+	}
+	if len(boot.ActiveObjectIDs) != persist.MaxObjects || len(boot.AvailableObjectIDs) != persist.MaxObjects {
+		t.Fatalf("object id tables = %d/%d, want %d each",
+			len(boot.ActiveObjectIDs), len(boot.AvailableObjectIDs), persist.MaxObjects)
+	}
+	if boot.ActiveObjectIDs[0] != 0 || boot.ActiveObjectIDs[1] != 126 {
+		t.Fatalf("boot active object ids lead = %d,%d, want 0,126",
+			boot.ActiveObjectIDs[0], boot.ActiveObjectIDs[1])
+	}
+}
+
+// TestReadGameSpanDecodesTheObjectRecord pins one slot's decoded fields across
+// the boot and operated reference streams.
+func TestReadGameSpanDecodesTheObjectRecord(t *testing.T) {
+	// given the committed boot and reference game streams
+	bootEntry := readEntryOfDump(t, bootSaveDump)
+	refEntry := readReferenceEntry(t)
+
+	// when both spans are decoded
+	boot, err := gamesave.ReadGameSpan(bootEntry, referenceMode)
+	if err != nil {
+		t.Fatalf("boot ReadGameSpan: %v", err)
+	}
+	ref, err := gamesave.ReadGameSpan(refEntry, referenceMode)
+	if err != nil {
+		t.Fatalf("reference ReadGameSpan: %v", err)
+	}
+
+	// then the record for slot 126 is the save's sarcophagus and its reference operated state
+	assertSarcophagusRecord(t, boot.ObjectRecords[1])
+	assertOperatedRecord(t, ref.ObjectRecords[1])
+}
+
+// TestSourceLoadedCarriesTheSaveObjectSlots pins the Loaded projection's object slots.
+func TestSourceLoadedCarriesTheSaveObjectSlots(t *testing.T) {
+	// given the committed reference stream
+	source := readReferenceSource(t)
+
+	// when the source projects its session value
+	loaded, ok := source.Loaded()
+	if !ok {
+		t.Fatal("the reference source could not project its object block")
+	}
+
+	// then slot 126 carries the operated sarcophagus and the active list is the header's count
+	if got, want := len(loaded.Objects.ActiveIDs), int(source.Span().Header.ActiveObjects); got != want {
+		t.Fatalf("active object ids = %d, want the header's %d", got, want)
+	}
+	obj := loaded.Objects.Objects[126]
+	if obj.Otype != 48 || obj.SelectionRegion != 0 || obj.AnimFrame != 5 || obj.AnimDelay != 3 {
+		t.Fatalf("loaded slot 126 = %+v, want the operated sarcophagus", obj)
+	}
+}
+
 // TestReadGameSpanCarriesTheReferenceCensus pins the span against the census: the
 // header's counters, the kill table's total and the hero's own load-state words,
 // every expectation read from the committed TSVs at runtime.
@@ -650,5 +719,22 @@ func assertRecomputedDLight(t *testing.T, lights *world.Lights, dLight []uint8) 
 				t.Fatalf("dLight(%d,%d) = %d, want the load's recompute %d", x, y, got, want)
 			}
 		}
+	}
+}
+
+func assertSarcophagusRecord(t *testing.T, got entities.Object) {
+	t.Helper()
+	if got.Otype != 48 || got.Position.X != 42 || got.Position.Y != 72 {
+		t.Fatalf("boot slot 126 type/position = %+v, want sarcophagus at (42,72)", got)
+	}
+	if got.SelectionRegion != 3 || got.RndSeed != 96073384 || got.Var1 != 9 || got.Var2 != 5 || !got.SolidFlag {
+		t.Fatalf("boot slot 126 state = %+v, want selection 3 rnd 96073384 var1 9 var2 5 solid", got)
+	}
+}
+
+func assertOperatedRecord(t *testing.T, got entities.Object) {
+	t.Helper()
+	if got.SelectionRegion != 0 || got.AnimFrame != 5 || got.AnimDelay != 3 {
+		t.Fatalf("reference slot 126 object = %+v, want selection 0 frame 5 delay 3", got)
 	}
 }
