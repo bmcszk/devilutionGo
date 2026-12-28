@@ -75,7 +75,7 @@ func TestGoldMergeIntoCell(t *testing.T) {
 	p.InvGrid[30] = 1
 	p.NumInv = 1
 	held := newGold()
-	held.Ivalue = 500
+	held.Value = 500
 	p.HoldItem = held
 	// when
 	ok := inv.PutInGrid(30, inventory.Size{Width: 1, Height: 1})
@@ -83,8 +83,8 @@ func TestGoldMergeIntoCell(t *testing.T) {
 	if !ok {
 		t.Fatal("PutInGrid(gold) = false, want true")
 	}
-	if p.InvList[0].Ivalue != 4500 {
-		t.Fatalf("pile = %d, want 4500", p.InvList[0].Ivalue)
+	if p.InvList[0].Value != 4500 {
+		t.Fatalf("pile = %d, want 4500", p.InvList[0].Value)
 	}
 	if !inventory.IsEmpty(p.HoldItem) {
 		t.Fatal("held gold must be cleared when it all fits")
@@ -101,19 +101,19 @@ func TestGoldMergeOverflow(t *testing.T) {
 	p.InvGrid[30] = 1
 	p.NumInv = 1
 	held := newGold()
-	held.Ivalue = 900
+	held.Value = 900
 	p.HoldItem = held
 	// when
 	inv.PutInGrid(30, inventory.Size{Width: 1, Height: 1})
 	// then
-	if p.InvList[0].Ivalue != inventory.MaxGoldLimit {
-		t.Fatalf("pile = %d, want %d", p.InvList[0].Ivalue, inventory.MaxGoldLimit)
+	if p.InvList[0].Value != inventory.MaxGoldLimit {
+		t.Fatalf("pile = %d, want %d", p.InvList[0].Value, inventory.MaxGoldLimit)
 	}
 	if p.InvList[0].Curs != inventory.CursorGoldLarge {
 		t.Fatalf("pile cursor = %d, want the large gold cursor", p.InvList[0].Curs)
 	}
-	if p.HoldItem.Ivalue != 800 {
-		t.Fatalf("held = %d, want the 800 remainder", p.HoldItem.Ivalue)
+	if p.HoldItem.Value != 800 {
+		t.Fatalf("held = %d, want the 800 remainder", p.HoldItem.Value)
 	}
 	if p.Gold != 100 {
 		t.Fatalf("player gold = %d, want the 100 that fit", p.Gold)
@@ -124,7 +124,7 @@ func TestGoldIntoEmptyCell(t *testing.T) {
 	// given held gold and an empty cell
 	p, inv := newInv(t)
 	held := newGold()
-	held.Ivalue = 300
+	held.Value = 300
 	p.HoldItem = held
 	// when
 	ok := inv.PutInGrid(30, inventory.Size{Width: 1, Height: 1})
@@ -135,8 +135,8 @@ func TestGoldIntoEmptyCell(t *testing.T) {
 	if p.InvGrid[30] != 1 {
 		t.Fatalf("InvGrid[30] = %d, want 1", p.InvGrid[30])
 	}
-	if p.InvList[0].Ivalue != 300 {
-		t.Fatalf("InvList[0].Ivalue = %d, want 300", p.InvList[0].Ivalue)
+	if p.InvList[0].Value != 300 {
+		t.Fatalf("InvList[0].Value = %d, want 300", p.InvList[0].Value)
 	}
 	if p.Gold != 300 {
 		t.Fatalf("player gold = %d, want 300", p.Gold)
@@ -168,7 +168,7 @@ func TestPutInBeltSwapsHeldGold(t *testing.T) {
 	// when
 	inv.PutInBelt(2)
 	// then
-	if p.HoldItem.Ivalue != 200 {
+	if p.HoldItem.Value != 200 {
 		t.Fatalf("held = %+v, want the swapped-out gold", p.HoldItem)
 	}
 	if p.SpdList[2].Curs != cursConsumable {

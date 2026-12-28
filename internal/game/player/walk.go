@@ -6,13 +6,20 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
+var autoPickupDirs = [8]world.Tile{
+	{X: -1, Y: -1},
+	{X: -1, Y: 1},
+	{X: 1, Y: -1},
+	{X: 1, Y: 1},
+	{X: -1, Y: 0},
+	{X: 0, Y: -1},
+	{X: 1, Y: 0},
+	{X: 0, Y: 1},
+}
+
 // DoWalk is DoWalk (player.cpp:403-441): the step's TILE moves on the walk
 // animation's LAST frame, never before it, so a step costs the whole animation.
-//
-// The sound effect (player.cpp:406-412), the sub-tile light offset and the
-// AutoPickup on arrival (player.cpp:436-440) are recorded deviations: the first
-// two are presentation state the session does not carry, and AutoPickup mutates
-// the belt/gold machine the inventory bean owns.
+// The sound effect and sub-tile light offset stay presentation deviations.
 func (s *Session) doWalk(rec *tickRecorder) bool {
 	hero, ok := s.hero()
 	if !ok || !hero.AnimInfo.IsLastFrame() {
@@ -32,12 +39,29 @@ func (s *Session) doWalk(rec *tickRecorder) bool {
 	walked := hero.TempDirection
 	s.startStand(rec, walked)
 	s.clearStateVariables()
+	s.autoPickup(rec, tileOf(arrived))
 
 	if rec != nil {
 		rec.note(kernel.KindPlayerStep, int32(walked), int32(arrived.Y*world.SizeX+arrived.X), 0)
 	}
 
 	return true
+}
+
+// autoPickup visits the eight neighbours in PathDirs order.
+func (s *Session) autoPickup(rec *tickRecorder, tile world.Tile) {
+	if s.AutoPickup == nil {
+		return
+	}
+	for _, delta := range autoPickupDirs {
+		next := world.Tile{X: tile.X + delta.X, Y: tile.Y + delta.Y}
+		if !world.InDungeonBounds(next.X, next.Y) {
+			continue
+		}
+		if ev, ok := s.AutoPickup(next); ok && rec != nil {
+			rec.events = append(rec.events, ev)
+		}
+	}
 }
 
 // RegisterPlayers wires the hero's per-tick pass on k: one KindProcessPlayers

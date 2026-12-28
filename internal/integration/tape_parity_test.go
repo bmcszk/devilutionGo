@@ -11,6 +11,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamesave"
 	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
+	diabloinventory "github.com/bmcszk/devilutionGo/internal/diablo/inventory"
 	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
 	"github.com/bmcszk/devilutionGo/internal/diablo/levels"
 	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
@@ -138,8 +139,10 @@ type tapeTargets struct{ registry *gamemonsters.Registry }
 // tapePickup is the floor half of ACTION_PICKUPAITEM (the inventory add is the
 // inventory machine's, home: the inventory bean).
 type tapePickup struct {
-	floor *items.Registry
-	state *world.State
+	floor   *items.Registry
+	state   *world.State
+	hero    *entities.Player
+	streams *kernel.Streams
 }
 
 // warriorAnimSource serves the warrior's committed animations row, typed here because
@@ -320,10 +323,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	state.SetMonsterView(registry)
 
 	k := tapeKernel(state, registry, streams)
-	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
-	if wiring == tapeWiringLiveAI {
-		monsterai.Register(k, aiWorld, registry)
-	}
+	registerTapeLane(k, registry, aiWorld, wiring)
 
 	visions := light.NewVisionList()
 	lights := light.NewLightList()
@@ -344,7 +344,8 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 		Anims:      warriorAnimSource{class: int(loaded.Hero.Class)},
 		Targets:    tapeTargets{registry: registry},
 		Blow:       tapeBlow(registry, loaded.Hero),
-		Pickup:     tapePickup{floor: floor, state: state},
+		Pickup:     tapePickup{floor: floor, state: state, hero: loaded.Hero, streams: streams},
+		AutoPickup: tapeAutoGold(t, floor, state, loaded.Hero, streams).Collect,
 		MoveVision: func(tile world.Tile) { vision.ChangeXY(visions, tile) },
 		Operate: inputbridge.NewObjectOperator(inputbridge.ObjectOperateConfig{
 			Objects: objectRegistry, State: state, Floor: floor, Streams: streams, Monsters: registry,
@@ -368,6 +369,13 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	vision.Register(k, state, visions, lights)
 
 	return tapeSession{lane: lane, kernel: k}
+}
+
+func registerTapeLane(k *kernel.Kernel, registry *gamemonsters.Registry, aiWorld coreai.World, wiring tapeLaneWiring) {
+	gamemonsters.RegisterPlacement(k, registry, gamemonsters.StreamPlacement)
+	if wiring == tapeWiringLiveAI {
+		monsterai.Register(k, aiWorld, registry)
+	}
 }
 
 // killReseed is the registry's Reseed verb for this wiring: nil leaves the stream
@@ -497,7 +505,66 @@ func (p tapePickup) ItemTile(index int) (world.Tile, bool) {
 	return world.Tile{}, false
 }
 
-func (p tapePickup) Take(index int) bool { return p.floor.Delete(index) }
+func (p tapePickup) Take(index int) bool {
+	tile, ok := p.ItemTile(index)
+	if !ok {
+		return false
+	}
+	item, ok := p.floor.At(index)
+	if !ok || !p.floor.Live(index) {
+		return false
+	}
+	if diabloinventory.ItemType(item.Itype) == diabloinventory.ItemTypeGold && !p.placeGold(index, tile, item) {
+		return false
+	}
+	if !p.floor.Delete(index) {
+		return false
+	}
+	p.state.ReleaseItem(index, tile)
+
+	return true
+}
+
+func (p tapePickup) placeGold(index int, tile world.Tile, item entities.Item) bool {
+	inv := diabloinventory.New(p.hero, diabloinventory.Data{
+		MaxGold:  diabloinventory.MaxGoldLimit,
+		NextSeed: func() uint32 { return uint32(kernel.StreamNext(p.streams, kernel.VanillaStream).AdvanceRndSeed()) },
+	})
+	if inv.GoldAutoPlace(&item) {
+		return true
+	}
+	p.floor.Put(index, item, tile)
+
+	return false
+}
+
+func tapeAutoGold(
+	t *testing.T, floor *items.Registry, state *world.State, hero *entities.Player, streams *kernel.Streams,
+) diabloitems.AutoGold {
+	t.Helper()
+
+	return diabloitems.AutoGold{
+		Floor: floor, State: state, Hero: hero, Enabled: tapeAutoGoldOption(t),
+		NextSeed: func() uint32 {
+			return uint32(kernel.StreamNext(streams, kernel.VanillaStream).AdvanceRndSeed())
+		},
+	}
+}
+
+// tapeAutoGoldOption reads the recorded autoGoldPickup option byte.
+func tapeAutoGoldOption(t *testing.T) bool {
+	t.Helper()
+	reader := bytes.NewReader(readTapeFixture(t))
+	if _, err := demo.ReadHeader(reader); err != nil {
+		t.Fatalf("read tape header: %v", err)
+	}
+	settings, err := demo.ReadSettings(reader)
+	if err != nil {
+		t.Fatalf("read tape settings: %v", err)
+	}
+
+	return settings.Options[3] != 0
+}
 
 func (a warriorAnimSource) AnimRow(class int) (player.AnimRow, bool) {
 	if class != a.class {

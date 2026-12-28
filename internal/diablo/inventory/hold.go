@@ -43,7 +43,7 @@ func (v Inv) pasteGold(slotIndex int) {
 		return
 	}
 	invIndex := *v.numInv
-	v.player.Gold += v.hold.Ivalue
+	v.player.Gold += v.hold.Value
 	v.list[invIndex] = pop(v.hold)
 	*v.numInv++
 	v.grid[slotIndex] = int8(*v.numInv)
@@ -54,19 +54,19 @@ func (v Inv) pasteGold(slotIndex int) {
 func (v Inv) mergeGoldInto(invIndex int) {
 	maxGold := v.data.maxGold()
 	pile := &v.list[invIndex]
-	combined := v.hold.Ivalue + pile.Ivalue
+	combined := v.hold.Value + pile.Value
 	if combined <= maxGold {
-		pile.Ivalue = combined
+		pile.Value = combined
 		pile.Curs = GoldCursor(combined)
-		v.player.Gold += v.hold.Ivalue
+		v.player.Gold += v.hold.Value
 		clearItem(v.hold)
 		return
 	}
-	fitting := maxGold - pile.Ivalue
+	fitting := maxGold - pile.Value
 	v.player.Gold += fitting
-	v.hold.Ivalue -= fitting
-	v.hold.Curs = GoldCursor(v.hold.Ivalue)
-	pile.Ivalue = maxGold
+	v.hold.Value -= fitting
+	v.hold.Curs = GoldCursor(v.hold.Value)
+	pile.Value = maxGold
 	pile.Curs = CursorGoldLarge
 }
 
@@ -81,7 +81,7 @@ func (v Inv) pasteItem(slotIndex int, itemSize Size, prevItemID int) {
 	} else {
 		invIndex := prevItemID - 1
 		if ItemType(v.hold.Itype) == ItemTypeGold {
-			v.player.Gold += v.hold.Ivalue
+			v.player.Gold += v.hold.Value
 		}
 		swapped := v.list[invIndex]
 		v.list[invIndex] = *v.hold
