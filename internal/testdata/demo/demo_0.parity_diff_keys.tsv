@@ -14,6 +14,19 @@
 # the level-generation wave (objects, lights, dObject/dCorpse, level seeds), C2 (the
 # action machine: player destination words), the stores feature (the premium stock),
 # and the RNG stream decision (monster aiSeed/rndItemSeed content, not layout).
+#
+# Regenerated at 7be27be through the test's own decoders and writers
+# (newDropsParitySession -> killCensusPack -> exportedGameEntry ->
+# persist.DetailDiffEntry), not hand-edited. The single-player Resurrect
+# spelling fix (408157a) closed three rows: game.items._iMagical,
+# game.items._iStatFlag and game.items._iSufPower; game.items._iAC appeared
+# (count 1) and the floor/monster counts moved (game.dItem 32 -> 29,
+# game.items.* 14 -> 11, game.monsters.currentFrame 28 -> 27,
+# game.monsters.maxHitPoints 28 -> 30,
+# game.monsters.tickCounterOfCurrentFrame 22 -> 24). The gold amount field
+# fix (7be27be) leaves this from-scratch pin unchanged (identical rows at
+# 408157a and 7be27be); the expected _ivalue/_iIvalue closure did not happen
+# — both rows remain (their counts fall 14 -> 11).
 game.ActiveLightCount	1
 game.ActiveLights	31
 game.ActiveMonsters	178
@@ -66,42 +79,40 @@ game.VisionCount	1
 game.VisionId	1
 game.dCorpse	29
 game.dFlags	2005
-game.dItem	32
+game.dItem	29
 game.dLight	25062
 game.dMonster	112
 game.dObject	87
 game.dPlayer	2
 game.dPreLight	12532
 game.items.IDidx	7
+game.items._iAC	1
 game.items._iClass	7
-game.items._iCreateInfo	13
+game.items._iCreateInfo	11
 game.items._iCurs	7
-game.items._iDurability	4
+game.items._iDurability	3
 game.items._iIName	7
 game.items._iIvalue	7
-game.items._iLoc	4
-game.items._iMagical	1
-game.items._iMaxDam	4
-game.items._iMaxDur	4
-game.items._iMinDam	4
+game.items._iLoc	3
+game.items._iMaxDam	2
+game.items._iMaxDur	3
+game.items._iMinDam	2
 game.items._iMiscId	4
 game.items._iName	7
-game.items._iSeed	14
-game.items._iSelFlag	14
-game.items._iStatFlag	1
-game.items._iSufPower	1
+game.items._iSeed	11
+game.items._iSelFlag	11
 game.items._itype	7
-game.items._ivalue	14
-game.items.currentFrame	14
-game.items.numberOfFrames	14
-game.items.positionX	14
-game.items.positionY	14
+game.items._ivalue	11
+game.items.currentFrame	11
+game.items.numberOfFrames	11
+game.items.positionX	11
+game.items.positionY	11
 game.levelSeeds.DungeonSeeds	17
 game.levelSeeds.gnLevelTypeTbl	13
 game.monsters.ai	24
 game.monsters.aiSeed	31
 game.monsters.armorClass	21
-game.monsters.currentFrame	28
+game.monsters.currentFrame	27
 game.monsters.direction	30
 game.monsters.enemyPositionX	31
 game.monsters.enemyPositionY	31
@@ -115,7 +126,7 @@ game.monsters.intelligence	1
 game.monsters.level	18
 game.monsters.levelType	26
 game.monsters.maxDamage	22
-game.monsters.maxHitPoints	28
+game.monsters.maxHitPoints	30
 game.monsters.minDamage	10
 game.monsters.mode	31
 game.monsters.numberOfFrames	18
@@ -124,7 +135,7 @@ game.monsters.oldY	31
 game.monsters.resistance	17
 game.monsters.rndItemSeed	31
 game.monsters.talkMsg	31
-game.monsters.tickCounterOfCurrentFrame	22
+game.monsters.tickCounterOfCurrentFrame	24
 game.monsters.ticksPerFrame	23
 game.monsters.tileX	31
 game.monsters.tileY	31
