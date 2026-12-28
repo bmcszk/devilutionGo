@@ -67,6 +67,8 @@ const AnimationStand = 0
 type Type struct {
 	// ID is the content key ("MT_RFALLSP"), unique within a content pack.
 	ID string
+	// Index is the global monstdat row: the MonsterKillCounts row this type increments.
+	Index int
 	// Name is the display name.
 	Name string
 	// Behaviour is the content-defined behaviour tag (the monstdat `ai` spelling

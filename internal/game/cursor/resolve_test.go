@@ -14,6 +14,38 @@ type probeWorld struct {
 	unlit    map[world.Tile]bool
 }
 
+type objectItemProbe struct {
+	monsters map[world.Tile]cursor.Selection
+	objects  map[world.Tile]cursor.ObjectSelection
+	items    map[world.Tile]cursor.ItemSelection
+}
+
+type objectSelectionCase struct {
+	name     string
+	probe    objectItemProbe
+	flipped  bool
+	wantID   int
+	wantM    int
+	wantTile world.Tile
+}
+
+func (p objectItemProbe) MonsterAt(tile world.Tile) (cursor.Selection, bool) {
+	s, ok := p.monsters[tile]
+	return s, ok
+}
+
+func (objectItemProbe) TileLit(world.Tile) bool { return true }
+
+func (p objectItemProbe) ObjectAt(tile world.Tile) (cursor.ObjectSelection, bool) {
+	s, ok := p.objects[tile]
+	return s, ok
+}
+
+func (p objectItemProbe) ItemAt(tile world.Tile) (cursor.ItemSelection, bool) {
+	s, ok := p.items[tile]
+	return s, ok
+}
+
 // MonsterAt implements cursor.Probe.
 func (w *probeWorld) MonsterAt(tile world.Tile) (cursor.Selection, bool) {
 	selection, ok := w.monsters[tile]
@@ -23,6 +55,56 @@ func (w *probeWorld) MonsterAt(tile world.Tile) (cursor.Selection, bool) {
 
 // TileLit implements cursor.Probe.
 func (w *probeWorld) TileLit(tile world.Tile) bool { return !w.unlit[tile] }
+
+// TestTrySelectObjectOffsetsAndPriority pins TrySelectObject's South/tile/flip
+// order and the monster-before-object-before-item priority (cursor.cpp:191-252, :862-898).
+func TestTrySelectObjectOffsetsAndPriority(t *testing.T) {
+	// given the offset, gate and priority cases
+	tests := []objectSelectionCase{
+		{
+			name: "south offset middle gate",
+			probe: objectItemProbe{objects: map[world.Tile]cursor.ObjectSelection{
+				{X: 1, Y: 1}: {ID: 9, Region: cursor.RegionMiddle},
+			}},
+			wantID: 9, wantM: cursor.None, wantTile: world.Tile{X: 1, Y: 1},
+		},
+		{
+			name: "own tile bottom gate",
+			probe: objectItemProbe{objects: map[world.Tile]cursor.ObjectSelection{
+				{X: 0, Y: 0}: {ID: 4, Region: cursor.RegionBottom},
+			}},
+			wantID: 4, wantM: cursor.None, wantTile: world.Tile{X: 0, Y: 0},
+		},
+		{
+			name: "flip chooses southwest",
+			probe: objectItemProbe{objects: map[world.Tile]cursor.ObjectSelection{
+				{X: 0, Y: 1}: {ID: 6, Region: cursor.RegionMiddle},
+			}},
+			flipped: true, wantID: 6, wantM: cursor.None, wantTile: world.Tile{X: 0, Y: 1},
+		},
+		{
+			name: "object beats item",
+			probe: objectItemProbe{
+				objects: map[world.Tile]cursor.ObjectSelection{{X: 1, Y: 1}: {ID: 3, Region: cursor.RegionMiddle}},
+				items:   map[world.Tile]cursor.ItemSelection{{X: 0, Y: 0}: {ID: 7, Region: cursor.RegionBottom}},
+			},
+			wantID: 3, wantM: cursor.None, wantTile: world.Tile{X: 1, Y: 1},
+		},
+		{
+			name: "monster beats object",
+			probe: objectItemProbe{
+				monsters: map[world.Tile]cursor.Selection{{X: 0, Y: 0}: {ID: 2, Region: cursor.RegionBottom, Selectable: true}},
+				objects:  map[world.Tile]cursor.ObjectSelection{{X: 1, Y: 1}: {ID: 3, Region: cursor.RegionMiddle}},
+			},
+			wantID: cursor.None, wantM: 2, wantTile: world.Tile{X: 0, Y: 0},
+		},
+	}
+	// when every case resolves through the probe
+	for _, tc := range tests {
+		// then the resolved cursor is the expected one
+		t.Run(tc.name, func(t *testing.T) { assertObjectSelection(t, tc) })
+	}
+}
 
 // TestTrySelectMonsterProbeOrder pins RED D1: the probe visits tiles in upstream's
 // order, and `flipflag` decides which of each pair is probed at all — so the SAME
@@ -173,6 +255,19 @@ func TestReleasedButtonResolvesAgain(t *testing.T) {
 	// then the hold rule declined
 	if got.Held {
 		t.Fatal("the cursor reports itself held with the button up")
+	}
+}
+
+func assertObjectSelection(t *testing.T, tc objectSelectionCase) {
+	t.Helper()
+
+	got := cursor.Select(tc.probe, world.Tile{X: 0, Y: 0})
+	if tc.flipped {
+		got = cursor.SelectFlipped(tc.probe, world.Tile{X: 0, Y: 0})
+	}
+
+	if got.Monster != tc.wantM || got.Object != tc.wantID || got.Tile != tc.wantTile {
+		t.Fatalf("cursor = %+v, want monster %d object %d tile %v", got, tc.wantM, tc.wantID, tc.wantTile)
 	}
 }
 

@@ -16,6 +16,7 @@ const (
 	trackedActionNone = iota
 	trackedActionWalk
 	trackedActionAttack
+	trackedActionOperate
 )
 
 const (
@@ -140,7 +141,7 @@ func NewCursorTracker(geometry ScreenGeometry, probe cursor.Probe, origin world.
 	return &CursorTracker{
 		geometry: geometry, probe: probe,
 		mouseX: geometry.Width / 2, mouseY: geometry.Height / 2,
-		resolved: cursor.Cursor{Tile: origin, Monster: cursor.None},
+		resolved: cursor.Cursor{Tile: origin, Monster: cursor.None, Item: cursor.None, Object: cursor.None},
 	}
 }
 
@@ -158,13 +159,22 @@ func (t *CursorTracker) Click(x, y uint16) (CursorState, bool) {
 	}
 
 	current := t.resolved
-	if current.Monster == cursor.None {
-		t.action = trackedActionWalk
-	} else {
+	switch {
+	case current.Monster != cursor.None:
 		t.action = trackedActionAttack
+	case current.Object != cursor.None:
+		t.action = trackedActionOperate
+	case current.Item != cursor.None:
+		t.action = trackedActionNone
+	default:
+		t.action = trackedActionWalk
 	}
 
-	return CursorState{Tile: current.Tile, Monster: current.Monster, Held: false}, true
+	return CursorState{
+		Tile: current.Tile, Monster: current.Monster,
+		Item: current.Item, HasItem: current.Item != cursor.None,
+		Object: current.Object, HasObject: current.Object != cursor.None, Held: false,
+	}, true
 }
 
 func (t *CursorTracker) ClosePanels() {
@@ -209,7 +219,7 @@ func (t *CursorTracker) resolveFramePixel(hero world.Tile, adjusted cursor.Pixel
 	currentTile := snappedTile(view, adjusted)
 
 	if t.button && t.action != trackedActionNone && t.action != trackedActionAttack {
-		if t.resolved.Monster == cursor.None {
+		if t.resolved.Monster == cursor.None && t.resolved.Object == cursor.None && t.resolved.Item == cursor.None {
 			t.resolved.Tile = currentTile
 		}
 		return
@@ -217,6 +227,8 @@ func (t *CursorTracker) resolveFramePixel(hero world.Tile, adjusted cursor.Pixel
 
 	previousMonster := t.resolved.Monster
 	t.resolved.Monster = cursor.None
+	t.resolved.Object = cursor.None
+	t.resolved.Item = cursor.None
 
 	if t.panelHit(x, y, areas) {
 		return

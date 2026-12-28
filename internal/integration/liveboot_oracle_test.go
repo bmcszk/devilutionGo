@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -118,6 +119,27 @@ func TestLiveBootOracleActsOnTheTape(t *testing.T) {
 	assertLiveBootKillChain(t, run)
 }
 
+// TestLiveBootKillCountsUseTheGlobalMonsterRows pins the save's kill-count export
+// shape: MonsterKillCounts[monster.type().type] (monster.cpp:4008), the global
+// monstdat row, not the slot of the boot level's type table.
+func TestLiveBootKillCountsUseTheGlobalMonsterRows(t *testing.T) {
+	// given the live replay
+	run := replayTheLiveTape(t)
+
+	// when the killed monsters' global rows are counted off the registry's types
+	expected := expectedKillRows(t, run)
+	if len(expected) == 0 {
+		t.Fatal("the live replay killed no monster")
+	}
+
+	// then the exported table carries exactly those rows and no slot rows
+	// (measured on the 19-kill lane: {0:2, 4:2, 8:3, 12:1, 16:7, 24:4})
+	actual := nonZeroKillRows(run.lane.state.KillCounts())
+	if !maps.Equal(actual, expected) {
+		t.Fatalf("kill counts by row = %v, want the killed types' global monstdat rows %v", actual, expected)
+	}
+}
+
 // TestLiveBootOracleIsDeterministic pins that two fresh replays export the same
 // hero entry byte for byte; a replay that is only sometimes equal would make the
 // oracle above meaningless.
@@ -137,6 +159,41 @@ func TestLiveBootOracleIsDeterministic(t *testing.T) {
 		t.Fatalf("two live replays of the same tape exported different hero entries: %v",
 			differingHeroOffsets(t, secondEntry, firstEntry))
 	}
+}
+
+// expectedKillRows counts the death events by their monster type's global row.
+func expectedKillRows(t *testing.T, run tapeRun) map[int]int32 {
+	t.Helper()
+
+	expected := make(map[int]int32)
+
+	for _, event := range run.kernel.Trace() {
+		if event.Kind != kernel.KindMonsterDied {
+			continue
+		}
+
+		spec, ok := run.lane.registry.Type(int(event.A))
+		if !ok {
+			t.Fatalf("killed monster %d has no type row", event.A)
+		}
+
+		expected[spec.Index]++
+	}
+
+	return expected
+}
+
+// nonZeroKillRows is the kill-count table's nonzero rows.
+func nonZeroKillRows(counts []int32) map[int]int32 {
+	rows := make(map[int]int32)
+
+	for row, count := range counts {
+		if count != 0 {
+			rows[row] = count
+		}
+	}
+
+	return rows
 }
 
 // replayTheLiveTape boots a fresh session from the PRE-demo save and plays the

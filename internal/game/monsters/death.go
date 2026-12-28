@@ -13,7 +13,7 @@ import (
 // The order is the parity surface and every step has its upstream line:
 //
 //	the content's death state (mode/goal)      :4008-4037 (MonsterDeath's tail)
-//	MonsterKillCounts[type]++                  :4006
+//	MonsterKillCounts[monster.type().type]++    :4008
 //	hitPoints = 0                              :4007
 //	SetRndSeed(monster.rndItemSeed)            :4013  ← THE RESEED LAW
 //	SpawnLoot(monster, sendmsg)                :4015
@@ -36,7 +36,7 @@ func killMonster(
 	tile := world.Tile{X: monster.Position.Tile.X, Y: monster.Position.Tile.Y}
 
 	monsterDeathState(reg, id, monster)
-	reg.countKill(id, int(monster.LevelType))
+	reg.countKill(id)
 	reseedForLoot(reg, monster, stream)
 	events := lootDeath(reg, id, tile, stream)
 	questKill(reg, id)

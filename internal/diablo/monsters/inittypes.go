@@ -109,12 +109,13 @@ func LoadTypeTable(t *enginetxtdata.Table) (*monsters.TypeTable, error) {
 
 	types := make([]monsters.Type, 0, len(t.Rows))
 
-	for _, row := range t.Rows {
+	for i, row := range t.Rows {
 		entry, rowErr := parseMonstdatRow(row, columns)
 		if rowErr != nil {
 			return nil, rowErr
 		}
 
+		entry.Index = i
 		types = append(types, entry)
 	}
 

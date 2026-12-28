@@ -18,6 +18,15 @@ type tuning struct {
 	damage   int64
 }
 
+// killCountRowCase is one row of the kill-count global-row table.
+type killCountRowCase struct {
+	name     string
+	types    []monsters.Type
+	placed   int
+	wantRow  int
+	wantSlot int
+}
+
 // TestRegistryPlacesAndReportsLiveness pins the generic placement surface without
 // any game's content: stable ids in placement order, tile occupancy and liveness
 // off the injected hit-point scale.
@@ -96,6 +105,36 @@ func TestKillWritesThroughToTheSavesKillTable(t *testing.T) {
 
 	if got := reg.KillCount(1); got != 1 {
 		t.Fatalf("the registry's own count = %d, want 1", got)
+	}
+}
+
+// TestKillCountsUseTheTypesGlobalRow pins MonsterKillCounts[monster.type().type]
+// (monster.cpp:4008): a kill writes the type's global monstdat row, not its slot.
+func TestKillCountsUseTheTypesGlobalRow(t *testing.T) {
+	// given a type table per case: a global row differing from its slot, and a
+	// global row absent from the boot slots
+	tests := []killCountRowCase{
+		{
+			name: "global row differs from the level slot",
+			types: []monsters.Type{
+				{ID: "MT_SLOT_ZERO", Index: 0, MinHP: 1, MaxHP: 1, Frames: 1},
+				{ID: "MT_SKELETON", Index: 8, MinHP: 1, MaxHP: 1, Frames: 1},
+			},
+			placed: 1, wantRow: 8, wantSlot: 1,
+		},
+		{
+			name: "global row has no boot slot",
+			types: []monsters.Type{
+				{ID: "MT_GZOMBIE", Index: 2, MinHP: 1, MaxHP: 1, Frames: 1},
+			},
+			placed: 0, wantRow: 2, wantSlot: 0,
+		},
+	}
+
+	// when each placed monster is killed through the production attack path
+	for _, tc := range tests {
+		// then the kill lands on the global row, not the slot
+		t.Run(tc.name, func(t *testing.T) { assertKillCountGlobalRow(t, tc) })
 	}
 }
 
@@ -185,6 +224,36 @@ func TestSpawnWritesOnlyTheGenericFields(t *testing.T) {
 	}
 }
 
+// assertKillCountGlobalRow kills one placed monster and checks its row and slot.
+func assertKillCountGlobalRow(t *testing.T, tc killCountRowCase) {
+	t.Helper()
+
+	state := openState(t)
+	sink := make([]int32, 16)
+	opts := tuning{capacity: 16, damage: 1 << 20}.options()
+	opts.KillSink = func(row int, count int32) { sink[row] = count }
+	reg := monsters.NewRegistry(monsters.NewTypeSet(tc.types), state, opts)
+
+	id, ok := reg.Add(tc.placed, world.Tile{X: 20, Y: 20}, 0, zeroRnd, nil)
+	if !ok {
+		t.Fatal("Add refused the tile")
+	}
+
+	killOne(t, reg, id)
+
+	if sink[tc.wantRow] != 1 {
+		t.Fatalf("the kill sink's row %d = %d, want 1", tc.wantRow, sink[tc.wantRow])
+	}
+
+	if got := reg.KillCount(tc.wantRow); got != 1 {
+		t.Fatalf("the global row %d = %d, want 1", tc.wantRow, got)
+	}
+
+	if got := reg.KillCount(tc.wantSlot); got != 0 {
+		t.Fatalf("the slot row %d = %d, want 0", tc.wantSlot, got)
+	}
+}
+
 // options builds the mechanism's options over the test's own tuning, so every
 // number the generic layer needs comes from outside it. A zero hit-point word means
 // "the test does not care": one whole hit point then, so liveness is not the
@@ -207,8 +276,8 @@ func (c tuning) options() monsters.Options {
 // twoTypes is the smallest content corpus: two rows the mechanism can address.
 func twoTypes() []monsters.Type {
 	return []monsters.Type{
-		{ID: "MT_ONE", Name: "One", Level: 1, Experience: 10, MinHP: 1, MaxHP: 4, Frames: 1},
-		{ID: "MT_TWO", Name: "Two", Level: 2, Experience: 20, MinHP: 2, MaxHP: 6, Frames: 1},
+		{ID: "MT_ONE", Index: 0, Name: "One", Level: 1, Experience: 10, MinHP: 1, MaxHP: 4, Frames: 1},
+		{ID: "MT_TWO", Index: 1, Name: "Two", Level: 2, Experience: 20, MinHP: 2, MaxHP: 6, Frames: 1},
 	}
 }
 

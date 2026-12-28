@@ -27,12 +27,12 @@ func TestTheCursorRowAndTheClickRouterAgree(t *testing.T) {
 	tests := []cursorCase{
 		{
 			name:   "no monster selected -> walk to cursPosition",
-			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: -1},
+			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: -1, Item: -1, Object: -1},
 			want:   kernel.Command{Kind: kernel.KindMouseWalk, A: 41, B: 40},
 		},
 		{
 			name:   "monster selected -> the plain id attack",
-			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7},
+			cursor: game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Item: -1, Object: -1},
 			want:   kernel.Command{Kind: kernel.KindMouseAttack, A: 0, B: 0, C: 7},
 		},
 	}
@@ -52,7 +52,7 @@ func TestTheCursorRowAndTheClickRouterAgree(t *testing.T) {
 // keeps its target, so the row emits nothing (cursor.cpp:783-795).
 func TestAHeldCursorRaisesNoCommand(t *testing.T) {
 	// given a held cursor over a selected monster
-	held := game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Held: true}
+	held := game.CursorState{Tile: world.Tile{X: 41, Y: 40}, Monster: 7, Item: -1, Object: -1, Held: true}
 
 	// when the row runs
 	_, ok := inputbridge.MousePathCommandForCursor(held, controls.MousePathTarget{X: 41, Y: 40})
@@ -60,6 +60,46 @@ func TestAHeldCursorRaisesNoCommand(t *testing.T) {
 	// then it raises nothing
 	if ok {
 		t.Fatal("a held cursor raised a command, want none")
+	}
+}
+
+// TestCursorStateCarriesItemAndObject pins the presence bits: HasItem/HasObject gate
+// the item and object rows, so a state that names neither stays a walk even when the
+// item and object words are zero rather than the -1 sentinel.
+func TestCursorStateCarriesItemAndObject(t *testing.T) {
+	// given a resolved cursor carrying each target kind, plus the zero words with the bits clear
+	tests := []cursorCase{
+		{
+			name: "an item under the cursor -> the pickup row",
+			cursor: game.CursorState{
+				Tile: world.Tile{X: 41, Y: 40}, Monster: -1, Item: 3, HasItem: true, Object: -1,
+			},
+			want: kernel.Command{Kind: kernel.KindMousePickup, A: 3},
+		},
+		{
+			name: "an object under the cursor -> the operate row with the cursor tile packed",
+			cursor: game.CursorState{
+				Tile: world.Tile{X: 41, Y: 40}, Monster: -1, Item: -1, Object: 9, HasObject: true,
+			},
+			want: kernel.Command{Kind: kernel.KindMouseObject, A: 9, C: 40<<16 | 41},
+		},
+		{
+			name: "zero item and object with both bits clear -> walk",
+			cursor: game.CursorState{
+				Tile: world.Tile{X: 41, Y: 40}, Monster: -1, Item: 0, Object: 0,
+			},
+			want: kernel.Command{Kind: kernel.KindMouseWalk, A: 41, B: 40},
+		},
+	}
+
+	// when each state runs through the bridge row and the click router
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) { assertBothPathsAgree(t, test) })
+	}
+
+	// then the table covers both presence bits and the clear case
+	if len(tests) != 3 {
+		t.Fatalf("the table holds %d rows, want the three presence cases", len(tests))
 	}
 }
 

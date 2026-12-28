@@ -72,6 +72,26 @@ func TestLoadTypeTableReadsMonstdatByHeaderName(t *testing.T) {
 	}
 }
 
+// TestLoadTypeTableIndexesEveryGlobalRow pins Type.Index to the monstdat row order:
+// the MonsterKillCounts row a kill increments.
+func TestLoadTypeTableIndexesEveryGlobalRow(t *testing.T) {
+	// given the committed monstdat table
+	types, tbl := loadCommittedTypeTable(t)
+
+	// when every row is read back by its row index
+	for row := range len(tbl.Rows) {
+		stats, ok := types.At(row)
+		if !ok {
+			t.Fatalf("type %d not addressable", row)
+		}
+
+		// then its global row is its own corpus index
+		if stats.Index != row {
+			t.Fatalf("type %d Index = %d, want its global monstdat row %d", row, stats.Index, row)
+		}
+	}
+}
+
 // TestLoadTypeTableCoversEveryCommittedRow pins the corpus size: the table holds
 // one entry per data row of the committed file, so a parser that silently drops
 // rows cannot pass.

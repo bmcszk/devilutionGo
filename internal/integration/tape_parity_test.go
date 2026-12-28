@@ -331,7 +331,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 		state: state, registry: registry, floor: floor, hero: loaded.Hero,
 		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Hero: loaded.Hero},
 		visions: visions, lights: lights, kernel: k, streams: streams,
-		probe: cursor.NewStateProbe(state, registry),
+		probe: cursor.NewStateProbe(state, registry).WithItems(floor),
 	}
 
 	lane.view.Vision = vision.NewSessionVision(visions)

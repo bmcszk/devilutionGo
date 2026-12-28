@@ -100,6 +100,28 @@ type Selection struct {
 	Selectable bool
 }
 
+// ItemSelection is one floor item's selection words.
+type ItemSelection struct {
+	ID     int
+	Region uint8
+}
+
+// ItemProbe is the optional item half of the cursor probe (TrySelectItem).
+type ItemProbe interface {
+	ItemAt(tile world.Tile) (ItemSelection, bool)
+}
+
+// ObjectSelection is one object's selection words.
+type ObjectSelection struct {
+	ID     int
+	Region uint8
+}
+
+// ObjectProbe is the optional object half of the cursor probe (TrySelectObject).
+type ObjectProbe interface {
+	ObjectAt(tile world.Tile) (ObjectSelection, bool)
+}
+
 // Cursor is the resolved pointer state: the tile the cursor stands on and the
 // monster the probe selected there, -1 for none.
 type Cursor struct {
@@ -110,6 +132,10 @@ type Cursor struct {
 	// Flip is the flipflag the diamond snap produced, which the caller carries to
 	// the next probe (pcurstemp's sticky pass re-runs the probe with it).
 	Flip bool
+	// Item is pcursitem, -1 when no item was selected.
+	Item int
+	// Object is the id of the object under the cursor, -1 when none.
+	Object int
 	// Held reports that a held button kept the previous target instead of
 	// re-resolving (CheckMouseHold, cursor.cpp:783-795).
 	Held bool
@@ -195,7 +221,7 @@ func ResolveWithPriority(
 	if priorityID != None {
 		id, position := selectMonster(priorityProbe{Probe: probe, id: priorityID}, clicked, snap)
 		if id != None {
-			return Cursor{Tile: position, Monster: id, Flip: flip}
+			return Cursor{Tile: position, Monster: id, Item: None, Object: None, Flip: flip}
 		}
 	}
 	resolved := selectWith(probe, clicked, snap)
@@ -235,8 +261,83 @@ func Hold(previous Cursor, input HeldInput, currentTile world.Tile) Cursor {
 // selectWith is the probe plus the cursor construction.
 func selectWith(probe Probe, tile world.Tile, snap Snap) Cursor {
 	target, position := selectMonster(probe, tile, snap)
+	if target != None {
+		return Cursor{Tile: position, Monster: target, Item: None, Object: None, Flip: snap == SnapFlipped}
+	}
+	if id, pos, ok := selectObject(probe, tile, snap); ok {
+		return Cursor{Tile: pos, Monster: target, Item: None, Object: id, Flip: snap == SnapFlipped}
+	}
+	id, pos, ok := selectItemCandidate(probe, tile, snap)
+	if ok {
+		return Cursor{Tile: pos, Monster: target, Item: id, Object: None, Flip: snap == SnapFlipped}
+	}
+	return Cursor{Tile: position, Monster: target, Item: None, Object: None, Flip: snap == SnapFlipped}
+}
 
-	return Cursor{Tile: position, Monster: target, Flip: snap == SnapFlipped}
+func selectObject(probe Probe, tile world.Tile, snap Snap) (int, world.Tile, bool) {
+	objects, ok := probe.(ObjectProbe)
+	if !ok {
+		return None, tile, false
+	}
+	if id, pos, found := objectAtOffset(objects, tile, displacement{x: 1, y: 1}, RegionMiddle); found {
+		return id, pos, true
+	}
+	if id, pos, found := objectAtOffset(objects, tile, bottom, RegionBottom); found {
+		return id, pos, true
+	}
+	off := displacement{x: 1, y: 0}
+	if snap == SnapFlipped {
+		off = displacement{x: 0, y: 1}
+	}
+	return objectAtOffset(objects, tile, off, RegionMiddle)
+}
+
+func objectAtOffset(probe ObjectProbe, tile world.Tile, off displacement, region uint8) (int, world.Tile, bool) {
+	pos := world.Tile{X: tile.X + off.x, Y: tile.Y + off.y}
+	if !world.InDungeonBounds(pos.X, pos.Y) {
+		return None, tile, false
+	}
+	sel, ok := probe.ObjectAt(pos)
+	if !ok || sel.Region&region == 0 {
+		return None, tile, false
+	}
+	return sel.ID, pos, true
+}
+
+func selectItemCandidate(probe Probe, tile world.Tile, snap Snap) (int, world.Tile, bool) {
+	items, ok := probe.(ItemProbe)
+	if !ok {
+		return None, tile, false
+	}
+	id, pos := selectItem(items, tile, snap)
+	return id, pos, id != None
+}
+
+// selectItem is TrySelectItem (cursor.cpp:222-252): the four item offsets in order.
+func selectItem(probe ItemProbe, tile world.Tile, snap Snap) (int, world.Tile) {
+	selected, position := None, tile
+
+	try := func(offset displacement, region uint8) {
+		pos := world.Tile{X: tile.X + offset.x, Y: tile.Y + offset.y}
+		if !world.InDungeonBounds(pos.X, pos.Y) {
+			return
+		}
+		sel, ok := probe.ItemAt(pos)
+		if !ok || sel.Region&region == 0 {
+			return
+		}
+		selected, position = sel.ID, pos
+	}
+
+	if snap != SnapFlipped {
+		try(displacement{x: 1, y: 0}, RegionMiddle)
+	} else {
+		try(displacement{x: 0, y: 1}, RegionMiddle)
+	}
+	try(bottom, RegionBottom)
+	try(displacement{x: 1, y: 1}, RegionMiddle)
+
+	return selected, position
 }
 
 // selectMonster is TrySelectMonster (cursor.cpp:81-107): probe the seven offsets in
