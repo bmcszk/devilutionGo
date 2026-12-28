@@ -59,10 +59,10 @@ const (
 	liveBootAutomapActive = false
 )
 
-// Measured live replay after the AI-tick wave: 19 kills, 1456 experience, end tile {37,67}.
+// Measured live replay after the object-operate wave: 21 kills, 1598 experience, end tile {31,79}.
 const (
-	liveBootKills       = 19
-	liveBootReplayedExp = 1456
+	liveBootKills       = 21
+	liveBootReplayedExp = 1598
 	liveBootReplayLevel = 1
 	liveBootReplayGold  = 100
 )

@@ -24,6 +24,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
 	gamemonsters "github.com/bmcszk/devilutionGo/internal/game/monsters"
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
+	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/player"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
@@ -326,12 +327,13 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	visions := light.NewVisionList()
 	lights := light.NewLightList()
+	objectRegistry := objects.NewRegistry(state)
 
 	lane := &tapeLane{
 		state: state, registry: registry, floor: floor, hero: loaded.Hero,
-		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Hero: loaded.Hero},
+		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Objects: objectRegistry, Hero: loaded.Hero},
 		visions: visions, lights: lights, kernel: k, streams: streams,
-		probe: cursor.NewStateProbe(state, registry).WithItems(floor),
+		probe: cursor.NewStateProbe(state, registry).WithItems(floor).WithObjects(objectRegistry),
 	}
 
 	lane.view.Vision = vision.NewSessionVision(visions)
@@ -344,6 +346,12 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 		Blow:       tapeBlow(registry, loaded.Hero),
 		Pickup:     tapePickup{floor: floor, state: state},
 		MoveVision: func(tile world.Tile) { vision.ChangeXY(visions, tile) },
+		Operate: inputbridge.NewObjectOperator(inputbridge.ObjectOperateConfig{
+			Objects: objectRegistry, State: state, Floor: floor, Streams: streams, Monsters: registry,
+			AIWorld: aiWorld, Corpus: loadParityCorpus(t), Env: diabloitems.DropEnv{Spawn: true},
+			Level: func() int { return referenceDungeonLevel },
+			Hero:  itemgen.HeroStats{MaxManaBase: loaded.Hero.MaxManaBase, MaxHPBase: loaded.Hero.MaxHPBase},
+		}),
 	})
 
 	if !lane.player.SetPlrAnims() {

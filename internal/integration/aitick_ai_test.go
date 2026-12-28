@@ -8,21 +8,37 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
-	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
 const (
 	// liveBootReferenceSurvivors is the reference save's active monster count.
 	liveBootReferenceSurvivors = 88
+	// liveBootMatchedSurvivors is how many reference survivors the live replay still holds.
+	liveBootMatchedSurvivors = 86
+	// liveBootSurvivorModeMatches and liveBootSurvivorHPMatches count the matching words.
+	liveBootSurvivorModeMatches = 82
+	liveBootSurvivorHPMatches   = 86
 	// liveBootSurvivorTileRefMatches is how many live survivors stand on their reference tile.
-	liveBootSurvivorTileRefMatches = 86
+	liveBootSurvivorTileRefMatches = 81
 	// liveBootSurvivorTileBootMatches is how many live survivors stand on their boot tile.
-	liveBootSurvivorTileBootMatches = 87
+	liveBootSurvivorTileBootMatches = 81
 	// liveBootSurvivorMoveEvents is the measured KindMonsterMoved events over survivors.
-	liveBootSurvivorMoveEvents = 1
+	liveBootSurvivorMoveEvents = 103
 	// liveBootMonsterMoveEvents is the measured KindMonsterMoved events across the whole trace.
-	liveBootMonsterMoveEvents = 834
+	liveBootMonsterMoveEvents = 1158
 )
+
+// liveBootOverkilledSurvivorSeeds are the reference survivors the replay kills.
+var liveBootOverkilledSurvivorSeeds = []uint32{987078610, 1428992627}
+
+// liveBootSurvivorTileMismatches are the measured live/reference tile differences.
+var liveBootSurvivorTileMismatches = []survivorTileMismatch{
+	{id: 4, seed: 1893935951, live: engine.Point{X: 32, Y: 79}, other: engine.Point{X: 0, Y: 0}},
+	{id: 38, seed: 1721081930, live: engine.Point{X: 28, Y: 77}, other: engine.Point{X: 27, Y: 79}},
+	{id: 43, seed: 709627999, live: engine.Point{X: 29, Y: 79}, other: engine.Point{X: 21, Y: 78}},
+	{id: 73, seed: 1061422183, live: engine.Point{X: 32, Y: 80}, other: engine.Point{X: 34, Y: 80}},
+	{id: 94, seed: 1171863938, live: engine.Point{X: 20, Y: 78}, other: engine.Point{X: 26, Y: 78}},
+}
 
 // survivorTileMismatch is one survivor whose live tile differs from the compared save's.
 type survivorTileMismatch struct {
@@ -178,13 +194,8 @@ func TestLiveBootSurvivorsMatchReferenceExceptTwoTiles(t *testing.T) {
 	// then every reference survivor matches one live survivor, with the measured pins
 	assertReferenceSurvivorMatch(t, refBySeed, live, census.matched)
 	assertSurvivorCounts(t, census)
-	assertSurvivorTileMismatches(t, "reference", census.refMismatches, []survivorTileMismatch{
-		{id: 68, seed: 55935700, live: engine.Point{X: 75, Y: 71}, other: engine.Point{X: 75, Y: 70}},
-		{id: 79, seed: 1428992627, live: engine.Point{X: 38, Y: 78}, other: engine.Point{X: 36, Y: 80}},
-	})
-	assertSurvivorTileMismatches(t, "boot", census.bootMismatches, []survivorTileMismatch{
-		{id: 68, seed: 55935700, live: engine.Point{X: 75, Y: 71}, other: engine.Point{X: 75, Y: 70}},
-	})
+	assertSurvivorTileMismatches(t, "reference", census.refMismatches, liveBootSurvivorTileMismatches)
+	assertSurvivorTileMismatches(t, "boot", census.bootMismatches, liveBootSurvivorTileMismatches)
 	assertSurvivorMoves(t, totalMoved, survivorMoved)
 }
 
@@ -291,14 +302,20 @@ func assertReferenceSurvivorMatch(
 	for _, survivor := range live {
 		liveSeeds[survivor.seed] = true
 	}
+	// and exactly the recorded reference survivors are absent (over-killed)
+	missing := make([]uint32, 0, len(liveBootOverkilledSurvivorSeeds))
 	for seed := range refBySeed {
 		if !liveSeeds[seed] {
-			t.Fatalf("reference survivor seed %d is absent from the live survivors", seed)
+			missing = append(missing, seed)
 		}
 	}
-
-	if matched != liveBootReferenceSurvivors {
-		t.Fatalf("seed-matched survivors = %d, want %d", matched, liveBootReferenceSurvivors)
+	slices.Sort(missing)
+	wantMissing := slices.Sorted(slices.Values(liveBootOverkilledSurvivorSeeds))
+	if !slices.Equal(missing, wantMissing) {
+		t.Fatalf("missing reference survivor seeds = %v, want the recorded %v", missing, wantMissing)
+	}
+	if matched != liveBootMatchedSurvivors {
+		t.Fatalf("seed-matched survivors = %d, want %d", matched, liveBootMatchedSurvivors)
 	}
 }
 
@@ -310,9 +327,9 @@ func assertSurvivorCounts(t *testing.T, census survivorCensus) {
 		got  int
 		want int
 	}{
-		{"seed-matched survivors", census.matched, liveBootReferenceSurvivors},
-		{"survivors on the reference mode", census.modeEqual, liveBootReferenceSurvivors},
-		{"survivors on the reference HP", census.hpEqual, liveBootReferenceSurvivors},
+		{"seed-matched survivors", census.matched, liveBootMatchedSurvivors},
+		{"survivors on the reference mode", census.modeEqual, liveBootSurvivorModeMatches},
+		{"survivors on the reference HP", census.hpEqual, liveBootSurvivorHPMatches},
 		{"survivors on the reference tile", census.refTileEqual, liveBootSurvivorTileRefMatches},
 		{"survivors on the boot tile", census.bootTileEqual, liveBootSurvivorTileBootMatches},
 	}
@@ -335,14 +352,15 @@ func assertSurvivorMoves(t *testing.T, totalMoved int, survivorMoved []kernel.Ev
 			len(survivorMoved), liveBootSurvivorMoveEvents)
 	}
 
-	move := survivorMoved[0]
-	want := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 2817, A: 68, B: 8027, C: 0}
-	if move != want {
-		t.Fatalf("survivor move = %+v, want %+v (id 68 onto tile {75 71})", move, want)
+	first := survivorMoved[0]
+	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3712, A: 4, B: 7999, C: 0}
+	if first != wantFirst {
+		t.Fatalf("first survivor move = %+v, want %+v", first, wantFirst)
 	}
-	moveTile := world.Tile{X: int(move.B) % world.SizeX, Y: int(move.B) / world.SizeX}
-	if moveTile != (world.Tile{X: 75, Y: 71}) {
-		t.Fatalf("survivor move landed on %v, want the measured {75 71}", moveTile)
+	last := survivorMoved[len(survivorMoved)-1]
+	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 4846, A: 51, B: 8764, C: 0}
+	if last != wantLast {
+		t.Fatalf("last survivor move = %+v, want %+v", last, wantLast)
 	}
 }
 

@@ -31,8 +31,8 @@ const (
 	// liveBootEndTileX and liveBootEndTileY the tape's measured end tile
 	// on the rebuilt image.
 	liveBootBorder   = 16
-	liveBootEndTileX = 37
-	liveBootEndTileY = 67
+	liveBootEndTileX = 31
+	liveBootEndTileY = 79
 
 	// The cathedral level both archives were recorded on, with the two seed words they
 	// carry for it: the generation seed and the re-generation seed.
