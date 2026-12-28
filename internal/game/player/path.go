@@ -339,6 +339,8 @@ func (s *Session) runDestination(rec *tickRecorder, streams *kernel.Streams, pmW
 	switch hero.DestAction {
 	case ActionAttackMon:
 		s.destinationAttackMon(rec, pmWillBeCalled)
+	case ActionOperate:
+		s.destinationOperate(rec, streams, pmWillBeCalled)
 	case ActionPickupItem, ActionPickupAItem:
 		s.destinationPickup(rec)
 	default:
@@ -374,6 +376,27 @@ func (s *Session) destinationAttackMon(rec *tickRecorder, pmWillBeCalled bool) {
 
 	dir := directionOf(tileOf(hero.Position.Future), target)
 	s.startAttack(rec, dir, pmWillBeCalled)
+}
+
+// destinationOperate is ACTION_OPERATE's standing branch (player.cpp:1248-1257).
+func (s *Session) destinationOperate(rec *tickRecorder, streams *kernel.Streams, pmWillBeCalled bool) {
+	hero, _ := s.hero()
+	if s.Operate == nil {
+		return
+	}
+	id := hero.DestParam1
+	if !s.Operate.AdjacentToObject(tileOf(hero.Position.Tile), id) {
+		return
+	}
+	pos, ok := s.Operate.ObjectPosition(id)
+	if !ok {
+		return
+	}
+	if s.Operate.ObjectBreakable(id) {
+		s.startAttack(rec, directionOf(tileOf(hero.Position.Tile), pos), pmWillBeCalled)
+		return
+	}
+	rec.events = append(rec.events, s.Operate.OperateObject(id, streams)...)
 }
 
 // destinationPickup is ACTION_PICKUPITEM/ACTION_PICKUPAITEM's standing branch

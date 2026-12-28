@@ -19,6 +19,7 @@ func RegisterClicks(k *kernel.Kernel, s *Session) {
 	k.Register(kernel.KindPlayerMove, walkClickHandler(s))
 	k.Register(kernel.KindMouseAttack, attackClickHandler(s))
 	k.Register(kernel.KindMousePickup, pickupClickHandler(s))
+	k.Register(kernel.KindMouseObject, objectClickHandler(s))
 }
 
 // walkClickHandler applies one walk click: A and B are the target tile.
@@ -143,6 +144,37 @@ func (s *Session) GoToItem(index int, toHand bool) []kernel.Event {
 		return nil
 	}
 
+	return []kernel.Event{pathedEvent(steps, tile)}
+}
+
+// objectClickHandler arms ACTION_OPERATE on the object at the packed cursor tile.
+func objectClickHandler(s *Session) kernel.Handler {
+	return func(c kernel.Command, _ *kernel.Streams) []kernel.Event {
+		tile := world.Tile{X: int(uint32(c.C) & 0xFFFF), Y: int((uint32(c.C) >> 16) & 0xFFFF)}
+		return s.GoToObject(tile)
+	}
+}
+
+// GoToObject arms ACTION_OPERATE on the object at tile (msg.cpp:1770-1782).
+func (s *Session) GoToObject(tile world.Tile) []kernel.Event {
+	hero, ok := s.hero()
+	if !ok || s.Operate == nil {
+		return nil
+	}
+	id, ok := s.Operate.FindObject(tile)
+	if !ok {
+		return nil
+	}
+	s.syncHeroTile()
+	hero.DestAction = ActionOperate
+	hero.DestParam1 = id
+	steps := 0
+	if hero.Position.Future != pointOf(tile) {
+		steps = s.makePlrPath(tile, !s.Operate.ObjectSolid(id) && !s.Operate.ObjectDoor(id))
+	}
+	if steps == 0 {
+		return nil
+	}
 	return []kernel.Event{pathedEvent(steps, tile)}
 }
 
