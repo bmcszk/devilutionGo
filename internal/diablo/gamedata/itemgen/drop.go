@@ -158,7 +158,7 @@ func GetItemIndexForDroppableItem(
 		if !IsItemAvailable(items, i, env) || item.DropRate == 0 || !okay(item) {
 			continue
 		}
-		if !env.Multiplayer && (item.Spell == "RESURRECT" || item.Spell == "HEALOTHER") {
+		if !env.Multiplayer && (item.Spell == "Resurrect" || item.Spell == "HealOther") {
 			continue
 		}
 		if considerDropRate {

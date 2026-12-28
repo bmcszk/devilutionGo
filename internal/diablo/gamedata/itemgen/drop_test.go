@@ -61,7 +61,7 @@ func TestGetItemIndexForDroppableItemSkips(t *testing.T) {
 	items := testItems(3)
 	items[0].DropRate = 0
 	items[1].DropRate = 5
-	items[1].Spell = "RESURRECT"
+	items[1].Spell = "Resurrect"
 	items[2].DropRate = 5
 	all := func(itemdat.ItemData) bool { return true }
 	single := func() *tapeRnd { return &tapeRnd{t: t, values: []int32{0}} }
@@ -278,6 +278,24 @@ func TestPlanDropSpecialTreasureWithMPQuests(t *testing.T) {
 	}
 }
 
+func TestGetItemIndexForDroppableItemSkipsRealResurrect(t *testing.T) {
+	// given the committed table and the target that lands on the Resurrect row
+	items := realItems(t)
+	env := itemgen.DropEnv{Spawn: true}
+	all := func(item itemdat.ItemData) bool { return item.MinMonsterLevel <= 1 }
+	target, want := resurrectSlot(t, items, env)
+
+	// when the spawn pool draw runs
+	idx, err := itemgen.GetItemIndexForDroppableItem(items, env, true, all, func(int32) int32 { return target })
+	// then the single-player skip removed the Resurrect row
+	if err != nil {
+		t.Fatalf("GetItemIndexForDroppableItem: %v", err)
+	}
+	if idx != want {
+		t.Fatalf("index = %d, want %d (the Resurrect row is skipped in single-player)", idx, want)
+	}
+}
+
 func weightedPicks(
 	t *testing.T,
 	items []itemdat.ItemData,
@@ -333,4 +351,33 @@ func testItems(n int) []itemdat.ItemData {
 	}
 
 	return items
+}
+
+// resurrectSlot returns the target and the successor row once Resurrect is skipped.
+func resurrectSlot(t *testing.T, items []itemdat.ItemData, env itemgen.DropEnv) (int32, int) {
+	t.Helper()
+
+	cumulative := 0
+	seen := false
+	for i, item := range items {
+		if !eligibleSpawnRow(item, items, i, env) {
+			continue
+		}
+		switch {
+		case item.Spell == "Resurrect" && !seen:
+			seen = true
+		case seen:
+			return int32(cumulative), i
+		default:
+			cumulative += item.DropRate
+		}
+	}
+	t.Fatal("no eligible Resurrect row and successor in the committed table")
+
+	return 0, 0
+}
+
+// eligibleSpawnRow reports a row the level-1 spawn pool considers.
+func eligibleSpawnRow(item itemdat.ItemData, items []itemdat.ItemData, i int, env itemgen.DropEnv) bool {
+	return itemgen.IsItemAvailable(items, i, env) && item.DropRate != 0 && item.MinMonsterLevel <= 1
 }
