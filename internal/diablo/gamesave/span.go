@@ -19,6 +19,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
+	"github.com/bmcszk/devilutionGo/internal/engine"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/persist"
 )
@@ -45,6 +46,10 @@ type GameSpan struct {
 	Words  persist.PlayerBlockWords
 	// MonsterRecords are the raw SaveMonster images, in the block's order.
 	MonsterRecords [][]byte
+	// ObjectRecords are the decoded SaveObject records in ActiveObjects order.
+	ObjectRecords []entities.Object
+	// ActiveObjectIDs and AvailableObjectIDs are the two fixed object slot tables.
+	ActiveObjectIDs, AvailableObjectIDs []int8
 	// KillCounts is MonsterKillCounts (loadsave.cpp:2811-2816).
 	KillCounts []int32
 	// Seed is the stream's first DungeonSeeds word: what the exporter re-writes
@@ -184,7 +189,7 @@ func (s *GameSpan) readHead(entry []byte) error {
 	return s.readMonsterRecords(entry, countsEnd)
 }
 
-// readMonsterRecords slices the header's ActiveMonsters records out of the stream.
+// readMonsterRecords slices the ActiveMonsters records then the object block.
 func (s *GameSpan) readMonsterRecords(entry []byte, off int) error {
 	count := int(s.Header.ActiveMonsters)
 
@@ -199,7 +204,76 @@ func (s *GameSpan) readMonsterRecords(entry []byte, off int) error {
 		s.MonsterRecords = append(s.MonsterRecords, entry[start:start+persist.MonsterSaveSize])
 	}
 
+	return s.readObjectBlock(entry, end)
+}
+
+// readObjectBlock skips missiles then reads the object slot tables and records.
+func (s *GameSpan) readObjectBlock(entry []byte, off int) error {
+	saved := min(int(s.Header.ActiveMissiles), persist.MaxMissilesForSaveGame)
+	middle := 2*persist.MaxMissilesForSaveGame + saved*persist.MissileSaveSize
+	off, err := spanBlock(entry, off, middle)
+	if err != nil {
+		return fmt.Errorf("gamesave: missile block: %w", err)
+	}
+
+	ids, err := spanBlock(entry, off, persist.MaxObjects)
+	if err != nil {
+		return fmt.Errorf("gamesave: ActiveObjects: %w", err)
+	}
+	s.ActiveObjectIDs = int8Cells(entry[off:ids])
+	off = ids
+
+	avail, err := spanBlock(entry, off, persist.MaxObjects)
+	if err != nil {
+		return fmt.Errorf("gamesave: AvailableObjects: %w", err)
+	}
+	s.AvailableObjectIDs = int8Cells(entry[off:avail])
+	off = avail
+
+	count := int(s.Header.ActiveObjects)
+	recordsEnd, err := spanBlock(entry, off, count*persist.ObjectSaveSize)
+	if err != nil {
+		return fmt.Errorf("gamesave: %d object records: %w", count, err)
+	}
+
+	s.ObjectRecords = make([]entities.Object, 0, count)
+
+	for start := off; start < recordsEnd; start += persist.ObjectSaveSize {
+		rec, err := persist.DecodeObjectRecord(entry[start : start+persist.ObjectSaveSize])
+		if err != nil {
+			return fmt.Errorf("gamesave: object record: %w", err)
+		}
+		s.ObjectRecords = append(s.ObjectRecords, objectFromRecord(rec))
+	}
+
 	return nil
+}
+
+func int8Cells(block []byte) []int8 {
+	out := make([]int8, len(block))
+	for i, b := range block {
+		out[i] = int8(b)
+	}
+	return out
+}
+
+func objectFromRecord(rec persist.ObjectRecord) entities.Object {
+	animFlag := uint32(0)
+	if rec.AnimFlag {
+		animFlag = 1
+	}
+
+	return entities.Object{
+		Otype: int8(rec.Type), ApplyLighting: rec.ApplyLighting, TrapFlag: rec.TrapFlag, DoorFlag: rec.DoorFlag,
+		Position: engine.Point{X: int(rec.X), Y: int(rec.Y)},
+		AnimFlag: animFlag, AnimDelay: int(rec.AnimDelay), AnimCnt: int(rec.AnimCnt),
+		AnimLen: rec.AnimLen, AnimFrame: rec.AnimFrame, AnimWidth: uint16(rec.AnimWidth),
+		DelFlag: rec.DelFlag, Break: rec.Break, SolidFlag: rec.SolidFlag, MissFlag: rec.MissFlag,
+		SelectionRegion: rec.SelectionRegion, PreFlag: rec.PreFlag, Olid: int(rec.OLid),
+		RndSeed: rec.ORndSeed, Var1: int(rec.Var1), Var2: int(rec.Var2), Var3: int(rec.Var3),
+		Var4: int(rec.Var4), Var5: int(rec.Var5), Var6: rec.Var6, Var8: int(rec.Var8),
+		BookMessage: int16(rec.BookMessage),
+	}
 }
 
 func spanBlock(entry []byte, off, n int) (int, error) {

@@ -7,6 +7,7 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/monsters"
+	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/persist"
@@ -76,8 +77,26 @@ func (s Source) Loaded() (session.Loaded, bool) {
 		World:    s.span.world(s.image),
 		Monsters: monsters.LoadedMonsters{Monsters: live, KillCounts: s.span.KillCounts},
 		Floor:    items.LoadedFloor{Items: floor, Tiles: floorTiles(s.span.ItemCells)},
+		Objects:  s.objects(),
 		Hero:     s.hero(),
 	}, true
+}
+
+// objects maps the decoded object records onto their slots.
+func (s Source) objects() objects.Loaded {
+	bySlot := make([]entities.Object, entities.MaxObjects)
+	for i, obj := range s.span.ObjectRecords {
+		if i >= len(s.span.ActiveObjectIDs) {
+			break
+		}
+		id := int(s.span.ActiveObjectIDs[i])
+		if id < 0 || id >= entities.MaxObjects {
+			continue
+		}
+		bySlot[id] = obj
+	}
+	count := min(int(s.span.Header.ActiveObjects), len(s.span.ActiveObjectIDs))
+	return objects.Loaded{Objects: bySlot, ActiveIDs: append([]int8(nil), s.span.ActiveObjectIDs[:count]...)}
 }
 
 // hero is the entity the block carries, as the session keeps it for the export
