@@ -219,3 +219,39 @@ func TestCursorHoldDropsADeadOrUnlitMonsterTarget(t *testing.T) {
 		t.Fatalf("cursor tile = %v, want current tile %v", got, monsterTile)
 	}
 }
+
+// TestMainPanelInventoryButtonTogglesOnLeftRelease pins the panel-button toggle.
+func TestMainPanelInventoryButtonTogglesOnLeftRelease(t *testing.T) {
+	// given a tracker over the inventory button
+	g := game.ScreenGeometry{Width: 768, Height: 480}
+	tracker := game.NewCursorTracker(g, fakeProbe{}, world.Tile{X: 77, Y: 46})
+	// when the left button clicks it twice
+	tracker.MouseMove(659, 371)
+	tracker.Button(true)
+	tracker.Button(false)
+	if _, ok := tracker.Click(500, 100); ok {
+		t.Fatal("inventory button release did not open the inventory panel")
+	}
+	tracker.MouseMove(659, 371)
+	tracker.Button(true)
+	tracker.Button(false)
+	// then the second click closed it
+	if _, ok := tracker.Click(500, 100); !ok {
+		t.Fatal("second inventory button release did not close the inventory panel")
+	}
+}
+
+// TestMainPanelButtonIgnoresRightClick pins that only the left button toggles panels.
+func TestMainPanelButtonIgnoresRightClick(t *testing.T) {
+	// given a tracker over the inventory button
+	g := game.ScreenGeometry{Width: 768, Height: 480}
+	tracker := game.NewCursorTracker(g, fakeProbe{}, world.Tile{X: 77, Y: 46})
+	// when the right button clicks it
+	tracker.MouseMove(659, 371)
+	tracker.ButtonEvent(3, true)
+	tracker.ButtonEvent(3, false)
+	// then the inventory panel stays closed
+	if _, ok := tracker.Click(500, 100); !ok {
+		t.Fatal("right button toggled the inventory panel")
+	}
+}

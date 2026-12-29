@@ -167,7 +167,7 @@ func (s *Session) resolveBlow(rec *tickRecorder, streams *kernel.Streams) bool {
 
 // monsterAt reports the monster id standing on tile.
 func (s *Session) monsterAt(tile world.Tile) (int, bool) {
-	return s.State.MonsterIDAt(tile)
+	return s.State.MonsterOccupantAt(tile)
 }
 
 // CanChangeAction is Player::CanChangeAction (player.h:761-774): a standing hero

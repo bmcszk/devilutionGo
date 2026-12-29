@@ -69,6 +69,15 @@ var walkParameterByDirection = [8][2]velocityKind{
 	{velocityHalf, velocityQuarter},
 }
 
+var mainPanelButtonRects = [6]Rect{
+	{X: 9, Y: 9, Width: 71, Height: 20},
+	{X: 9, Y: 35, Width: 71, Height: 20},
+	{X: 9, Y: 75, Width: 71, Height: 20},
+	{X: 9, Y: 101, Width: 71, Height: 20},
+	{X: 560, Y: 9, Width: 71, Height: 20},
+	{X: 560, Y: 35, Width: 71, Height: 20},
+}
+
 type velocityKind int
 
 type ScreenGeometry struct{ Width, Height int }
@@ -88,6 +97,7 @@ type CursorTracker struct {
 	resolved cursor.Cursor
 	button   bool
 	action   int
+	mainBtn  [6]bool
 }
 
 func (r Rect) Contains(x, y int) bool {
@@ -146,8 +156,32 @@ func NewCursorTracker(geometry ScreenGeometry, probe cursor.Probe, origin world.
 }
 
 func (t *CursorTracker) Button(down bool) {
-	t.button = down
+	t.ButtonEvent(leftButton, down)
+}
+
+// ButtonEvent applies one pointer button transition; panel buttons follow the left button only.
+//
+//nolint:revive // down is the recorded button event direction.
+func (t *CursorTracker) ButtonEvent(button uint8, down bool) {
+	if down {
+		if t.button {
+			return
+		}
+		t.button = true
+		t.action = trackedActionNone
+		if button == leftButton {
+			t.mainButtonDown()
+		}
+		return
+	}
+	if !t.button {
+		return
+	}
+	t.button = false
 	t.action = trackedActionNone
+	if button == leftButton {
+		t.mainButtonUp()
+	}
 }
 
 func (t *CursorTracker) Click(x, y uint16) (CursorState, bool) {
@@ -210,6 +244,55 @@ func (t *CursorTracker) ResolveFrameWalking(hero world.Tile, dir uint8, anim ani
 func (t *CursorTracker) ToggleCharacter() { t.panels.Character = !t.panels.Character }
 
 func (t *CursorTracker) ToggleInventory() { t.panels.Inventory = !t.panels.Inventory }
+
+func (t *CursorTracker) mainButtonDown() {
+	areas := t.geometry.PanelAreas()
+	if !areas.Main.Contains(t.mouseX, t.mouseY) {
+		return
+	}
+	x, y := t.mouseX-areas.Main.X, t.mouseY-areas.Main.Y
+	for i, rect := range mainPanelButtonRects {
+		if rect.Contains(x, y) {
+			t.mainBtn[i] = true
+		}
+	}
+}
+
+func (t *CursorTracker) mainButtonUp() {
+	areas := t.geometry.PanelAreas()
+	x, y := t.mouseX-areas.Main.X, t.mouseY-areas.Main.Y
+	for i := range t.mainBtn {
+		if !t.mainBtn[i] {
+			continue
+		}
+		t.mainBtn[i] = false
+		if mainPanelButtonRects[i].Contains(x, y) {
+			t.toggleMainButton(i)
+		}
+	}
+}
+
+func (t *CursorTracker) toggleMainButton(button int) {
+	switch button {
+	case 0:
+		t.panels.Character = !t.panels.Character
+		if t.panels.Character {
+			t.panels.QuestLog = false
+		}
+	case 1:
+		t.panels.Character = false
+		t.panels.Stash = false
+		t.panels.VisualStore = false
+		t.panels.QuestLog = !t.panels.QuestLog
+	case 4:
+		t.panels.Spellbook = false
+		t.panels.Inventory = !t.panels.Inventory
+	case 5:
+		t.panels.Inventory = false
+		t.panels.Spellbook = !t.panels.Spellbook
+	default:
+	}
+}
 
 func (t *CursorTracker) resolveFramePixel(hero world.Tile, adjusted cursor.Pixel) {
 	areas := t.geometry.PanelAreas()

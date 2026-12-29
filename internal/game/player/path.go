@@ -228,11 +228,67 @@ func (s *Session) checkNewPath(rec *tickRecorder, streams *kernel.Streams, pmWil
 		return
 	}
 
-	if hero.DestAction == ActionNone || hero.Mode != entities.ModeStand {
+	if hero.DestAction == ActionNone {
 		return
 	}
 
-	s.runDestination(rec, streams, pmWillBeCalled)
+	if hero.Mode == entities.ModeStand {
+		s.runDestination(rec, streams, pmWillBeCalled)
+
+		return
+	}
+
+	if hero.Mode == entities.ModeAttack && hero.AnimInfo.CurrentFrame >= hero.AFNum {
+		s.chainDestination(rec, pmWillBeCalled)
+	}
+}
+
+// chainDestination runs the PM_ATTACK destination tail for chained actions.
+func (s *Session) chainDestination(rec *tickRecorder, pmWillBeCalled bool) {
+	hero, ok := s.hero()
+	if !ok {
+		return
+	}
+
+	switch hero.DestAction {
+	case ActionAttackMon:
+		s.chainAttackMon(rec, hero, pmWillBeCalled)
+	case ActionOperate:
+		s.chainOperate(rec, hero, pmWillBeCalled)
+	default:
+	}
+}
+
+func (s *Session) chainAttackMon(rec *tickRecorder, hero *entities.Player, pmWillBeCalled bool) {
+	if s.Targets == nil {
+		hero.DestAction = ActionNone
+		return
+	}
+
+	target, alive, ok := s.Targets.MonsterAt(hero.DestParam1)
+	if ok && alive && absInt(hero.Position.Tile.X-target.X) <= 1 && absInt(hero.Position.Tile.Y-target.Y) <= 1 {
+		s.startAttack(rec, directionOf(tileOf(hero.Position.Future), target), pmWillBeCalled)
+	}
+
+	hero.DestAction = ActionNone
+}
+
+func (s *Session) chainOperate(rec *tickRecorder, hero *entities.Player, pmWillBeCalled bool) {
+	if s.Operate == nil {
+		return
+	}
+
+	id := hero.DestParam1
+	if !s.Operate.AdjacentToObject(tileOf(hero.Position.Tile), id) || !s.Operate.ObjectBreakable(id) {
+		return
+	}
+
+	pos, ok := s.Operate.ObjectPosition(id)
+	if !ok {
+		return
+	}
+
+	s.startAttack(rec, directionOf(tileOf(hero.Position.Tile), pos), pmWillBeCalled)
 }
 
 // retargetAttack stops the hero on a dead target and rebuilds the path to a live target's future tile.

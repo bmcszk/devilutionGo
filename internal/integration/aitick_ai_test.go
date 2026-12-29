@@ -16,16 +16,16 @@ const (
 	// liveBootMatchedSurvivors is how many reference survivors the live replay still holds.
 	liveBootMatchedSurvivors = 87
 	// liveBootSurvivorModeMatches and liveBootSurvivorHPMatches count the matching words.
-	liveBootSurvivorModeMatches = 86
+	liveBootSurvivorModeMatches = 87
 	liveBootSurvivorHPMatches   = 87
 	// liveBootSurvivorTileRefMatches is how many live survivors stand on their reference tile.
-	liveBootSurvivorTileRefMatches = 85
+	liveBootSurvivorTileRefMatches = 86
 	// liveBootSurvivorTileBootMatches is how many live survivors stand on their boot tile.
 	liveBootSurvivorTileBootMatches = 86
 	// liveBootSurvivorMoveEvents is the measured KindMonsterMoved events over survivors.
-	liveBootSurvivorMoveEvents = 12
+	liveBootSurvivorMoveEvents = 3
 	// liveBootMonsterMoveEvents is the measured KindMonsterMoved events across the whole trace.
-	liveBootMonsterMoveEvents = 855
+	liveBootMonsterMoveEvents = 721
 )
 
 // liveBootOverkilledSurvivorSeeds are the reference survivors the replay kills.
@@ -33,13 +33,12 @@ var liveBootOverkilledSurvivorSeeds = []uint32{987078610}
 
 // liveBootSurvivorTileMismatches are the measured live/reference tile differences.
 var liveBootSurvivorTileMismatches = []survivorTileMismatch{
-	{id: 4, seed: 1893935951, live: engine.Point{X: 38, Y: 67}, other: engine.Point{X: 0, Y: 0}},
-	{id: 79, seed: 1428992627, live: engine.Point{X: 38, Y: 78}, other: engine.Point{X: 36, Y: 80}},
+	{id: 79, seed: 1428992627, live: engine.Point{X: 39, Y: 77}, other: engine.Point{X: 36, Y: 80}},
 }
 
 // liveBootBootTileMismatches are the measured live/boot tile differences.
 var liveBootBootTileMismatches = []survivorTileMismatch{
-	{id: 4, seed: 1893935951, live: engine.Point{X: 38, Y: 67}, other: engine.Point{X: 0, Y: 0}},
+	{id: 79, seed: 1428992627, live: engine.Point{X: 39, Y: 77}, other: engine.Point{X: 38, Y: 78}},
 }
 
 // survivorTileMismatch is one survivor whose live tile differs from the compared save's.
@@ -351,12 +350,12 @@ func assertSurvivorMoves(t *testing.T, totalMoved int, survivorMoved []kernel.Ev
 	}
 
 	first := survivorMoved[0]
-	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 4376, A: 4, B: 7999, C: 0}
+	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3043, A: 79, B: 8885, C: 0}
 	if first != wantFirst {
 		t.Fatalf("first survivor move = %+v, want %+v", first, wantFirst)
 	}
 	last := survivorMoved[len(survivorMoved)-1]
-	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 4664, A: 4, B: 7542, C: 0}
+	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3122, A: 79, B: 8663, C: 0}
 	if last != wantLast {
 		t.Fatalf("last survivor move = %+v, want %+v", last, wantLast)
 	}
