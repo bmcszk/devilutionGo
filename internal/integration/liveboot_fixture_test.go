@@ -59,12 +59,12 @@ const (
 	liveBootAutomapActive = false
 )
 
-// Measured live replay after the click-pickup wave: 22 kills, 1609 experience, 113 gold, end tile {31,79}.
+// Measured live replay after the walk-arrival wave.
 const (
-	liveBootKills       = 22
-	liveBootReplayedExp = 1609
+	liveBootKills       = 21
+	liveBootReplayedExp = 1542
 	liveBootReplayLevel = 1
-	liveBootReplayGold  = 113
+	liveBootReplayGold  = 118
 )
 
 // liveBootCell is one occupied cell of a save grid: the value the grid stores

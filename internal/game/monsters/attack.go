@@ -41,11 +41,20 @@ type AttackConfig struct {
 func HitMonster(
 	reg *Registry, hero *entities.Player, cfg AttackConfig, id int, streams *kernel.Streams,
 ) []kernel.Event {
+	events, _ := HitMonsterOutcome(reg, hero, cfg, id, streams)
+
+	return events
+}
+
+// HitMonsterOutcome is HitMonster reporting whether the blow landed.
+func HitMonsterOutcome(
+	reg *Registry, hero *entities.Player, cfg AttackConfig, id int, streams *kernel.Streams,
+) ([]kernel.Event, bool) {
 	command := kernel.Command{Kind: kernel.KindMouseAttack, B: VerbIDAttack, C: int32(id)}
 
 	monster, spec, ok := attackTarget(reg, command)
 	if !ok {
-		return nil
+		return nil, false
 	}
 
 	// The roll happens ONLY once the content accepted the target: a corpse or an
@@ -82,8 +91,10 @@ func attackHandler(reg *Registry, hero *entities.Player, cfg AttackConfig) kerne
 			return nil
 		}
 
-		return settleAttack(reg, c, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw(streams),
+		events, _ := settleAttack(reg, c, AttackInput{Attacker: hero, Target: monster, Type: spec}, draw(streams),
 			cfg.Stream)
+
+		return events
 	}
 }
 
@@ -123,22 +134,22 @@ func attackTarget(reg *Registry, c kernel.Command) (*entities.Monster, Type, boo
 // the death a lethal blow leaves.
 func settleAttack(
 	reg *Registry, c kernel.Command, in AttackInput, rnd kernel.Rnd, stream string,
-) []kernel.Event {
+) ([]kernel.Event, bool) {
 	hit, damage := reg.opts.Content.Resolve(in, rnd)
 	if !hit {
-		return nil
+		return nil, false
 	}
 
 	in.Target.HitPoints -= int(damage)
 	tagMonster(in.Target)
 
 	if !reg.hasNoLife(in.Target) {
-		return hitEvents(reg, c, in.Target, int(damage))
+		return hitEvents(reg, c, in.Target, int(damage)), true
 	}
 
 	// The kill announces the stream the blow drew from, so the death flow re-anchors
 	// the generator the combat rolls actually used.
-	return killMonster(reg, int(c.C), in.Target, stream, damage)
+	return killMonster(reg, int(c.C), in.Target, stream, damage), true
 }
 
 // hitEvents runs the content's non-lethal-hit hook and announces the stance the

@@ -12,8 +12,30 @@ import (
 // fakeProbe is a cursor probe with no monsters.
 type fakeProbe struct{}
 
+// holdProbe is a one-monster probe whose targetable and lit state tests mutate.
+type holdProbe struct {
+	monsterID   int
+	monsterTile world.Tile
+	targetable  bool
+	lit         bool
+}
+
 func (fakeProbe) MonsterAt(world.Tile) (cursor.Selection, bool) { return cursor.Selection{}, false }
 func (fakeProbe) TileLit(world.Tile) bool                       { return true }
+
+func (p *holdProbe) MonsterAt(tile world.Tile) (cursor.Selection, bool) {
+	if tile != p.monsterTile || p.monsterID == cursor.None {
+		return cursor.Selection{}, false
+	}
+
+	return cursor.Selection{ID: p.monsterID, Region: cursor.RegionBottom, Selectable: true}, true
+}
+
+func (p *holdProbe) TileLit(world.Tile) bool { return p.lit }
+
+func (p *holdProbe) MonsterTargetable(id int) bool {
+	return id == p.monsterID && p.targetable && p.lit
+}
 
 func TestScreenGeometryUsesRecordedSurface(t *testing.T) {
 	// given the recorded surface widths and the first press's pixel and view
@@ -141,5 +163,59 @@ func TestWalkingOffsetAdjustsPointer(t *testing.T) {
 	want := g.ScreenToTile(hero, 340, 200)
 	if got := tracker.Cursor().Tile; got != want {
 		t.Fatalf("cursor tile = %v, want %v (walk offset +40 x)", got, want)
+	}
+}
+
+func TestCursorHoldKeepsTheMonsterTargetUnderAttackAction(t *testing.T) {
+	// given a monster selected under the pointer on the first frame
+	g := game.ScreenGeometry{Width: 768, Height: 480}
+	hero := world.Tile{X: 77, Y: 46}
+	monsterTile := world.Tile{X: 76, Y: 46}
+	probe := &holdProbe{monsterID: 7, monsterTile: monsterTile, targetable: true, lit: true}
+	tracker := game.NewCursorTracker(g, probe, hero)
+	tracker.MouseMove(338, 164)
+	tracker.ResolveFrame(hero)
+	if got := tracker.Cursor().Monster; got != 7 {
+		t.Fatalf("setup monster = %d, want 7", got)
+	}
+
+	// when the button holds an attack and the pointer moves away
+	tracker.Button(true)
+	if _, ok := tracker.Click(338, 164); !ok {
+		t.Fatal("click swallowed")
+	}
+	tracker.MouseMove(500, 300)
+	tracker.ResolveFrame(hero)
+
+	// then the previous monster stays selected
+	if got := tracker.Cursor().Monster; got != 7 {
+		t.Fatalf("held monster = %d, want 7", got)
+	}
+}
+
+func TestCursorHoldDropsADeadOrUnlitMonsterTarget(t *testing.T) {
+	// given a monster selected under the pointer on the first frame
+	g := game.ScreenGeometry{Width: 768, Height: 480}
+	hero := world.Tile{X: 77, Y: 46}
+	monsterTile := world.Tile{X: 76, Y: 46}
+	probe := &holdProbe{monsterID: 7, monsterTile: monsterTile, targetable: true, lit: true}
+	tracker := game.NewCursorTracker(g, probe, hero)
+	tracker.MouseMove(338, 164)
+	tracker.ResolveFrame(hero)
+	tracker.Button(true)
+	if _, ok := tracker.Click(338, 164); !ok {
+		t.Fatal("click swallowed")
+	}
+
+	// when the held target stops being targetable
+	probe.targetable = false
+	tracker.ResolveFrame(hero)
+
+	// then the target is cleared and the cursor stands on the pointer tile
+	if got := tracker.Cursor().Monster; got != cursor.None {
+		t.Fatalf("held monster = %d, want none", got)
+	}
+	if got := tracker.Cursor().Tile; got != monsterTile {
+		t.Fatalf("cursor tile = %v, want current tile %v", got, monsterTile)
 	}
 }

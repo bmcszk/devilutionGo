@@ -283,7 +283,19 @@ func replayTheTapeWired(t *testing.T, wiring tapeLaneWiring) tapeRun {
 func replayTheTapeFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeRun {
 	t.Helper()
 
+	return replayTheTapePrepared(t, source, wiring, nil)
+}
+
+// replayTheTapePrepared replays the tape over a lane a test may inspect first.
+func replayTheTapePrepared(
+	t *testing.T, source gamesave.Source, wiring tapeLaneWiring, prepare func(*tapeLane),
+) tapeRun {
+	t.Helper()
+
 	src := newTapeLaneFrom(t, source, wiring)
+	if prepare != nil {
+		prepare(src.lane)
+	}
 
 	raw := readTapeFixture(t)
 	geometry := tapeGeometry(t, raw)
@@ -341,12 +353,13 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	// the hero's destination machine: the click verbs and the per-tick pass that
 	// executes them at the action frame
 	lane.player = player.New(state, loaded.Hero, player.Options{
-		Anims:      warriorAnimSource{class: int(loaded.Hero.Class)},
-		Targets:    tapeTargets{registry: registry},
-		Blow:       tapeBlow(registry, loaded.Hero),
-		Pickup:     tapePickup{floor: floor, state: state, hero: loaded.Hero, streams: streams},
-		AutoPickup: tapeAutoGold(t, floor, state, loaded.Hero, streams).Collect,
-		MoveVision: func(tile world.Tile) { vision.ChangeXY(visions, tile) },
+		Anims:        warriorAnimSource{class: int(loaded.Hero.Class)},
+		Targets:      tapeTargets{registry: registry},
+		BlowOutcome:  tapeBlowOutcome(registry, loaded.Hero),
+		DamageWeapon: tapeDamageWeapon(loaded.Hero),
+		Pickup:       tapePickup{floor: floor, state: state, hero: loaded.Hero, streams: streams},
+		AutoPickup:   tapeAutoGold(t, floor, state, loaded.Hero, streams).Collect,
+		MoveVision:   func(tile world.Tile) { vision.ChangeXY(visions, tile) },
 		Operate: inputbridge.NewObjectOperator(inputbridge.ObjectOperateConfig{
 			Objects: objectRegistry, State: state, Floor: floor, Streams: streams, Monsters: registry,
 			AIWorld: aiWorld, Corpus: loadParityCorpus(t), Env: diabloitems.DropEnv{Spawn: true},
@@ -818,17 +831,6 @@ func walkingDistance(a, b world.Tile) int {
 		dy = -dy
 	}
 	return max(dx, dy)
-}
-
-// tapeBlow binds the action frame's hit to the content's damage formula.
-func tapeBlow(
-	registry *gamemonsters.Registry, hero *entities.Player,
-) func(*kernel.Streams, int) []kernel.Event {
-	return func(streams *kernel.Streams, id int) []kernel.Event {
-		return gamemonsters.HitMonster(registry, hero, gamemonsters.AttackConfig{
-			Stream: gamemonsters.StreamCombat,
-		}, id, streams)
-	}
 }
 
 func exportTapeSession(t *testing.T, run tapeRun) []byte {

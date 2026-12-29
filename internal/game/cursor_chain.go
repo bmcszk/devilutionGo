@@ -218,10 +218,8 @@ func (t *CursorTracker) resolveFramePixel(hero world.Tile, adjusted cursor.Pixel
 	view := t.view(hero)
 	currentTile := snappedTile(view, adjusted)
 
-	if t.button && t.action != trackedActionNone && t.action != trackedActionAttack {
-		if t.resolved.Monster == cursor.None && t.resolved.Object == cursor.None && t.resolved.Item == cursor.None {
-			t.resolved.Tile = currentTile
-		}
+	if t.button && t.action != trackedActionNone {
+		t.resolved = invalidateTargets(t.resolved, t.probe, currentTile)
 		return
 	}
 
@@ -235,6 +233,45 @@ func (t *CursorTracker) resolveFramePixel(hero world.Tile, adjusted cursor.Pixel
 	}
 
 	t.resolved = cursor.ResolveWithPriority(view, adjusted, t.probe, previousMonster, world.SizeX, world.SizeY)
+}
+
+func invalidateTargets(resolved cursor.Cursor, probe cursor.Probe, currentTile world.Tile) cursor.Cursor {
+	if !monsterStillTargetable(resolved, probe) {
+		resolved.Monster = cursor.None
+	}
+
+	if !objectStillInteractable(resolved, probe) {
+		resolved.Object = cursor.None
+	}
+
+	if resolved.Monster == cursor.None && resolved.Object == cursor.None && resolved.Item == cursor.None {
+		resolved.Tile = currentTile
+	}
+
+	return resolved
+}
+
+func monsterStillTargetable(resolved cursor.Cursor, probe cursor.Probe) bool {
+	if resolved.Monster == cursor.None {
+		return true
+	}
+
+	validator, ok := probe.(cursor.TargetValidator)
+	return !ok || validator.MonsterTargetable(resolved.Monster)
+}
+
+func objectStillInteractable(resolved cursor.Cursor, probe cursor.Probe) bool {
+	if resolved.Object == cursor.None {
+		return true
+	}
+
+	objects, ok := probe.(cursor.ObjectProbe)
+	if !ok {
+		return true
+	}
+
+	selection, found := objects.ObjectAt(resolved.Tile)
+	return found && selection.ID == resolved.Object && selection.Region != cursor.RegionNone
 }
 
 func (t *CursorTracker) standingPixel() cursor.Pixel {

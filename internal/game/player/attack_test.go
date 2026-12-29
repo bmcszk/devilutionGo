@@ -289,6 +289,107 @@ func TestOneClickSwingsOnce(t *testing.T) {
 	}
 }
 
+// TestLandedBlowCallsDamageWeaponOnce pins the landed-blow wear seam.
+func TestLandedBlowCallsDamageWeaponOnce(t *testing.T) {
+	// given a hero next to a live monster and a seam that reports a landed blow
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
+
+	blows, wears := 0, 0
+	h.s.BlowOutcome = func(*kernel.Streams, int) ([]kernel.Event, bool) {
+		blows++
+		return []kernel.Event{{Kind: kernel.KindMonsterDied}}, true
+	}
+	h.s.DamageWeapon = func(*kernel.Streams) bool {
+		wears++
+		return false
+	}
+
+	// when one attack click and its swing play out
+	h.step(ptr(attackClick()))
+	for range uint32(20) {
+		h.step(nil)
+	}
+
+	// then the landed blow consulted the wear seam exactly once
+	if blows != 1 {
+		t.Fatalf("blow resolver calls = %d, want 1", blows)
+	}
+
+	if wears != 1 {
+		t.Fatalf("DamageWeapon calls = %d, want 1", wears)
+	}
+}
+
+// TestMissedBlowSkipsDamageWeapon pins the hit guard: a miss consumes no wear draw.
+func TestMissedBlowSkipsDamageWeapon(t *testing.T) {
+	// given a hero next to a live monster and a seam that reports a miss
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
+
+	blows, wears := 0, 0
+	h.s.BlowOutcome = func(*kernel.Streams, int) ([]kernel.Event, bool) {
+		blows++
+		return nil, false
+	}
+	h.s.DamageWeapon = func(*kernel.Streams) bool {
+		wears++
+		return false
+	}
+
+	// when one attack click and its swing play out
+	h.step(ptr(attackClick()))
+	for range uint32(20) {
+		h.step(nil)
+	}
+
+	// then the miss never reached the wear seam
+	if blows != 1 {
+		t.Fatalf("blow resolver calls = %d, want 1", blows)
+	}
+
+	if wears != 0 {
+		t.Fatalf("DamageWeapon calls = %d, want 0 on a miss", wears)
+	}
+}
+
+// TestBrokenWeaponEndsSwingImmediately pins DamageWeapon's early stand.
+func TestBrokenWeaponEndsSwingImmediately(t *testing.T) {
+	// given a hero next to a monster and a wear seam that reports a broken weapon
+	hero := world.Tile{X: 10, Y: 10}
+	h := newHarness(t, hero)
+	h.placeMonster(0, world.Tile{X: hero.X + 1, Y: hero.Y})
+
+	h.s.BlowOutcome = func(*kernel.Streams, int) ([]kernel.Event, bool) { return nil, true }
+	h.s.DamageWeapon = func(*kernel.Streams) bool { return true }
+
+	// when the click's swing plays out
+	h.step(ptr(attackClick()))
+	standTick := -1
+
+	for tick := uint32(1); tick <= 20; tick++ {
+		events := h.step(nil)
+		if standTick < 0 && hasModeChange(events, entities.ModeStand) {
+			standTick = int(tick)
+		}
+	}
+
+	// then the hero stands on the action frame instead of the last frame
+	if standTick != 8 {
+		t.Fatalf("the hero stood on tick %d, want tick 8 (the action frame)", standTick)
+	}
+
+	if h.hero.Mode != entities.ModeStand {
+		t.Fatalf("mode = %d, want PM_STAND", h.hero.Mode)
+	}
+
+	if h.hero.DestAction != player.ActionNone {
+		t.Fatalf("destAction = %d, want ACTION_NONE", h.hero.DestAction)
+	}
+}
+
 // countAttackStance counts the tick's announcements of a transition INTO
 // PM_ATTACK (the swing's only stance event).
 func countAttackStance(events []kernel.Event) int {
