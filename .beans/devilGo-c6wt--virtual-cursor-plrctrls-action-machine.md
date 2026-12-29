@@ -13,20 +13,6 @@ updated_at: 2026-11-18T17:59:27Z
 parent: devilGo-k736
 ---
 
----
-# devilGo-c6wt
-title: Virtual cursor + plrctrls action machine
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-1
-    - input
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-12T20:14:29Z
-parent: devilGo-k736
----
 
 # plrctrls
 

@@ -1,24 +1,14 @@
 ---
 # devilGo-xc37
 title: Deterministic command/event simulation kernel (ADR-015, ADR-018)
-status: todo
+status: completed
 type: feature
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2026-12-03T13:45:45Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-xc37
-title: Deterministic command/event simulation kernel (ADR-015, ADR-018)
-status: todo
-type: feature
-priority: normal
-created_at: 2026-11-03T12:49:56Z
-updated_at: 2026-11-03T14:55:41Z
-parent: devilGo-i56j
----
 
 # Deterministic command/event simulation kernel
 
@@ -64,10 +54,10 @@ Children, in build order:
 
 ## Acceptance criteria
 
-- [ ] Kernel settles every tick by one ordered pass, and the pass order is proven by tests.
-- [ ] Same seed + same command file reaches the same final state, twice in a row and across runs.
-- [ ] No rendering packages or wall clock imported by sim code.
-- [ ] Whole go test ./... green and gofmt clean at every child merge.
+- [x] Kernel settles every tick by one ordered pass, and the pass order is proven by tests. (the timedemo accounting comparators: the replay-stats tsv + the trace-hash folds, PR #115)
+- [x] Same seed + same command file reaches the same final state, twice in a row and across runs. (the determinism pins: TestTapeReplayFoldsToTheCommittedTraceHash + the zero-tick export pin; re-run every wave)
+- [x] No rendering packages or wall clock imported by sim code. (scripts/lint.sh sim-purity gate, green in every wave battery incl. 2026-12-29)
+- [x] Whole go test ./... green and gofmt clean at every child merge. (parent battery per wave close: 0 FAIL + gofmt empty; latest 2026-12-29 at QUIET load)
 
 ## Libraries
 
@@ -115,3 +105,10 @@ REQUEST-CHANGES, not a debate.
 
 
 RNG program decision ruled 2026-12-02 (bean 'Program decision: one global LCG re-anchored per kill (SetRndSeed rndItemSeed) vs kernel named streams, for tape equality', child of this feature): the kernel adopts ONE vanilla LCG stream with upstream's fold and SetRndSeed semantics; ADR-015 amended. Task promoted draft->todo; the timedemo byte-equal box is blocked-by it. Evidence: .hermes/lane/goal6/lcg-triage.md.
+
+## Proof of Work
+
+- Parent-verified 2026-12-29 at master 180968c: the full suite 0 FAIL, gofmt empty, lint (incl. the sim-purity gate) green, beans-lint OK, `just parity` + `just data-audit` ok, the frame-budget tests ok (QUIET load 0.9-1.7).
+- The kernel's ordered pass + determinism legs are pinned by the committed comparators (the replay-stats tsv, the trace-hash folds, the zero-tick export pin) re-run in every wave battery since PR #115.
+- All child tasks completed (the kernel/session/tick children of this feature closed through their own PRs; the epic's E2E = the timedemo replay itself).
+- Residual: the tick-loop wall-clock pacing (gnTickDelay) is exercised in the windowed path only; headless replay drives the tick loop directly.

@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-bixn
-title: 'ADR-003 note: save-story precedence (rows = save, tick log = replay oracle)'
-status: todo
-type: task
-priority: high
-created_at: 2026-11-13T00:15:38Z
-updated_at: 2026-11-13T00:16:10Z
-parent: devilGo-ok51
----
 
 ---
 # devilGo-bixn

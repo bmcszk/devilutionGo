@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-ru6l
 ---
 
----
-# devilGo-j9be
-title: Lighting + transparency at draw time
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-1
-    - render
-created_at: 2026-10-15T16:35:16Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-qbiy
-blocked_by:
-    - devilGo-ru6l
----
 
 # Light & blend
 

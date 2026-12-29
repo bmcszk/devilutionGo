@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-onlm
 ---
 
----
-# devilGo-0qnd
-title: 'Stores: TalkID machine + transactions'
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - stores
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-01T19:28:10Z
-parent: devilGo-nxxo
-blocked_by:
-    - devilGo-onlm
----
 
 # Stores
 

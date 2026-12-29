@@ -19,26 +19,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-7aul
-title: 'Full-frame parity harness: C++ backbuffer dumper + Go comparator + seed-dungeon goldens'
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - graphics-extras
-created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-11-12T23:58:55Z
-parent: devilGo-qbiy
-blocked_by:
-    - devilGo-xcdz
-    - devilGo-ru6l
-    - devilGo-gk5e
-    - devilGo-66o7
-    - devilGo-zdj7
-    - devilGo-1spo
----
 
 # Pixel-parity harness
 

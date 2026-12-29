@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-xal8
-title: 'ADR-008 note: input/animation homes + gameplay shim deprecation'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-13T00:15:39Z
-updated_at: 2026-11-13T00:16:25Z
-parent: devilGo-ok51
----
 
 ---
 # devilGo-xal8

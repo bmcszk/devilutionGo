@@ -17,24 +17,6 @@ blocked_by:
     - devilGo-fpkz
 ---
 
----
-# devilGo-yeia
-title: Town + setmaps + triggers
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-1
-    - world
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-97mn
-blocked_by:
-    - devilGo-76tu
-    - devilGo-1e1b
-    - devilGo-fpkz
----
 
 # Static maps
 

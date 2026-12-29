@@ -18,25 +18,6 @@ blocked_by:
     - devilGo-1n0a
 ---
 
----
-# devilGo-vinx
-title: 'Milestone M2: Full Diablo single-player; M3: Multiplayer; M4: Hellfire'
-status: todo
-type: milestone
-priority: normal
-tags:
-    - plan:epic
-    - milestone
-    - phase-2
-    - phase-3
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-10-29T16:01:56Z
-blocked_by:
-    - devilGo-nxxo
-    - devilGo-xih1
-    - devilGo-6xu2
-    - devilGo-1n0a
----
 
 # Release milestones M2-M4
 

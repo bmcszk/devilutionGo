@@ -11,18 +11,6 @@ blocked_by:
     - devilGo-ny3c
 ---
 
----
-# devilGo-py4t
-title: 'Input hardening: stickRule NONE/NONE guard (walk-rows review F1)'
-status: completed
-type: task
-priority: normal
-created_at: 2026-11-20T13:40:39Z
-updated_at: 2026-11-25T13:40:48Z
-parent: devilGo-k736
-blocked_by:
-    - devilGo-ny3c
----
 
 ---
 # devilGo-py4t

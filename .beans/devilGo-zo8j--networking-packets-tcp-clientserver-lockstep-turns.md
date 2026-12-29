@@ -12,19 +12,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-zo8j
-title: 'Networking: packets, TCP client/server, lockstep turns, delta sync'
-status: todo
-type: feature
-priority: normal
-tags:
-    - plan:epic
-    - phase-3
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-03T12:52:00Z
-parent: devilGo-i56j
----
 
 # Multiplayer
 

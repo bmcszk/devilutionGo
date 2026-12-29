@@ -12,19 +12,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-yjuv
-title: 'Platform: options, i18n, Lua dev tooling, QoL modules'
-status: todo
-type: feature
-priority: normal
-tags:
-    - plan:epic
-    - phase-3
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-10-29T16:13:18Z
-parent: devilGo-i56j
----
 
 # Platform layer
 

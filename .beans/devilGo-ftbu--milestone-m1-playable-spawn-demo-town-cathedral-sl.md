@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-66o7
 ---
 
----
-# devilGo-ftbu
-title: 'Milestone M1: Playable Spawn demo (town + cathedral slice)'
-status: todo
-type: milestone
-priority: normal
-tags:
-    - plan:epic
-    - milestone
-    - phase-1
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-12T20:14:10Z
-blocked_by:
-    - devilGo-v1hy
-    - devilGo-c6wt
-    - devilGo-66o7
----
 
 # M1 Playable Spawn slice
 

@@ -9,16 +9,6 @@ updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-6xu2
 ---
 
----
-# devilGo-bqcf
-title: persist ExportStash spawn family roundtrip unpinned
-status: draft
-type: bug
-priority: high
-created_at: 2026-11-09T23:39:19Z
-updated_at: 2026-11-09T23:39:19Z
-parent: devilGo-6xu2
----
 
 # persist ExportStash spawn-family roundtrip unpinned
 

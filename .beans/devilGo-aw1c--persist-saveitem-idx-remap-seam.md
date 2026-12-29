@@ -5,7 +5,8 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-01T22:21:12Z
-updated_at: 2026-11-02T18:54:05Z
+updated_at: 2026-12-29T13:26:25Z
+parent: devilGo-6xu2
 ---
 
 # persist: SaveItem idx remap seam (PR11 brainer M1)

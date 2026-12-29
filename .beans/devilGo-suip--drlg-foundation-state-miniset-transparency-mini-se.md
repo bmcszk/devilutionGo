@@ -9,16 +9,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-97mn
 ---
 
----
-# devilGo-suip
-title: 'DRLG foundation: state, Miniset, transparency, mini-set placement'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-04T02:35:05Z
-updated_at: 2026-11-04T02:35:25Z
-parent: devilGo-97mn
----
 
 Subtask of devilGo-76tu. New package internal/diablo/levels: dungeon state arrays, Bitset2d, Miniset (match/place), DRLG transparency ops (Init/Rect/MRect/Copy/Find/Flood/Fill), PlaceMiniSet + PlaceMiniSetRandom + CanReplaceTile, PlaceDunTiles/GetDunSize. Ported 1:1 from pinned devilutionX ca91d778f (read-only reference at /tmp/dvlx-pinned). Unit tests per ported function. Scope: stdlib only, no go.mod edits.
 

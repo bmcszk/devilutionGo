@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:46Z
 parent: devilGo-k736
 ---
 
----
-# devilGo-iq0d
-title: 'k736 child: controls decisions to kernel commands (event bridge)'
-status: todo
-type: task
-priority: critical
-created_at: 2026-11-13T00:15:58Z
-updated_at: 2026-11-13T00:16:16Z
-parent: devilGo-k736
----
 
 ---
 # devilGo-iq0d

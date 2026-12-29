@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-gvmc
-title: Tick-log session-resume integration test (close/reopen/replay/continue)
-status: todo
-type: task
-priority: high
-created_at: 2026-11-13T00:15:39Z
-updated_at: 2026-11-13T00:16:16Z
-parent: devilGo-ok51
----
 
 ---
 # devilGo-gvmc

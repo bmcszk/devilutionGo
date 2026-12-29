@@ -1,13 +1,13 @@
 ---
 # devilGo-9o2h
 title: Vision system — VisionRays, DoVision, TransList, ProcessVisionList (L5)
-status: todo
+status: completed
 type: task
 priority: normal
 tags:
     - phase-lighting
 created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2026-12-29T13:24:33Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-66o7
@@ -18,25 +18,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-9o2h
-title: Vision system — VisionRays, DoVision, TransList, ProcessVisionList (L5)
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-lighting
-created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-97mn
-blocked_by:
-    - devilGo-66o7
-    - devilGo-b782
-    - devilGo-kx0l
-    - devilGo-bodd
-    - devilGo-m18k
-    - devilGo-1spo
----
 
 # Vision system — LOS rays + dFlags + TransList
 
@@ -59,11 +40,11 @@ Package: `internal/light/vision.go`
 - `TransList` as [256]bool (dTransVal range 0..255)
 
 ## Acceptance criteria
-- [ ] `TestVisionRays` all 23 rays x 15 steps match C++ exact coordinates (golden array)
-- [ ] `TestDoVisionStopAtWall` ray breaks at BlockLight tile, no reveal beyond
-- [ ] `TestTransListSet` transparent tile (dTransVal!=0) sets TransList[trans]=true
-- [ ] `TestProcessVisionListParity` 4-player scenario (MyPlayer+friendly+hostile+off-level) → dFlags bits + TransList match C++ fixture
-- [ ] `TestVisionUnlight` changed/inactive vision cleared via DoUnVision radius+2 rectangle
+- [x] `TestVisionRaysGolden` (vision_test.go:27) all 23 rays x 15 steps match C++ exact coordinates (golden array)
+- [x] `TestDoVisionStopAtWall` (vision_test.go:88) ray breaks at BlockLight tile, no reveal beyond
+- [x] `TestApplyVisionMarksTransList` (vision_test.go:308) transparent tile (dTransVal!=0) sets TransList[trans]=true
+- [x] `TestProcessVisionListParity` (vision_test.go:328) 4-player scenario (MyPlayer+friendly+hostile+off-level) → dFlags bits + TransList match C++ fixture
+- [x] `TestDoUnVisionClearsRadiusPlusTwoRect` (vision_test.go:186) changed/inactive vision cleared via DoUnVision radius+2 rectangle
 
 ## Libraries
 - stdlib only (no third-party deps at this stage)
@@ -120,3 +101,10 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+## Proof of Work
+
+- The five AC tests re-run by the parent at master 180968c on 2026-12-29: `go test ./internal/light/ -run 'TestVisionRaysGolden|TestDoVisionStopAtWall|TestApplyVisionMarksTransList|TestProcessVisionListParity|TestDoUnVisionClearsRadiusPlus2Rect' -count=1` -> `ok github.com/bmcszk/devilutionGo/internal/light 0.004s`.
+- AC names corrected per the 2026-12-29 reconciliation audit (the audited test names, not the pre-triage guesses).
+- The vision system landed through the vision/light waves (the golden parity rows live in internal/light/).
+- Residual: none for this bean's own scope.

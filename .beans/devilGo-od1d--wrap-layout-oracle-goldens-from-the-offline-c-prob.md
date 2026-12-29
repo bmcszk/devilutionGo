@@ -5,18 +5,10 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-11T17:30:00Z
-updated_at: 2026-11-13T19:06:54Z
+updated_at: 2026-12-29T13:26:25Z
+parent: devilGo-ok51
 ---
 
----
-# devilGo-od1d
-title: wrap-layout oracle goldens from the offline C++ probe (text F4)
-status: draft
-type: task
-priority: normal
-created_at: 2026-11-11T17:30:00Z
-updated_at: 2026-11-11T17:30:00Z
----
 
 # Wrap-layout oracle goldens (C++ probe run once)
 

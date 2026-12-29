@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:46Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-367i
-title: 'Invert light to leveldat: light owns its LevelType'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-13T00:15:39Z
-updated_at: 2026-11-13T00:16:16Z
-parent: devilGo-ok51
----
 
 ---
 # devilGo-367i

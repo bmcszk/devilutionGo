@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-pu3r
 ---
 
----
-# devilGo-xw8k
-title: Quests FSM + XP + spawn/hellfire gating
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - quests
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-01T19:07:40Z
-parent: devilGo-nxxo
-blocked_by:
-    - devilGo-r462
-    - devilGo-pu3r
----
 
 # Quests & progression
 

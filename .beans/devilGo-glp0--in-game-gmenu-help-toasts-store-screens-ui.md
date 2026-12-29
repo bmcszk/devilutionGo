@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-0qnd
 ---
 
----
-# devilGo-glp0
-title: In-game gmenu + help + toasts + store screens UI
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - ui
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-xih1
-blocked_by:
-    - devilGo-vf8q
-    - devilGo-0qnd
----
 
 # In-game chrome
 

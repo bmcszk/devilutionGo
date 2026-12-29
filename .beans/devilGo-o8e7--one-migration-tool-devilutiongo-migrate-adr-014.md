@@ -9,16 +9,6 @@ updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-o8e7
-title: One migration tool devilutionGo-migrate (ADR-014)
-status: todo
-type: feature
-priority: normal
-created_at: 2026-11-03T12:49:56Z
-updated_at: 2026-11-03T14:55:41Z
-parent: devilGo-i56j
----
 
 # One migration tool devilutionGo-migrate
 

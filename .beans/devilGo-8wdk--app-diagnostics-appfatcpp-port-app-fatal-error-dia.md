@@ -1,11 +1,11 @@
 ---
 # devilGo-8wdk
 title: 'App diagnostics: appfat.cpp port (app_fatal, error dialogs)'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-10-29T15:44:55Z
-updated_at: 2026-11-03T00:54:32Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-yjuv
 ---
 
@@ -79,3 +79,7 @@ Gates re-run here: `go build ./...` rc0, `gofmt -l internal/ cmd/` empty,
 - AC2/AC4 are now ticked with the evidence named in the criteria.
 
 Bean stays in-progress: AC1 is caller-blocked, AC3 is wave-gated.
+
+## Status correction (2026-12-29)
+
+The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.

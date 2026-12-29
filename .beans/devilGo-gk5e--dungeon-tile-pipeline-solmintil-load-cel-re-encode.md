@@ -1,14 +1,14 @@
 ---
 # devilGo-gk5e
 title: 'Dungeon tile pipeline: SOL/MIN/TIL load + CEL re-encode + micro renderer'
-status: in-progress
+status: todo
 type: task
 priority: normal
 tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-11-11T14:57:57Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-n89r
@@ -122,3 +122,7 @@ These have no owner lane; each is pick-up-ready with the dumper/producer chain c
 
 
 ADR-020 executable-count addendum (2026-11-12, user-enforced): W1's incidental `package main` under internal/testdata/render/producer/go-tiles was a fourth executable surface — folded into tools/goldens' `tiles` subcommand (commit 51abbc3, PR #58), the stray main deleted; corpus re-generated 20/20 byte-identical vs the committed sha256 manifest. cmd/ stays two binaries; producers live only under tools/.
+
+## Status correction (2026-12-29)
+
+The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.

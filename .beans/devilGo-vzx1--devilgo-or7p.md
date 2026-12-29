@@ -1,11 +1,11 @@
 ---
 # devilGo-vzx1
-title: devilGo-or7p
+title: PackEnv's read-side item remap is a scan inversion, not upstream's From* chain
 status: todo
 type: bug
 priority: normal
 created_at: 2026-12-11T14:54:19Z
-updated_at: 2026-12-11T15:03:25Z
+updated_at: 2026-12-29T13:24:18Z
 parent: devilGo-6xu2
 ---
 

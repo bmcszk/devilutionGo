@@ -9,16 +9,6 @@ updated_at: 2026-11-25T16:51:07Z
 parent: devilGo-xih1
 ---
 
----
-# devilGo-lz2m
-title: 'boot: per-hero single_N.db store model (ADR-003 D1 migration)'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-25T14:53:02Z
-updated_at: 2026-11-25T16:27:49Z
-parent: devilGo-xih1
----
 
 # boot: per-hero single_N.db store model (ADR-003 D1 migration)
 

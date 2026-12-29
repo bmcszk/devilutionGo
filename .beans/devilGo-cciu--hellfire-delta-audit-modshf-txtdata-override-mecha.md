@@ -20,27 +20,6 @@ blocked_by:
     - devilGo-pu3r
 ---
 
----
-# devilGo-cciu
-title: 'Hellfire delta audit: mods/hf txtdata override mechanism + per-file row deltas (V0.2)'
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-7
-created_at: 2026-10-15T18:28:59Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-yjuv
-blocked_by:
-    - devilGo-jx08
-    - devilGo-2j8j
-    - devilGo-778h
-    - devilGo-vhgd
-    - devilGo-rctk
-    - devilGo-aix0
-    - devilGo-b8z9
-    - devilGo-pu3r
----
 
 # Hellfire delta audit and override mechanism
 

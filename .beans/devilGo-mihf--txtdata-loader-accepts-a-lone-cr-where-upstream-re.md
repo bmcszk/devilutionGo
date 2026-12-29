@@ -9,15 +9,6 @@ updated_at: 2026-12-01T20:50:25Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-mihf
-title: txtdata loader accepts a lone CR where upstream returns BadRecordTerminator
-status: draft
-type: bug
-priority: low
-created_at: 2026-11-03T00:51:14Z
-updated_at: 2026-11-03T00:51:14Z
----
 
 Discovered during the asset verification wave (devilGo-5wsb, AC7).
 

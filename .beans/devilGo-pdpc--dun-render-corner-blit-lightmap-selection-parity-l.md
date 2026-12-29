@@ -18,25 +18,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-pdpc
-title: Dun_render corner-blit lightmap selection parity (L4)
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-lighting
-created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-10-29T15:29:47Z
-parent: devilGo-qbiy
-blocked_by:
-    - devilGo-gk5e
-    - devilGo-n89r
-    - devilGo-kx0l
-    - devilGo-bodd
-    - devilGo-m18k
-    - devilGo-1spo
----
 
 # Dun_render corner-blit lightmap selection parity
 

@@ -13,20 +13,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-yjuv
 ---
 
----
-# devilGo-sr71
-title: i18n catalogs + string registry
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-3
-    - i18n
-created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-yjuv
----
 
 # Translations
 
