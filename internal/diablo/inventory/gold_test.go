@@ -198,17 +198,17 @@ func TestGoldAutoPlace(t *testing.T) {
 	p := newPlayer(t)
 	inv := newView(t, p)
 	held := newGold()
-	held.Ivalue = 3000
+	held.Value = 3000
 	// when
 	placed := inv.GoldAutoPlace(&held)
 	// then
 	if !placed {
 		t.Fatal("GoldAutoPlace = false, want true")
 	}
-	if held.Ivalue != 0 {
-		t.Fatalf("held stack = %d, want 0", held.Ivalue)
+	if held.Value != 0 {
+		t.Fatalf("held stack = %d, want 0", held.Value)
 	}
-	if inventory.IsEmpty(p.InvList[0]) || p.InvList[0].Ivalue != 3000 {
+	if inventory.IsEmpty(p.InvList[0]) || p.InvList[0].Value != 3000 {
 		t.Fatalf("InvList[0] = %+v, want a 3000 gold stack", p.InvList[0])
 	}
 	if p.Gold != 3000 {
@@ -226,15 +226,15 @@ func TestGoldAutoPlaceOverflow(t *testing.T) {
 	}
 	p.NumInv = 40
 	held := newGold()
-	held.Ivalue = 700
+	held.Value = 700
 	// when
 	placed := inv.GoldAutoPlace(&held)
 	// then
 	if placed {
 		t.Fatal("GoldAutoPlace without room = true, want false")
 	}
-	if held.Ivalue != 700 {
-		t.Fatalf("held stack = %d, want the untouched 700", held.Ivalue)
+	if held.Value != 700 {
+		t.Fatalf("held stack = %d, want the untouched 700", held.Value)
 	}
 }
 
@@ -341,22 +341,22 @@ func dropInv(t *testing.T) (*playerFixture, inventory.Inv) {
 		Sprite:   testSprites,
 		Usable:   func(int16) bool { return true },
 		MaxGold:  inventory.MaxGoldLimit,
-		DeadItem: func(item entities.Item) { dropped = append(dropped, item.Ivalue) },
+		DeadItem: func(item entities.Item) { dropped = append(dropped, item.Value) },
 	})
 }
 
 // assertSplit checks the split-off stack, the remaining pile and player gold.
 func assertSplit(t *testing.T, r splitResult) {
 	t.Helper()
-	if r.p.HoldItem.Ivalue != r.wantHeld {
-		t.Fatalf("held = %d, want %d", r.p.HoldItem.Ivalue, r.wantHeld)
+	if r.p.HoldItem.Value != r.wantHeld {
+		t.Fatalf("held = %d, want %d", r.p.HoldItem.Value, r.wantHeld)
 	}
 	empty := inventory.IsEmpty(r.p.InvList[0])
 	if empty != r.wantEmpty {
 		t.Fatalf("pile empty = %v, want %v", empty, r.wantEmpty)
 	}
-	if !r.wantEmpty && r.p.InvList[0].Ivalue != r.wantPile {
-		t.Fatalf("pile = %d, want %d", r.p.InvList[0].Ivalue, r.wantPile)
+	if !r.wantEmpty && r.p.InvList[0].Value != r.wantPile {
+		t.Fatalf("pile = %d, want %d", r.p.InvList[0].Value, r.wantPile)
 	}
 	if r.p.Gold != r.wantPile {
 		t.Fatalf("player gold = %d, want %d", r.p.Gold, r.wantPile)

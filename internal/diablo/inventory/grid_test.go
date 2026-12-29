@@ -376,7 +376,7 @@ func newView(t *testing.T, p *entities.Player) inventory.Inv {
 
 // stack puts a gold pile of the given value in InvList[index].
 func stack(p *entities.Player, index, value int) {
-	p.InvList[index] = entities.Item{Itype: int8(inventory.ItemTypeGold), Ivalue: value}
+	p.InvList[index] = entities.Item{Itype: int8(inventory.ItemTypeGold), Value: value}
 }
 
 // seedEmpty fills the player's item slots with EmptyItem, matching C++'s

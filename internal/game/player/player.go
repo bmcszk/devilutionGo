@@ -167,6 +167,9 @@ type Targets interface {
 // pack's formula, injected so this package owns no combat math (ADR-022).
 type BlowResolver func(streams *kernel.Streams, id int) []kernel.Event
 
+// AutoPickupFunc is the on-arrival neighbour collect hook qol/autopickup.cpp runs.
+type AutoPickupFunc func(tile world.Tile) (kernel.Event, bool)
+
 // PickupSink is the floor-and-inventory half of ACTION_PICKUPAITEM:
 // InvGetItem's placeItem+add (inv.cpp:1685-1700). It reports where the item lies
 // (the destination's reach test reads it) and whether it landed.
@@ -197,6 +200,8 @@ type Session struct {
 	Blow BlowResolver
 	// Pickup is the inventory half of the pickup row; nil picks nothing up.
 	Pickup PickupSink
+	// AutoPickup is the on-arrival neighbour collect hook; nil collects nothing.
+	AutoPickup AutoPickupFunc
 	// MoveVision is ChangeVisionXY (lighting.cpp:427-435), called when a walk
 	// step moves the hero's tile (player.cpp:427-428). nil skips the reveal
 	// move, which is what a session with no vision subsystem does.
@@ -229,6 +234,8 @@ type Options struct {
 	Blow BlowResolver
 	// Pickup is the inventory half of the pickup row.
 	Pickup PickupSink
+	// AutoPickup is the on-arrival neighbour collect hook.
+	AutoPickup AutoPickupFunc
 	// MoveVision is ChangeVisionXY.
 	MoveVision func(tile world.Tile)
 	// Operate is the object interaction seam; nil refuses operate clicks.
@@ -241,8 +248,8 @@ type Options struct {
 func New(state *world.State, hero *entities.Player, opts Options) *Session {
 	s := &Session{
 		State: state, Hero: hero, Town: opts.Town, Anims: opts.Anims,
-		Targets: opts.Targets, Blow: opts.Blow, Pickup: opts.Pickup, MoveVision: opts.MoveVision,
-		Operate: opts.Operate,
+		Targets: opts.Targets, Blow: opts.Blow, Pickup: opts.Pickup, AutoPickup: opts.AutoPickup,
+		MoveVision: opts.MoveVision, Operate: opts.Operate,
 	}
 
 	if hero != nil {

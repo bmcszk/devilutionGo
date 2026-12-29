@@ -83,6 +83,8 @@ type Data struct {
 	// MaxGold is the runtime MaxGold global (items.cpp:592); zero means
 	// MaxGoldLimit.
 	MaxGold int
+	// NextSeed mints a new gold stack seed (GenerateNewSeed); nil leaves it zero.
+	NextSeed func() uint32
 }
 
 // Inv is a view over the inventory arrays of a Player (player.h:217-220,298).

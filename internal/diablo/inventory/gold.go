@@ -41,7 +41,7 @@ func (v Inv) CalculateGold() int {
 	gold := 0
 	for i := range *v.numInv {
 		if ItemType(v.list[i].Itype) == ItemTypeGold {
-			gold += v.list[i].Ivalue
+			gold += v.list[i].Value
 		}
 	}
 	return gold
@@ -68,10 +68,10 @@ func (v Inv) cellRoom(itemIndex int8) int {
 		return maxGold
 	}
 	goldItem := v.list[itemIndex-1]
-	if ItemType(goldItem.Itype) != ItemTypeGold || goldItem.Ivalue == maxGold {
+	if ItemType(goldItem.Itype) != ItemTypeGold || goldItem.Value == maxGold {
 		return 0
 	}
-	return maxGold - goldItem.Ivalue
+	return maxGold - goldItem.Value
 }
 
 // AddGold ports AddGoldToInventory without the network sync and cursor
@@ -95,10 +95,10 @@ func (v Inv) AddGold(value int) int {
 // player-gold bookkeeping: whatever part of the stack fits is moved into the
 // grid, and the stack keeps the remainder.
 func (v Inv) GoldAutoPlace(goldStack *entities.Item) bool {
-	goldStack.Ivalue = v.AddGold(goldStack.Ivalue)
-	goldStack.Curs = GoldCursor(goldStack.Ivalue)
+	goldStack.Value = v.AddGold(goldStack.Value)
+	goldStack.Curs = GoldCursor(goldStack.Value)
 	v.player.Gold = v.CalculateGold()
-	return goldStack.Ivalue == 0
+	return goldStack.Value == 0
 }
 
 // topOffPiles ports the first loop of AddGoldToInventory (inv.cpp:1509-1527).
@@ -106,17 +106,17 @@ func (v Inv) topOffPiles(value int) int {
 	maxGold := v.data.maxGold()
 	for i := 0; i < *v.numInv && value > 0; i++ {
 		goldItem := &v.list[i]
-		if ItemType(goldItem.Itype) != ItemTypeGold || goldItem.Ivalue >= maxGold {
+		if ItemType(goldItem.Itype) != ItemTypeGold || goldItem.Value >= maxGold {
 			continue
 		}
-		if goldItem.Ivalue+value > maxGold {
-			value -= maxGold - goldItem.Ivalue
-			goldItem.Ivalue = maxGold
+		if goldItem.Value+value > maxGold {
+			value -= maxGold - goldItem.Value
+			goldItem.Value = maxGold
 		} else {
-			goldItem.Ivalue += value
+			goldItem.Value += value
 			value = 0
 		}
-		goldItem.Curs = GoldCursor(goldItem.Ivalue)
+		goldItem.Curs = GoldCursor(goldItem.Value)
 	}
 	return value
 }
@@ -133,20 +133,20 @@ func (v Inv) createGoldInSlot(slotIndex, value int) int {
 	if maxGold := v.data.maxGold(); fill > maxGold {
 		fill = maxGold
 	}
-	makeGoldStack(goldItem, fill)
-	return value - goldItem.Ivalue
+	v.makeGoldStack(goldItem, fill)
+	return value - goldItem.Value
 }
 
-// makeGoldStack ports MakeGoldStack (items.cpp:4685-4692) for the fields the
-// grid logic reads. InitializeItem/GenerateNewSeed belong to item generation,
-// so only the stack identity (IDidx, type, stat flag), value and cursor are
-// set here.
-func makeGoldStack(goldItem *entities.Item, value int) {
+// makeGoldStack writes a fresh gold stack and mints its seed when a seeder is wired.
+func (v Inv) makeGoldStack(goldItem *entities.Item, value int) {
 	*goldItem = entities.Item{
 		Itype:    int8(ItemTypeGold),
 		IDidx:    idiGold,
 		StatFlag: true,
-		Ivalue:   value,
+		Value:    value,
+	}
+	if v.data.NextSeed != nil {
+		goldItem.Seed = v.data.NextSeed()
 	}
 	goldItem.Curs = GoldCursor(value)
 }
@@ -157,13 +157,13 @@ func makeGoldStack(goldItem *entities.Item, value int) {
 // the caller.
 func (v Inv) SplitGold(itemIndex, amount int) {
 	pile := &v.list[itemIndex]
-	pile.Ivalue -= amount
-	if pile.Ivalue > 0 {
-		pile.Curs = GoldCursor(pile.Ivalue)
+	pile.Value -= amount
+	if pile.Value > 0 {
+		pile.Curs = GoldCursor(pile.Value)
 	} else {
 		v.Remove(itemIndex)
 	}
-	makeGoldStack(v.hold, amount)
+	v.makeGoldStack(v.hold, amount)
 	v.player.Gold = v.CalculateGold()
 }
 
@@ -175,7 +175,7 @@ func drainable(item entities.Item, _ int) bool {
 // drainableNotFull is the skipFullStacks true rule: piles at the cap are left
 // alone (player.cpp:331).
 func drainableNotFull(item entities.Item, maxGold int) bool {
-	return ItemType(item.Itype) == ItemTypeGold && item.Ivalue != maxGold
+	return ItemType(item.Itype) == ItemTypeGold && item.Value != maxGold
 }
 
 // DropGold ports DropGold (player.cpp:328-347) with skipFullStacks false: drain
@@ -199,14 +199,14 @@ func (v Inv) drainGold(amount int, drain goldFilter) int {
 		if !drain(*item, maxGold) {
 			continue
 		}
-		if amount < item.Ivalue {
+		if amount < item.Value {
 			stack := entities.Item{}
-			makeGoldStack(&stack, amount)
+			v.makeGoldStack(&stack, amount)
 			v.spawnDeadItem(stack)
-			item.Ivalue -= amount
+			item.Value -= amount
 			return 0
 		}
-		amount -= item.Ivalue
+		amount -= item.Value
 		v.spawnDeadItem(*item)
 		v.Remove(i)
 		i = -1 // indices shifted down; restart the scan (player.cpp:346)

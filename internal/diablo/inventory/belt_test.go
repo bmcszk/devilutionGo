@@ -202,5 +202,5 @@ func usableTable(c itemTable) func(int16) bool {
 
 // newGold is a gold stack with a value but no cursor set yet.
 func newGold() entities.Item {
-	return entities.Item{Itype: int8(inventory.ItemTypeGold), Ivalue: 100}
+	return entities.Item{Itype: int8(inventory.ItemTypeGold), Value: 100}
 }
