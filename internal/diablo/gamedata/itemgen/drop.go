@@ -51,6 +51,7 @@ type DropEnv struct {
 	Multiplayer bool
 	UseMPQuests bool
 	TestBard    bool
+	HellDungeon bool
 }
 
 // BrainQuest is the Q_MUSHROOM state SpawnItem checks (items.cpp:3427).

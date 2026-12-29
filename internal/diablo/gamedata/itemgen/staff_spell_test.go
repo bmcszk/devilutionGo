@@ -23,7 +23,7 @@ func TestSetupAllItemsStaffSpellBranch(t *testing.T) {
 	}
 	// draws: GetItemBLevel, CheckUnique, spell pick (0 -> Firebolt),
 	// charges (20 of 41), prefix coin (1 -> no prefix)
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 20, 1, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 20, 1, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})
@@ -49,7 +49,7 @@ func TestSetupAllItemsStaffSpellPrefix(t *testing.T) {
 		Spells: spells, Env: itemgen.SpellEnv{Hellfire: true},
 	}
 	// prefix coin passes (0), then the prefix value roll and the durability roll
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, nil, prefixes, nil, req, rnd.rnd, func(int) {})
@@ -71,7 +71,7 @@ func TestSetupAllItemsStaffWithoutSpellTable(t *testing.T) {
 		ID: "STAFF", Name: "Staff", ItemType: "Staff", Durability: 20, Value: 1000,
 	}}
 	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 3, Level: 10, Uper: 1}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})

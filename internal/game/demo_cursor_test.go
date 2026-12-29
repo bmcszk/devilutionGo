@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/bmcszk/devilutionGo/internal/engine/demo"
 	"github.com/bmcszk/devilutionGo/internal/game"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
-	gametestsupport "github.com/bmcszk/devilutionGo/internal/game/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
@@ -43,10 +43,53 @@ func TestTheDemoPathResolvesItsClicks(t *testing.T) {
 
 	// then the routed replay submitted one walk per resolved press and the bare one
 	// submitted nothing extra
-	want := bareCommands + buttonDowns(t) - unflushedTrailingPress
+	want := bareCommands + buttonDowns(t, raw) - unflushedTrailingPress
 	if routedCommands != want {
 		t.Fatalf("routed replay submitted %d commands, want %d (the bare %d plus one per press)",
 			routedCommands, want, bareCommands)
+	}
+}
+
+// TestTheDemoPathRoutesOnlyLeftPresses pins that only left presses resolve.
+func TestTheDemoPathRoutesOnlyLeftPresses(t *testing.T) {
+	// given a minimal engine-framed tape with one right and one left press
+	var encoded bytes.Buffer
+	if err := demo.WriteHeader(&encoded, 0); err != nil {
+		t.Fatalf("WriteHeader: %v", err)
+	}
+	writer := demo.NewWriter(&encoded)
+	for _, rec := range []demo.Record{
+		demo.MouseButtonRecord{Button: 3, X: 40, Y: 20, Down: true},
+		demo.MouseButtonRecord{Button: 1, X: 40, Y: 20, Down: true},
+		demo.TickRecord{Progress: 10},
+	} {
+		if err := writer.WriteRecord(rec); err != nil {
+			t.Fatalf("WriteRecord: %v", err)
+		}
+	}
+	if err := writer.Flush(); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	stream := bytes.NewReader(encoded.Bytes())
+	resolved := 0
+	replay := game.NewDemoReplay(kernel.New(nil, nil)).WithClickRouter(
+		game.NewClickRouter(nil, nil).WithResolver(
+			func(_, _ uint16) game.CursorState {
+				resolved++
+				return game.CursorState{Tile: world.Tile{}, Monster: -1}
+			},
+			walkRow,
+		),
+	)
+
+	// when the stream replays
+	if _, err := replay.Replay(stream); err != nil {
+		t.Fatalf("Replay: %v", err)
+	}
+
+	// then only the left press reached the resolver
+	if resolved != 1 {
+		t.Fatalf("resolver calls = %d, want 1 (the right press is not a left click)", resolved)
 	}
 }
 
@@ -66,11 +109,47 @@ func replayCommandCount(t *testing.T, replay *game.DemoReplay, raw []byte) int {
 	return replay.Stats().Commands
 }
 
-// buttonDowns reads the tape's committed left-button-press count.
-func buttonDowns(t *testing.T) int {
+// buttonDowns counts the tape's left-button presses through the demo reader.
+func buttonDowns(t *testing.T, raw []byte) int {
 	t.Helper()
 
-	table := gametestsupport.MetricTable(t, demoTapeStatsPath)
+	records := tapeRecordReader(t, raw)
+	left := 0
+	for rec := nextTapeRecord(t, records); rec != nil; rec = nextTapeRecord(t, records) {
+		if isLeftButtonDown(rec) {
+			left++
+		}
+	}
+	return left
+}
 
-	return gametestsupport.MetricInt(t, table, "records_mouse_button_down")
+// tapeRecordReader reads the upstream framing past the committed tape's header.
+func tapeRecordReader(t *testing.T, raw []byte) *demo.Reader {
+	t.Helper()
+
+	reader := bytes.NewReader(raw)
+	if _, err := demo.ReadHeader(reader); err != nil {
+		t.Fatalf("read header: %v", err)
+	}
+	if _, err := demo.ReadSettings(reader); err != nil {
+		t.Fatalf("read settings: %v", err)
+	}
+	return demo.NewReader(reader)
+}
+
+// nextTapeRecord returns the next record, failing on a decode error.
+func nextTapeRecord(t *testing.T, records *demo.Reader) demo.Record {
+	t.Helper()
+
+	rec, err := records.NextRecord()
+	if err != nil {
+		t.Fatalf("next record: %v", err)
+	}
+	return rec
+}
+
+// isLeftButtonDown reports a recorded left-button press.
+func isLeftButtonDown(rec demo.Record) bool {
+	button, ok := rec.(demo.MouseButtonRecord)
+	return ok && button.Down && button.Button == leftClickButton
 }

@@ -16,28 +16,36 @@ const (
 	// liveBootMatchedSurvivors is how many reference survivors the live replay still holds.
 	liveBootMatchedSurvivors = 86
 	// liveBootSurvivorModeMatches and liveBootSurvivorHPMatches count the matching words.
-	liveBootSurvivorModeMatches = 82
+	liveBootSurvivorModeMatches = 84
 	liveBootSurvivorHPMatches   = 86
 	// liveBootSurvivorTileRefMatches is how many live survivors stand on their reference tile.
 	liveBootSurvivorTileRefMatches = 81
 	// liveBootSurvivorTileBootMatches is how many live survivors stand on their boot tile.
-	liveBootSurvivorTileBootMatches = 81
+	liveBootSurvivorTileBootMatches = 82
 	// liveBootSurvivorMoveEvents is the measured KindMonsterMoved events over survivors.
-	liveBootSurvivorMoveEvents = 103
+	liveBootSurvivorMoveEvents = 100
 	// liveBootMonsterMoveEvents is the measured KindMonsterMoved events across the whole trace.
-	liveBootMonsterMoveEvents = 1158
+	liveBootMonsterMoveEvents = 820
 )
 
 // liveBootOverkilledSurvivorSeeds are the reference survivors the replay kills.
-var liveBootOverkilledSurvivorSeeds = []uint32{987078610, 1428992627}
+var liveBootOverkilledSurvivorSeeds = []uint32{987078610, 1061422183}
 
 // liveBootSurvivorTileMismatches are the measured live/reference tile differences.
 var liveBootSurvivorTileMismatches = []survivorTileMismatch{
-	{id: 4, seed: 1893935951, live: engine.Point{X: 32, Y: 79}, other: engine.Point{X: 0, Y: 0}},
 	{id: 38, seed: 1721081930, live: engine.Point{X: 28, Y: 77}, other: engine.Point{X: 27, Y: 79}},
-	{id: 43, seed: 709627999, live: engine.Point{X: 29, Y: 79}, other: engine.Point{X: 21, Y: 78}},
-	{id: 73, seed: 1061422183, live: engine.Point{X: 32, Y: 80}, other: engine.Point{X: 34, Y: 80}},
-	{id: 94, seed: 1171863938, live: engine.Point{X: 20, Y: 78}, other: engine.Point{X: 26, Y: 78}},
+	{id: 43, seed: 709627999, live: engine.Point{X: 29, Y: 78}, other: engine.Point{X: 21, Y: 78}},
+	{id: 51, seed: 480701721, live: engine.Point{X: 29, Y: 80}, other: engine.Point{X: 28, Y: 78}},
+	{id: 79, seed: 1428992627, live: engine.Point{X: 38, Y: 78}, other: engine.Point{X: 36, Y: 80}},
+	{id: 94, seed: 1171863938, live: engine.Point{X: 29, Y: 79}, other: engine.Point{X: 26, Y: 78}},
+}
+
+// liveBootBootTileMismatches are the measured live/boot tile differences.
+var liveBootBootTileMismatches = []survivorTileMismatch{
+	{id: 38, seed: 1721081930, live: engine.Point{X: 28, Y: 77}, other: engine.Point{X: 27, Y: 79}},
+	{id: 43, seed: 709627999, live: engine.Point{X: 29, Y: 78}, other: engine.Point{X: 21, Y: 78}},
+	{id: 51, seed: 480701721, live: engine.Point{X: 29, Y: 80}, other: engine.Point{X: 28, Y: 78}},
+	{id: 94, seed: 1171863938, live: engine.Point{X: 29, Y: 79}, other: engine.Point{X: 26, Y: 78}},
 }
 
 // survivorTileMismatch is one survivor whose live tile differs from the compared save's.
@@ -195,7 +203,7 @@ func TestLiveBootSurvivorsMatchReferenceExceptTwoTiles(t *testing.T) {
 	assertReferenceSurvivorMatch(t, refBySeed, live, census.matched)
 	assertSurvivorCounts(t, census)
 	assertSurvivorTileMismatches(t, "reference", census.refMismatches, liveBootSurvivorTileMismatches)
-	assertSurvivorTileMismatches(t, "boot", census.bootMismatches, liveBootSurvivorTileMismatches)
+	assertSurvivorTileMismatches(t, "boot", census.bootMismatches, liveBootBootTileMismatches)
 	assertSurvivorMoves(t, totalMoved, survivorMoved)
 }
 
@@ -353,12 +361,12 @@ func assertSurvivorMoves(t *testing.T, totalMoved int, survivorMoved []kernel.Ev
 	}
 
 	first := survivorMoved[0]
-	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3712, A: 4, B: 7999, C: 0}
+	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3323, A: 79, B: 8885, C: 0}
 	if first != wantFirst {
 		t.Fatalf("first survivor move = %+v, want %+v", first, wantFirst)
 	}
 	last := survivorMoved[len(survivorMoved)-1]
-	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 4846, A: 51, B: 8764, C: 0}
+	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 4843, A: 51, B: 8989, C: 0}
 	if last != wantLast {
 		t.Fatalf("last survivor move = %+v, want %+v", last, wantLast)
 	}

@@ -19,18 +19,21 @@ var errUniqueRegenLimit = fmt.Errorf("no uid match within %d regenerations", Max
 // RandomUniqueRequest is the item state TryRandomUniqueItem reads
 // (items.cpp:3312-3325).
 type RandomUniqueRequest struct {
-	CreateInfo int
-	MiscID     string
-	BaseItemID string // AllItemsList[idx].iItemId
-	ItemIndex  int
-	Seed       uint32
-	Level      int // mLevel
-	Uper       int
-	OnlyGood   bool
-	Pregen     bool
-	Spells     []txtdata.SpellData
-	Env        SpellEnv
-	Hero       HeroStats
+	CreateInfo  int
+	MiscID      string
+	BaseItemID  string // AllItemsList[idx].iItemId
+	ItemIndex   int
+	Seed        uint32
+	Level       int // mLevel
+	Uper        int
+	OnlyGood    bool
+	Pregen      bool
+	Spells      []txtdata.SpellData
+	Env         SpellEnv
+	Hero        HeroStats
+	Difficulty  int
+	CurrLevel   int
+	HellDungeon bool
 }
 
 // RandomUniqueEnv is the game state and RNG TryRandomUniqueItem reads, injected
@@ -156,16 +159,17 @@ func buildSetupRequest(
 	uidOffset int,
 ) SetupRequest {
 	return SetupRequest{
-		ItemIndex: req.ItemIndex,
-		Seed:      seed,
-		Level:     level,
-		Uper:      uper,
-		OnlyGood:  onlygood,
-		Pregen:    req.Pregen,
-		Hero:      req.Hero,
-		UidOffset: uidOffset,
-		Spells:    req.Spells,
-		Env:       req.Env,
+		ItemIndex:  req.ItemIndex,
+		Seed:       seed,
+		Level:      level,
+		Uper:       uper,
+		OnlyGood:   onlygood,
+		Pregen:     req.Pregen,
+		Hero:       req.Hero,
+		UidOffset:  uidOffset,
+		Spells:     req.Spells,
+		Env:        req.Env,
+		Difficulty: req.Difficulty, CurrLevel: req.CurrLevel, HellDungeon: req.HellDungeon,
 	}
 }
 

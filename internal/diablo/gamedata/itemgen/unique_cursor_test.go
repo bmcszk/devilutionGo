@@ -36,7 +36,7 @@ func applyCursorCase(t *testing.T, cursor string) (itemgen.SetupPlan, error) {
 
 	items, uniques := cursorTables(cursor)
 	req := itemgen.SetupRequest{ItemIndex: 1, Seed: 7, Level: 10, Uper: 15}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0}}
 
 	plan, err := itemgen.SetupAllItems(items, uniques, nil, nil, req, rnd.rnd, func(int) {})
 	if err != nil {

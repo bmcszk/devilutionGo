@@ -27,6 +27,8 @@ type SpawnDeps struct {
 	Dropped     map[int]bool
 	Multiplayer bool
 	Currlevel   int       // ItemsGetCurrlevel(): the game's current dungeon level
+	Difficulty  int       // sgGameInitInfo.nDifficulty
+	HellDungeon bool      // leveltype == DTYPE_HELL
 	Hero        HeroStats // mana/life conversion inputs (items.cpp:1019-1028)
 	Rnd         func(int32) int32
 	Discard     func(int)
@@ -101,6 +103,29 @@ func SpawnItem(
 	return item, err
 }
 
+// SpawnPlannedItem is SpawnItem's generation tail for a plan already decided:
+// the caller has run PlanDrop and the placement draw, then re-anchored the
+// stream to the item seed (items.cpp:3467-3476).
+func SpawnPlannedItem(deps SpawnDeps, plan DropPlan, seed uint32) (MonsterItem, error) {
+	if plan.UniqueIndex >= 0 {
+		unique, err := SpawnUnique(deps, plan.UniqueIndex, LevelNotGiven, DifficultyNormal, seed)
+		if err != nil {
+			return MonsterItem{Plan: plan}, err
+		}
+		out := MonsterItem{Dropped: true, Plan: plan, Setup: unique.Setup, Unique: unique.Unique}
+		if unique.Direct {
+			out.Unique = RandomUniqueOutcome{UID: plan.UniqueIndex, Plan: unique.Setup}
+		}
+
+		return out, nil
+	}
+
+	item, err := SpawnMonsterItem(deps, plan, seed)
+	item.Plan = plan
+
+	return item, err
+}
+
 // SpawnMonsterItem ports the SetupAllItems / TryRandomUniqueItem pair SpawnItem
 // runs once it has an item index: the plan's raw monster level, uper and
 // onlygood seed the setup, then the unique retry runs on the fresh item
@@ -112,14 +137,15 @@ func SpawnMonsterItem(deps SpawnDeps, plan DropPlan, seed uint32) (MonsterItem, 
 	item := deps.Items[plan.ItemIndex]
 
 	req := SetupRequest{
-		ItemIndex: plan.ItemIndex,
-		Seed:      seed,
-		Level:     plan.Level,
-		Uper:      plan.Uper,
-		OnlyGood:  plan.OnlyGood,
-		Spells:    deps.Spells,
-		Env:       deps.Env,
-		Hero:      deps.Hero,
+		ItemIndex:  plan.ItemIndex,
+		Seed:       seed,
+		Level:      plan.Level,
+		Uper:       plan.Uper,
+		OnlyGood:   plan.OnlyGood,
+		Spells:     deps.Spells,
+		Env:        deps.Env,
+		Hero:       deps.Hero,
+		Difficulty: deps.Difficulty, CurrLevel: deps.Currlevel, HellDungeon: deps.HellDungeon,
 	}
 	setup, err := SetupAllItems(deps.Items, deps.Uniques, deps.Prefixes, deps.Suffixes, req, deps.Rnd, deps.Discard)
 	if err != nil {
@@ -138,6 +164,7 @@ func SpawnMonsterItem(deps SpawnDeps, plan DropPlan, seed uint32) (MonsterItem, 
 		Spells:     deps.Spells,
 		Env:        deps.Env,
 		Hero:       deps.Hero,
+		Difficulty: deps.Difficulty, CurrLevel: deps.Currlevel, HellDungeon: deps.HellDungeon,
 	})
 	if err != nil {
 		return MonsterItem{}, fmt.Errorf("unique retry for %q: %w", item.ID, err)
@@ -186,6 +213,10 @@ func directUniqueSetup(deps SpawnDeps, uid, base, level int) SetupPlan {
 	plan := SetupPlan{
 		CreateInfo: level | CreateInfoUnique, UID: uid, Quality: QualityUnique,
 		Cursor: item.CursorGraphic, Value: item.Value, Ivalue: item.Value,
+	}
+	if attrs, err := GetItemAttrs(item, deps.Difficulty, deps.Currlevel, deps.HellDungeon, deps.Rnd); err == nil {
+		plan.Cursor, plan.Value, plan.Ivalue = attrs.Cursor, attrs.Value, attrs.Value
+		plan.AC, plan.ACSet, plan.GoldCursor = attrs.AC, true, attrs.GoldCursor
 	}
 	if deps.Env.Hellfire {
 		plan.Buff |= BuffHellfire
@@ -248,6 +279,7 @@ func poolUnique(deps SpawnDeps, uid, base, curlv int, seed uint32) (UniqueSpawn,
 	req := SetupRequest{
 		ItemIndex: drop, Seed: seed, Level: curlv * 2, Uper: 15, OnlyGood: true,
 		Spells: deps.Spells, Env: deps.Env,
+		Difficulty: deps.Difficulty, CurrLevel: deps.Currlevel, HellDungeon: deps.HellDungeon,
 	}
 	setup, err := SetupAllItems(deps.Items, deps.Uniques, deps.Prefixes, deps.Suffixes, req, deps.Rnd, deps.Discard)
 	if err != nil {
@@ -258,6 +290,7 @@ func poolUnique(deps SpawnDeps, uid, base, curlv int, seed uint32) (UniqueSpawn,
 		BaseItemID: deps.Items[drop].ID, ItemIndex: drop, Seed: seed,
 		Level: curlv * 2, Uper: 15, OnlyGood: true,
 		Spells: deps.Spells, Env: deps.Env, Hero: deps.Hero,
+		Difficulty: deps.Difficulty, CurrLevel: deps.Currlevel, HellDungeon: deps.HellDungeon,
 	})
 	if err != nil {
 		return UniqueSpawn{}, fmt.Errorf("unique %d retry: %w", uid, err)

@@ -24,7 +24,7 @@ func TestSetupAllItemsHellfireBuff(t *testing.T) {
 				ItemIndex: 0, Seed: 1, Level: 10, Uper: 1,
 				Env: itemgen.SpellEnv{Hellfire: tc.hellfire},
 			}
-			rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0}}
+			rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0}}
 
 			// when
 			plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})

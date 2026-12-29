@@ -11,7 +11,7 @@ func TestSetupAllItemsFlagsAndQuality(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 1, Level: 40, Uper: 1, Pregen: true}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0}}
 	discarded := 0
 
 	// when
@@ -30,7 +30,7 @@ func TestSetupAllItemsUniqueBranch(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 1, Seed: 7, Level: 10, Uper: 15}
-	rnd := &tapeRnd{t: t, values: []int32{0, 1, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 1, 0}}
 	discarded := 0
 
 	// when
@@ -55,7 +55,7 @@ func TestSetupAllItemsForcedNonUnique(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 1, Seed: 7, Level: 10, Uper: 15, ForceNotUnique: true}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0}}
 	discarded := 0
 
 	// when
@@ -76,7 +76,7 @@ func TestSetupAllItemsUniqueMiscSeed(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 2, Seed: 1, Level: 10}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, uniques, nil, nil, req, rnd.rnd, func(int) {})
@@ -93,7 +93,7 @@ func TestSetupAllItemsUniqueMiscMismatch(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 2, Seed: 0, Level: 10}
-	rnd := &tapeRnd{t: t}
+	rnd := &tapeRnd{t: t, values: []int32{0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, uniques, nil, nil, req, rnd.rnd, func(int) {})
@@ -101,8 +101,61 @@ func TestSetupAllItemsUniqueMiscMismatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SetupAllItems: %v", err)
 	}
-	if !plan.Cleared || len(rnd.args) != 0 {
-		t.Fatalf("plan = %+v draws = %v, want the seed/base mismatch to clear the item", plan, rnd.args)
+	if !plan.Cleared || len(rnd.args) != 1 || rnd.args[0] != 1 {
+		t.Fatalf("plan = %+v draws = %v, want the AC roll then the seed/base mismatch clear", plan, rnd.args)
+	}
+}
+
+// TestSetupAllItemsDrawsArmorThenDurabilityAfterIblvlMiss pins the draw order.
+func TestSetupAllItemsDrawsArmorThenDurabilityAfterIblvlMiss(t *testing.T) {
+	// given a sword row with a 3-wide armor band and 100 durability, level 1
+	items := []itemdat.ItemData{{
+		ID: "SWORD", Name: "Sword", ItemType: "Sword", MiscID: "NONE",
+		MinArmor: 10, MaxArmor: 12, Durability: 100, Value: 100,
+	}}
+	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 1, Level: 1, Uper: 1}
+	rnd := &tapeRnd{t: t, values: []int32{1, 28, 72, 11}}
+
+	// when setup runs
+	plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})
+	if err != nil {
+		t.Fatalf("SetupAllItems: %v", err)
+	}
+
+	// then the AC, two iblvl rolls, and the durability roll were drawn in order
+	if len(rnd.args) != 4 || rnd.args[0] != 3 || rnd.args[1] != 100 || rnd.args[2] != 100 || rnd.args[3] != 50 {
+		t.Fatalf("draw bounds = %v, want [3 100 100 50]", rnd.args)
+	}
+	if plan.AC != 11 || plan.Durability != 37 {
+		t.Fatalf("AC/durability = %d/%d, want 11/37", plan.AC, plan.Durability)
+	}
+	if plan.Iblvl != -1 {
+		t.Fatalf("iblvl = %d, want -1 (both rolls missed)", plan.Iblvl)
+	}
+}
+
+// TestSetupAllItemsGoldRollsArmorThenAmount pins the gold draw order and values.
+func TestSetupAllItemsGoldRollsArmorThenAmount(t *testing.T) {
+	// given the committed gold row at dungeon level 1
+	items := []itemdat.ItemData{{
+		ID: "IDI_GOLD", Name: "Gold", Class: "Gold", EquipType: "Unequippable",
+		ItemType: "Gold", MiscID: "NONE", Spell: "Null", CursorGraphic: "GOLD_SMALL", Value: 0,
+	}}
+	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 1, Level: 1, Uper: 1, CurrLevel: 1}
+	rnd := &tapeRnd{t: t, values: []int32{0, 1, 28, 72}}
+
+	// when setup runs
+	plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})
+	if err != nil {
+		t.Fatalf("SetupAllItems: %v", err)
+	}
+
+	// then the AC draw and the level-1 gold roll were spent
+	if len(rnd.args) < 2 || rnd.args[0] != 1 || rnd.args[1] != 10 {
+		t.Fatalf("draw bounds = %v, want first [1 10]", rnd.args)
+	}
+	if plan.AC != 0 || plan.Value != 6 || plan.Ivalue != 0 || plan.GoldCursor != itemgen.CursorGoldSmall {
+		t.Fatalf("plan = %+v, want AC 0 / Value 6 / Ivalue 0 / GoldCursor 4", plan)
 	}
 }
 

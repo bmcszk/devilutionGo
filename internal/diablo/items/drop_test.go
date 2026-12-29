@@ -60,7 +60,7 @@ func TestDecideNoDropSpendsOneRoll(t *testing.T) {
 // after which SetupAllItems spends the item's own rolls (the gold amount).
 func TestDecideGoldSpendsTwoDecisionRolls(t *testing.T) {
 	// given a tape of 40, 26 and zeroes for the item's own setup
-	tape := &rolls{t: t, values: []int32{40, 26, 0, 0, 0, 0}}
+	tape := &rolls{t: t, values: []int32{40, 26, 0, 0, 0, 0, 0, 0}}
 
 	// when the decision runs
 	plan, err := dropper(t).Decide(tape.rnd, items.Monster{Treasure: 5, Level: 1, DataLevel: 1})
@@ -82,7 +82,7 @@ func TestDecideGoldSpendsTwoDecisionRolls(t *testing.T) {
 // cost a third roll on the cumulative total.
 func TestDecideDroppablePickSpendsThePoolRoll(t *testing.T) {
 	// given a tape of 40, 25, a pool pick past gold and the item setup
-	tape := &rolls{t: t, values: []int32{40, 25, 1, 0, 0, 0, 0, 0}}
+	tape := &rolls{t: t, values: []int32{40, 25, 1, 0, 0, 0, 0, 0, 0}}
 
 	// when the decision runs
 	plan, err := dropper(t).Decide(tape.rnd, items.Monster{Treasure: 5, Level: 1, DataLevel: 1})

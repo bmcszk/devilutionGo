@@ -235,8 +235,14 @@ func (*Game) ProcessObjects() {}
 // ProcessMissiles (diablo.cpp:1541 dungeon branch, diablo.cpp:1552 town branch).
 func (*Game) ProcessMissiles() {}
 
-// ProcessItems (diablo.cpp:1543 dungeon branch, diablo.cpp:1550 town branch).
-func (*Game) ProcessItems() {}
+// ProcessItems submits the floor's drop-animation pass.
+func (g *Game) ProcessItems() {
+	if g.Kernel == nil {
+		return
+	}
+
+	g.Kernel.Submit(kernel.Command{Tick: g.TickCount, Kind: kernel.KindProcessItems})
+}
 
 // ProcessVision runs the lighting subsystem's one ordered per-tick pass: it
 // SUBMITS the KindProcessVision command, which the kernel dispatches in the

@@ -16,7 +16,7 @@ func TestSetupAllItemsIdentifiedValueMagic(t *testing.T) {
 	items, uniques := setupTables()
 	prefixes, _ := lockAffixes()
 	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 3, Level: 1, Uper: 1}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, uniques, prefixes, nil, req, rnd.rnd, func(int) {})
@@ -41,7 +41,7 @@ func TestSetupAllItemsIdentifiedValueUnique(t *testing.T) {
 	// given
 	items, uniques := setupTables()
 	req := itemgen.SetupRequest{ItemIndex: 1, Seed: 1, Level: 10, Uper: 15}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, uniques, nil, nil, req, rnd.rnd, func(int) {})
@@ -70,7 +70,7 @@ func TestSetupAllItemsIdentifiedValueStaffShare(t *testing.T) {
 		ItemIndex: 0, Seed: 3, Level: 10, Uper: 1,
 		Spells: ivalueStaffSpells(), Env: itemgen.SpellEnv{Hellfire: true},
 	}
-	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 20, 1, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 20, 1, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, nil, nil, nil, req, rnd.rnd, func(int) {})
