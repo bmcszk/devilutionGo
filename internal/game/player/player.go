@@ -167,6 +167,12 @@ type Targets interface {
 // pack's formula, injected so this package owns no combat math (ADR-022).
 type BlowResolver func(streams *kernel.Streams, id int) []kernel.Event
 
+// BlowOutcome resolves a blow and reports whether it landed.
+type BlowOutcome func(streams *kernel.Streams, id int) (events []kernel.Event, hit bool)
+
+// DamageWeaponFunc reports true when the wear broke a weapon.
+type DamageWeaponFunc func(streams *kernel.Streams) bool
+
 // AutoPickupFunc is the on-arrival neighbour collect hook qol/autopickup.cpp runs.
 type AutoPickupFunc func(tile world.Tile) (kernel.Event, bool)
 
@@ -198,6 +204,10 @@ type Session struct {
 	Targets Targets
 	// Blow resolves a blow at the action frame; nil resolves none.
 	Blow BlowResolver
+	// BlowOutcome resolves a blow and reports its hit; nil uses Blow.
+	BlowOutcome BlowOutcome
+	// DamageWeapon wears equipment on a landed blow; nil skips wear.
+	DamageWeapon DamageWeaponFunc
 	// Pickup is the inventory half of the pickup row; nil picks nothing up.
 	Pickup PickupSink
 	// AutoPickup is the on-arrival neighbour collect hook; nil collects nothing.
@@ -232,6 +242,10 @@ type Options struct {
 	Targets Targets
 	// Blow resolves a blow at the action frame.
 	Blow BlowResolver
+	// BlowOutcome resolves a blow and reports its hit; nil uses Blow.
+	BlowOutcome BlowOutcome
+	// DamageWeapon wears equipment on a landed blow; nil skips wear.
+	DamageWeapon DamageWeaponFunc
 	// Pickup is the inventory half of the pickup row.
 	Pickup PickupSink
 	// AutoPickup is the on-arrival neighbour collect hook.
@@ -248,7 +262,8 @@ type Options struct {
 func New(state *world.State, hero *entities.Player, opts Options) *Session {
 	s := &Session{
 		State: state, Hero: hero, Town: opts.Town, Anims: opts.Anims,
-		Targets: opts.Targets, Blow: opts.Blow, Pickup: opts.Pickup, AutoPickup: opts.AutoPickup,
+		Targets: opts.Targets, Blow: opts.Blow, BlowOutcome: opts.BlowOutcome,
+		DamageWeapon: opts.DamageWeapon, Pickup: opts.Pickup, AutoPickup: opts.AutoPickup,
 		MoveVision: opts.MoveVision, Operate: opts.Operate,
 	}
 

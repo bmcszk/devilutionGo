@@ -89,6 +89,11 @@ type Probe interface {
 	TileLit(tile world.Tile) bool
 }
 
+// TargetValidator reports whether a previously selected monster target is still valid.
+type TargetValidator interface {
+	MonsterTargetable(id int) bool
+}
+
 // Selection is what the probe needs to know about one tile's occupant.
 type Selection struct {
 	// ID is the monster's registry id.

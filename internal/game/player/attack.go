@@ -114,7 +114,12 @@ func (s *Session) doAttack(rec *tickRecorder, streams *kernel.Streams) bool {
 		// elemental/cleave/talk arms of the same frame are recorded deviations:
 		// the tape's hero carries neither an elemental weapon nor a talkMsg
 		// monster.
-		s.resolveBlow(rec, streams)
+		if s.resolveBlow(rec, streams) && s.DamageWeapon != nil && s.DamageWeapon(streams) {
+			s.startStand(rec, hero.Direction)
+			s.clearStateVariables()
+
+			return true
+		}
 	}
 
 	if hero.AnimInfo.IsLastFrame() {
@@ -127,12 +132,11 @@ func (s *Session) doAttack(rec *tickRecorder, streams *kernel.Streams) bool {
 	return false
 }
 
-// resolveBlow resolves the hero's blow on the monster the facing tile holds. The
-// content pack's formula is the injected resolver, so nothing here rolls a die.
-func (s *Session) resolveBlow(rec *tickRecorder, streams *kernel.Streams) {
+// resolveBlow resolves the hero's blow on the monster the facing tile holds and reports a hit.
+func (s *Session) resolveBlow(rec *tickRecorder, streams *kernel.Streams) bool {
 	hero, _ := s.hero()
-	if s.Blow == nil || s.Targets == nil {
-		return
+	if (s.Blow == nil && s.BlowOutcome == nil) || s.Targets == nil {
+		return false
 	}
 
 	deltaX, deltaY := directionDelta(hero.Direction)
@@ -142,12 +146,23 @@ func (s *Session) resolveBlow(rec *tickRecorder, streams *kernel.Streams) {
 	// the faced tile is hit, and its id is what the blow names.
 	id, ok := s.monsterAt(facing)
 	if !ok {
-		return
+		return false
+	}
+
+	var events []kernel.Event
+	hit := false
+
+	if s.BlowOutcome != nil {
+		events, hit = s.BlowOutcome(streams, id)
+	} else {
+		events = s.Blow(streams, id)
 	}
 
 	if rec != nil {
-		rec.events = append(rec.events, s.Blow(streams, id)...)
+		rec.events = append(rec.events, events...)
 	}
+
+	return hit
 }
 
 // monsterAt reports the monster id standing on tile.

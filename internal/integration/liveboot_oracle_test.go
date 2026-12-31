@@ -25,22 +25,15 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the walk now ends at {31,79} against the reference's {49,63} (distance 16, object-operate wave) " +
-			"with the tracked click chain, load-RNG replay and render-tick cadence; the remaining " +
-			"10 reference kill counts are 9 seed-matched boot ids (ids 5,9,10,16,20,29,35,53,64,91) " +
-			"plus the reference save's extra MT_GZOMBIE kill-count row with no boot record; item " +
-			"pickup/auto-equip is the other open owner",
+		owner: "the walk ends at {37,67} against the reference's {49,63}; 10 reference-killed boot ids remain alive " +
+			"(5,10,16,17,19,20,35,54,64,91) plus the reference MT_GZOMBIE row; pickup/auto-equip stays open",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   13,
-		owner: "the corrected level type table awards the real monster experience: 22 kills " +
-			"and 1609 experience stay level 1 against the reference's 31 kills / 2299 / level 2; " +
-			"the missing reference kills are the 10 seed-matched boot ids above plus the reference save's " +
-			"extra MT_GZOMBIE kill-count row with no boot record, clicks whose cursor target differs " +
-			"(remaining click-chain target resolution), and gold 113 against 226 because the trajectory " +
-			"still misses click pickups",
+		owner: "real monster experience: 21 kills / 1542 experience stay level 1 against the reference's " +
+			"31 kills / 2299 / level 2; gold 118 against 226 misses click pickups",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",

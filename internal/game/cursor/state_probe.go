@@ -93,6 +93,16 @@ func (p *StateProbe) MonsterAt(tile world.Tile) (Selection, bool) {
 	return selection, true
 }
 
+// MonsterTargetable reports whether the selected monster still exists, is selectable, and stands on a lit tile.
+func (p *StateProbe) MonsterTargetable(id int) bool {
+	monster, ok := p.registry.At(id)
+	if !ok || !p.selectable(id) {
+		return false
+	}
+
+	return p.TileLit(world.Tile{X: monster.Position.Tile.X, Y: monster.Position.Tile.Y})
+}
+
 // TileLit is IsTileLit (levels/dun_tile_data.hpp:214-217): the tile is in the
 // dungeon and a reveal has raised DungeonFlag::Lit on it.
 func (p *StateProbe) TileLit(tile world.Tile) bool {
