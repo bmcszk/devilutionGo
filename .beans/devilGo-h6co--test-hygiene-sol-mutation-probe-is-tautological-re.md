@@ -11,18 +11,6 @@ blocked_by:
     - devilGo-9ukg
 ---
 
----
-# devilGo-h6co
-title: 'Test hygiene: SOL mutation probe is tautological (re-review R1)'
-status: completed
-type: task
-priority: normal
-created_at: 2026-11-20T14:43:26Z
-updated_at: 2026-11-25T13:40:48Z
-parent: devilGo-97mn
-blocked_by:
-    - devilGo-9ukg
----
 
 ---
 # devilGo-h6co

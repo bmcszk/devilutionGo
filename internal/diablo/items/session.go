@@ -94,13 +94,7 @@ func (s *Session) Reseed(stream string, seed uint32) {
 	s.cfg.Streams.Reseed(stream, seed)
 }
 
-// Loot is monsters.Content.Loot: one kill's SpawnLoot (monster.cpp:911-944) over
-// the re-anchored stream, through the floor registry's own placement scan.
-//
-// The order is SpawnItem's (items.cpp:3422-3481): the item's seed word, the
-// decision's rolls, the item's own setup draws, then the placement. A kill whose
-// type carries no monstdat row, whose decision fails or whose drop has nowhere
-// to land places nothing and announces nothing.
+// Loot resolves one kill's drop in upstream draw order.
 func (s *Session) Loot(
 	reg *monsters.Registry, id int, tile world.Tile, stream string,
 ) []kernel.Event {
@@ -108,7 +102,6 @@ func (s *Session) Loot(
 	if !ok || s.cfg.Floor == nil {
 		return nil
 	}
-
 	entry, ok := s.monsterEntry(reg, id)
 	if !ok {
 		return nil
@@ -116,36 +109,79 @@ func (s *Session) Loot(
 
 	next := kernel.StreamNext(s.cfg.Streams, stream)
 	rnd := kernel.StreamRnd(s.cfg.Streams, stream)
-	seed := uint32(next.AdvanceRndSeed())
-	dropper := s.dropper(seed, next)
-
-	plan, err := dropper.Decide(func(bound int32) int32 { return int32(rnd(int(bound))) }, entry)
-	if err != nil {
-		s.fail(id, entry, err)
-
-		return nil
-	}
-
-	s.recordUnique(plan)
-
-	item, err := dropper.Project(plan, entry, seed)
-	if err != nil {
-		s.fail(id, entry, err)
-
-		return nil
-	}
-
-	looter := gameitems.Looter{Registry: s.cfg.Floor, Rnd: rnd}
-
-	index, placed, ok := looter.Loot(dropOf(item, plan.Dropped), id, tile)
+	plan, ok := s.planDrop(entry, next, rnd)
 	if !ok {
 		return nil
 	}
+	index, placed, ok := s.placeDrop(tile, rnd)
+	if !ok {
+		return nil
+	}
+	seed := uint32(next.AdvanceRndSeed())
+	s.Reseed(stream, seed)
+	item, itemPlan, ok := s.buildDrop(entry, plan, seed, rnd, next)
+	if !ok {
+		s.cfg.Floor.Delete(index)
 
-	// The event carries the seed the kill RE-ANCHORED the stream to, which is the
-	// dying monster's own item seed (monster.cpp:4013): a replay pins the loot
-	// stream with it, not with the item's seed word.
+		return nil
+	}
+	s.recordUnique(itemPlan)
+	s.cfg.Floor.Put(index, item, placed)
+
 	return []kernel.Event{gameitems.DropEvent(index, placed, monster.RndItemSeed)}
+}
+
+// planDrop runs SpawnItem's decision rolls on the re-anchored stream.
+func (s *Session) planDrop(entry Monster, next kernel.Next, rnd kernel.Rnd) (itemgen.DropPlan, bool) {
+	plan, err := itemgen.PlanDrop(s.cfg.Corpus.Pool.Items, monsterDrop(entry), s.dropper(0, next).dropEnv(),
+		itemgen.BrainQuest{}, func(bound int32) int32 { return int32(rnd(int(bound))) })
+	if err != nil {
+		s.fail(0, entry, err)
+		return itemgen.DropPlan{}, false
+	}
+	if plan.ItemIndex == itemgen.ItemNone && plan.UniqueIndex == itemgen.UniqueNone {
+		return itemgen.DropPlan{}, false
+	}
+	return plan, true
+}
+
+// placeDrop allocates the floor slot and draws the placement tile.
+func (s *Session) placeDrop(tile world.Tile, rnd kernel.Rnd) (int, world.Tile, bool) {
+	if s.cfg.Floor.Full() {
+		return 0, world.Tile{}, false
+	}
+	index, ok := s.cfg.Floor.Allocate()
+	if !ok {
+		return 0, world.Tile{}, false
+	}
+	placed, ok := gameitems.Place(s.cfg.Floor, rnd, index, tile)
+	if !ok {
+		s.cfg.Floor.Delete(index)
+		return 0, world.Tile{}, false
+	}
+	return index, placed, true
+}
+
+// buildDrop runs the item setup on the item-seed stream and projects the entity.
+func (s *Session) buildDrop(
+	entry Monster, plan itemgen.DropPlan, seed uint32, rnd kernel.Rnd, next kernel.Next,
+) (entities.Item, itemgen.MonsterItem, bool) {
+	dropper := s.dropper(seed, next)
+	rnd32 := func(bound int32) int32 { return int32(rnd(int(bound))) }
+	itemPlan, err := itemgen.SpawnPlannedItem(dropper.deps(rnd32, seed), plan, seed)
+	if err != nil {
+		s.fail(0, entry, err)
+		return entities.Item{}, itemgen.MonsterItem{}, false
+	}
+	item, err := dropper.Project(itemPlan, entry, seed)
+	if err != nil {
+		s.fail(0, entry, err)
+		return entities.Item{}, itemgen.MonsterItem{}, false
+	}
+	if !itemPlan.Dropped {
+		return entities.Item{}, itemgen.MonsterItem{}, false
+	}
+	return item, itemPlan, true
 }
 
 // monsterEntry resolves the dying monster's monstdat slice through its type row:
@@ -204,14 +240,6 @@ func (s *Session) recordUnique(plan itemgen.MonsterItem) {
 func (s *Session) fail(id int, entry Monster, err error) {
 	if s.err == nil {
 		s.err = fmt.Errorf("items: drop for monster %d (treasure %#x): %w", id, entry.Treasure, err)
-	}
-}
-
-// dropOf is the decision the floor registry's Loot consumes: the rolls already
-// happened in Decide, so this only carries the answer.
-func dropOf(item entities.Item, dropped bool) gameitems.Decide {
-	return func(*gameitems.Registry, int, world.Tile, kernel.Rnd) gameitems.Decision {
-		return gameitems.Decision{Dropped: dropped, Item: item}
 	}
 }
 

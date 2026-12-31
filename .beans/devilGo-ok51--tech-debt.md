@@ -7,20 +7,10 @@ priority: high
 tags:
     - bugs
 created_at: 2026-11-12T23:56:03Z
-updated_at: 2026-11-30T19:54:00Z
-updated_at: 2026-12-01T20:50:58Z
+updated_at: 2026-12-29T13:25:37Z
 parent: devilGo-vinx
 ---
 
----
-# devilGo-ok51
-title: Tech debt
-status: in-progress
-type: epic
-priority: high
-created_at: 2026-11-12T23:56:03Z
-updated_at: 2026-11-12T23:56:15Z
----
 
 # Tech debt audit (2026-11-12, parent session, honest)
 
@@ -276,3 +266,7 @@ Monsters ACT now: the ordered per-tick AI driver inside the kernel pass (id orde
 - [ ] No parentless bug/task exists in the ledger (structural law: milestone -> epic -> feature -> task).
 - [ ] The epic carries the bugs kind and holds no feature whose home is a domain epic.
 - [ ] New defects land here as drafts, are triaged, then claimed - never patched first.
+
+## Correction 2026-12-29
+
+Authoritative status is the first frontmatter block (todo); the second block's in-progress is stale history. Drafts z3io and mihf remain un-triaged against AC1.

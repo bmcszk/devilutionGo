@@ -236,7 +236,7 @@ func (d *DemoReplay) MouseButton(button uint8, x, y, mod uint16, down bool) {
 	})
 
 	if down {
-		d.bufferClick(x, y)
+		d.bufferClick(button, x, y)
 	}
 }
 
@@ -360,12 +360,12 @@ func (d *DemoReplay) buffer(cmd kernel.Command) {
 // bufferClick resolves one recorded press into the gameplay command it means, when a
 // click router is wired. A record that raises no command (a non-left button, or a
 // held button keeping its target) buffers nothing.
-func (d *DemoReplay) bufferClick(x, y uint16) {
+func (d *DemoReplay) bufferClick(button uint8, x, y uint16) {
 	if d.router == nil {
 		return
 	}
 
-	command, ok := d.router.Command(demo.MouseButtonRecord{Button: leftButton, X: x, Y: y, Down: true})
+	command, ok := d.router.Command(demo.MouseButtonRecord{Button: button, X: x, Y: y, Down: true})
 	if !ok {
 		return
 	}

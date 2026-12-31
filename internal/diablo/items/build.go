@@ -6,6 +6,7 @@ import (
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemdat"
 	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
+	"github.com/bmcszk/devilutionGo/internal/engine/animation"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 )
 
@@ -38,6 +39,8 @@ func Build(items []itemdat.ItemData, plan itemgen.MonsterItem, seed uint32) (ent
 
 // buildImage is the field block GetItemAttrs writes from the base row
 // (items.cpp:3131-3158), with the plan's own results over it.
+//
+//nolint:funlen // the field block mirrors GetItemAttrs one-to-one.
 func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed uint32) (entities.Item, error) {
 	it, err := ordinal(itemTypeOrdinals, row.ItemType)
 	if err != nil {
@@ -54,9 +57,13 @@ func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed u
 		return entities.Item{}, fmt.Errorf("class %q: %w", row.Class, err)
 	}
 
-	misc, err := ordinal(miscIDOrdinals, row.MiscID)
+	miscID := row.MiscID
+	if setup.MiscID != "" {
+		miscID = setup.MiscID
+	}
+	misc, err := ordinal(miscIDOrdinals, miscID)
 	if err != nil {
-		return entities.Item{}, fmt.Errorf("miscId %q: %w", row.MiscID, err)
+		return entities.Item{}, fmt.Errorf("miscId %q: %w", miscID, err)
 	}
 
 	cursor, err := cursorOrdinal(row.CursorGraphic)
@@ -69,7 +76,7 @@ func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed u
 		Itype: it,
 		// _iCurs: :3135, then the unique graphic override (:1464-1465) the plan
 		// carries in Cursor.
-		Curs: cursor,
+		Curs: itemCurs(cursor, setup),
 		// _iName / _iIName: :3136-3137, then the affix or unique name.
 		Name:  fixedName(row.Name),
 		IName: fixedName(setupName(row, setup)),
@@ -80,10 +87,7 @@ func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed u
 		// _iMinDam / _iMaxDam: :3140-3141.
 		MinDam: uint8(row.MinDamage),
 		MaxDam: uint8(row.MaxDamage),
-		// _iAC: the roll of :3142 runs in GetItemAttrs, which the plan's own
-		// path runs through SetupAllItems' AC write — the row's iMinAC floor is
-		// what a plan that rolled no armor band leaves.
-		AC: int16(row.MinArmor),
+		AC:     itemAC(row, setup),
 		// _iMiscId: :3144.
 		MiscId: misc,
 		// _iSpell: :3145, then the staff walk's assignment (:1240-1242).
@@ -124,8 +128,43 @@ func buildImage(row itemdat.ItemData, setup itemgen.SetupPlan, index int, seed u
 
 	applyQuality(&image, setup.Quality)
 	applyPowers(&image, setup)
+	applyDropAnimation(&image)
 
 	return image, nil
+}
+
+// itemAC returns the plan roll or the row floor.
+func itemAC(row itemdat.ItemData, setup itemgen.SetupPlan) int16 {
+	if setup.ACSet {
+		return int16(setup.AC)
+	}
+
+	return int16(row.MinArmor)
+}
+
+// itemCurs applies the plan cursor overrides to the row cursor.
+func itemCurs(base uint8, setup itemgen.SetupPlan) uint8 {
+	if setup.GoldCursor != 0 {
+		return uint8(setup.GoldCursor)
+	}
+	if setup.Cursor != "" {
+		if curs, err := cursorOrdinal(setup.Cursor); err == nil {
+			return curs
+		}
+	}
+
+	return base
+}
+
+// applyDropAnimation starts a dropped item unselectable on frame zero.
+func applyDropAnimation(image *entities.Item) {
+	frames := dropFrames(image.Curs)
+	image.AnimFlag = true
+	image.SelectionRegion = 0
+	image.AnimInfo.SetNewAnimation(frames, 1, animation.NewAnimationOptions{
+		Flags:                       animation.FlagProcessAnimationPending,
+		DistributeFramesBeforeFrame: frames,
+	})
 }
 
 // applyQuality stamps the plan's quality onto _iMagical.

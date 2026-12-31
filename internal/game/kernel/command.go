@@ -231,6 +231,8 @@ const (
 	// so the trace records it.
 	KindPlayerModeChanged Kind = "PlayerModeChanged"
 
+	// KindProcessItems runs the floor items' drop-animation pass.
+	KindProcessItems Kind = "ProcessItems"
 	// KindProcessMonsters runs the monster AI's one ordered per-tick pass
 	// (ProcessMonsters, monster.cpp:4266-4349). It is a command with no
 	// payload because it acts on the whole registry, not on one monster; the

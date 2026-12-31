@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-baxb
 ---
 
----
-# devilGo-onlm
-title: 'Item generation: base/affix/unique + durability'
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - items
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-nxxo
-blocked_by:
-    - devilGo-r462
-    - devilGo-baxb
----
 
 # Itemgen
 

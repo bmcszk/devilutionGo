@@ -9,16 +9,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-o8e7
 ---
 
----
-# devilGo-w0nb
-title: Migration recipes and CI fixture path
-status: draft
-type: task
-priority: normal
-created_at: 2026-11-03T12:49:56Z
-updated_at: 2026-11-03T14:23:09Z
-parent: devilGo-o8e7
----
 
 # Migration recipes and CI fixture path
 

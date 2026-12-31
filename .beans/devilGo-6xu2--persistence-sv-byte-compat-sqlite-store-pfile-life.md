@@ -12,19 +12,6 @@ updated_at: 2026-11-29T17:29:59Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-6xu2
-title: 'Persistence: .sv byte-compat + SQLite store + pfile lifecycle'
-status: todo
-type: feature
-priority: normal
-tags:
-    - plan:epic
-    - phase-2
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-03T12:52:51Z
-parent: devilGo-i56j
----
 
 # Saves
 

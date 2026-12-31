@@ -17,24 +17,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-h8uq
-title: Lighting network sync — DeltaExportData light-state mechanism (CMD_LIGHT/V/R do not exist) + loadsave sync (L6)
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-lighting
-created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-zo8j
-blocked_by:
-    - devilGo-gk5e
-    - devilGo-kx0l
-    - devilGo-bodd
-    - devilGo-m18k
-    - devilGo-1spo
----
 
 # Lighting network commands + loadsave sync
 

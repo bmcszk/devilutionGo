@@ -12,19 +12,6 @@ updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-k736
-title: 'Input: keyboard/mouse/gamepad incl. fork stick turn/walk'
-status: todo
-type: feature
-priority: normal
-tags:
-    - plan:epic
-    - phase-1
-created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-03T12:52:00Z
-parent: devilGo-i56j
----
 
 # Input layer
 

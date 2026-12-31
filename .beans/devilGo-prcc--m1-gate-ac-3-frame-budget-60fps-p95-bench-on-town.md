@@ -12,19 +12,6 @@ blocked_by:
     - devilGo-t8dw
 ---
 
----
-# devilGo-prcc
-title: 'M1 gate: AC-3 frame budget — 60fps p95 bench on town + cathedral render'
-status: completed
-type: task
-priority: normal
-created_at: 2026-11-19T22:32:39Z
-updated_at: 2026-11-20T01:35:01Z
-parent: devilGo-1n0a
-blocked_by:
-    - devilGo-6851
-    - devilGo-t8dw
----
 
 ---
 # devilGo-prcc

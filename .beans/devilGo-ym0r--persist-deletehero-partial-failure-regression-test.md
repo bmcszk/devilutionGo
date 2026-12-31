@@ -5,18 +5,10 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-02T14:25:47Z
-updated_at: 2026-11-26T20:21:48Z
+updated_at: 2026-12-29T13:25:43Z
+parent: devilGo-6xu2
 ---
 
----
-# devilGo-ym0r
-title: 'persist: DeleteHero partial-failure regression test'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-02T14:25:47Z
-updated_at: 2026-11-02T21:56:44Z
----
 ---
 
 # persist: DeleteHero partial-failure regression test (PR14 brainer L1)

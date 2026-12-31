@@ -9,16 +9,6 @@ updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-i56j
 ---
 
----
-# devilGo-nxxo
-title: 'Gameplay: combat, spells/missiles, items, inventory, stores, quests'
-status: todo
-type: feature
-priority: normal
-created_at: 2026-10-29T00:28:56Z
-updated_at: 2026-11-13T00:33:34Z
-parent: devilGo-i56j
----
 
 ---
 # devilGo-nxxo

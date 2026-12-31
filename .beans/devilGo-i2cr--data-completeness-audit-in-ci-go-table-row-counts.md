@@ -13,36 +13,6 @@ blocked_by:
     - devilGo-cciu
 ---
 
----
-# devilGo-i2cr
-title: 'Data-completeness audit in CI: Go table row counts vs TSV (base + hf)'
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-7
-created_at: 2026-10-15T18:28:59Z
-updated_at: 2026-10-29T16:15:59Z
-parent: devilGo-1n0a
-blocked_by:
-    - devilGo-jx08
-    - devilGo-2j8j
-    - devilGo-baxb
-    - devilGo-778h
-    - devilGo-v791
-    - devilGo-vhgd
-    - devilGo-1e1b
-    - devilGo-rctk
-    - devilGo-lsz6
-    - devilGo-aix0
-    - devilGo-h6wn
-    - devilGo-b8z9
-    - devilGo-pu3r
-    - devilGo-fpkz
-    - devilGo-orkj
-    - devilGo-cciu
-    - devilGo-1spo
----
 
 # Data-completeness audit gate ("every detail" gate)
 

@@ -21,28 +21,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-foug
-title: Themes + monster/item population + towners
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - world
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-97mn
-blocked_by:
-    - devilGo-4ybb
-    - devilGo-1e1b
-    - devilGo-778h
-    - devilGo-fpkz
-    - devilGo-r462
-    - devilGo-v791
-    - devilGo-1spo
----
 
 # Populate the world
 

@@ -5,18 +5,10 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-23T17:22:13Z
-updated_at: 2026-11-25T13:40:48Z
+updated_at: 2026-12-29T13:26:29Z
+parent: devilGo-xih1
 ---
 
----
-# devilGo-xoap
-title: 'selhero follow-ups: F6 pin, F5 RED provenance, class-pick draw site'
-status: todo
-type: task
-priority: normal
-created_at: 2026-11-23T17:22:13Z
-updated_at: 2026-11-25T12:12:30Z
----
 
 # selhero follow-ups: F6 regression-blind pin, F5 RED provenance, class-pick draw site
 

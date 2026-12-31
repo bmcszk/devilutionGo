@@ -23,7 +23,7 @@ func TestUniqueLevelUsesIblvl(t *testing.T) {
 			// given
 			items, uniques := uniqueLevelTables()
 			req := itemgen.SetupRequest{ItemIndex: 0, Seed: 10, Level: 10, Uper: tc.uper}
-			rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0}}
+			rnd := &tapeRnd{t: t, values: []int32{0, 0, 0, 0, 0, 0, 0, 0, 0}}
 
 			// when
 			plan, err := itemgen.SetupAllItems(items, uniques, nil, nil, req, rnd.rnd, func(int) {})

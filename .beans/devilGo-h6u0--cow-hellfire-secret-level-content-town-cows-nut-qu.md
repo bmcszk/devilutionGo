@@ -17,24 +17,6 @@ blocked_by:
     - devilGo-1spo
 ---
 
----
-# devilGo-h6u0
-title: Cow + Hellfire secret-level content (town cows, Nut quest, Hive/Nest, Crypt)
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-7
-created_at: 2026-10-15T18:28:59Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-97mn
-blocked_by:
-    - devilGo-778h
-    - devilGo-1e1b
-    - devilGo-rctk
-    - devilGo-fpkz
-    - devilGo-1spo
----
 
 # Cow and Hellfire secret-level content
 

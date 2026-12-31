@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-0tsf
 ---
 
----
-# devilGo-yd48
-title: gopher-lua dev tooling + QoL wave 1 (stash/xpbar/labels)
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-3
-    - qol
-created_at: 2026-10-15T16:35:18Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-yjuv
-blocked_by:
-    - devilGo-0tsf
----
 
 # Lua + QoL
 

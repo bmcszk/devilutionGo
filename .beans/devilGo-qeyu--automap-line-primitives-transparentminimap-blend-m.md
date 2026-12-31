@@ -17,24 +17,6 @@ blocked_by:
     - devilGo-zdj7
 ---
 
----
-# devilGo-qeyu
-title: Automap line primitives + transparent/minimap blend modes
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - graphics-extras
-created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-11-10T08:23:35Z
-parent: devilGo-qbiy
-blocked_by:
-    - devilGo-ru6l
-    - devilGo-66o7
-    - devilGo-1spo
-    - devilGo-zdj7
----
 
 # Automap primitives
 

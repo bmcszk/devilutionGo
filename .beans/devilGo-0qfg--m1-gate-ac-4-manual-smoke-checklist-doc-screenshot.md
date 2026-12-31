@@ -12,19 +12,6 @@ blocked_by:
     - devilGo-prcc
 ---
 
----
-# devilGo-0qfg
-title: 'M1 gate: AC-4 manual smoke — checklist doc + screenshots'
-status: in-progress
-type: task
-priority: normal
-created_at: 2026-11-19T22:32:40Z
-updated_at: 2026-11-20T01:34:40Z
-parent: devilGo-i56j
-blocked_by:
-    - devilGo-451a
-    - devilGo-prcc
----
 
 ---
 # devilGo-0qfg

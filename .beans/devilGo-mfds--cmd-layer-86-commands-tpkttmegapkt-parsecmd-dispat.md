@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-vgxq
 ---
 
----
-# devilGo-mfds
-title: 'CMD layer: 86 commands + TPkt/TMegaPkt + ParseCmd dispatch'
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-3
-    - net
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-zo8j
-blocked_by:
-    - devilGo-vgxq
----
 
 # Commands
 

@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-b782
 ---
 
----
-# devilGo-m18k
-title: Kage light application shader + TRN hero states (L4b + G4 TRN)
-status: todo
-type: task
-priority: normal
-tags:
-    - phase-lighting
-created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-11-10T08:23:35Z
-parent: devilGo-qbiy
-blocked_by:
-    - devilGo-gk5e
-    - devilGo-66o7
-    - devilGo-j9be
-    - devilGo-b782
----
 
 # Kage light application shader + TRN hero states
 

@@ -7,19 +7,10 @@ priority: normal
 tags:
     - goal
 created_at: 2026-10-15T15:59:25Z
-updated_at: 2026-12-01T20:50:25Z
+updated_at: 2026-12-29T13:25:37Z
 parent: devilGo-vinx
 ---
 
----
-# devilGo-i56j
-title: devilutionX → Go+Ebiten+SQLite whole-game conversion
-status: todo
-type: epic
-priority: normal
-created_at: 2026-10-15T15:59:25Z
-updated_at: 2026-11-03T12:52:00Z
----
 
 ## ROADMAP (2026-10-29 comprehensive review — validated against repo + devilutionX pin c20b2f245)
 
@@ -98,3 +89,7 @@ REQUEST-CHANGES, not a debate.
    commands in, events out, gate at the edge.
 
 ## Progress log — ledger structural triage (2026-11-29)\n\nConformed under the owner directives (milestone -> epic(kind) -> feature -> task; ONE milestone: Deliver fully working Diablo game written in Go+Ebiten; ONE goal: this epic). Epic tagged goal, parented under the milestone, in-progress; Tech debt parked todo (bugs kind); Support stays todo (tooling kind); Testing & parity re-parented under this epic as the proof machine. All epics tagged + parented; parentless bugs/tasks re-homed. Residual: estimate lines missing ledger-wide (recorded as a rule going forward); legacy plan:* tags noted for optional sweep.
+
+## Correction 2026-12-29
+
+The 'TREE STRUCTURE DECISION (2026-10-29)' section is superseded by the 2026-11-29 ledger structural triage: this epic is the ONE goal epic, parented under the milestone (frontmatter is truth); '4 roots' no longer holds.

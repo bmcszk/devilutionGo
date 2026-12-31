@@ -183,7 +183,7 @@ func (o *ObjectOperator) createRndItemSelected(streams *kernel.Streams, tile wor
 		ItemIndex: idx, Seed: seed, Level: 2 * level, Uper: 1, OnlyGood: false,
 		Spells: pool.Spells,
 		Env:    itemgen.SpellEnv{Hellfire: o.cfg.Env.Hellfire, Spawn: o.cfg.Env.Spawn, Multiplayer: o.cfg.Env.Multiplayer},
-		Hero:   o.cfg.Hero,
+		Hero:   o.cfg.Hero, CurrLevel: level, HellDungeon: o.cfg.Env.HellDungeon,
 	}
 	discard := func(count int) {
 		for range count {

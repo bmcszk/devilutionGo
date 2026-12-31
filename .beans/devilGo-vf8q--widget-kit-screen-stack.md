@@ -1,23 +1,6 @@
 ---
 # devilGo-vf8q
 title: Widget kit + screen stack
-status: in-progress
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - ui
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-20T16:36:54Z
-parent: devilGo-xih1
-blocked_by:
-    - devilGo-v1hy
----
-
----
-# devilGo-vf8q
-title: Widget kit + screen stack
 status: todo
 type: task
 priority: normal
@@ -26,11 +9,12 @@ tags:
     - phase-2
     - ui
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-xih1
 blocked_by:
     - devilGo-v1hy
 ---
+
 
 # Widgets
 
@@ -124,3 +108,7 @@ REQUEST-CHANGES, not a debate.
 - Review: brainer FAIL→fix→PASS (harness.s6d.review.md + harness.s6d.re-review.md) — F1 (keys-inert-without-focus unpinned) resolved by the prescribed named test (fix commit 59287ba, test-only +44, honest unchanged-tree falsification recorded); F2 (Button self-focus check) + F4 (KeyUnknown nit) named for later slices; F3 record corrections landed.
 - Scope statement: THIS slice covers the four first-slice behaviors only; the remaining ACs (slider semantics, keyboard nav on every primitive, parity/deviation gates) stay OPEN for the later widget waves — the bean remains in-progress by design (beast-size slicing).
 - Residual: slider row, per-primitive nav sweep, F2/F4 nits.
+
+## Status correction (2026-12-29)
+
+The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.

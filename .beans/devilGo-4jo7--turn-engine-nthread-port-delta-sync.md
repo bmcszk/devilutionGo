@@ -16,23 +16,6 @@ blocked_by:
     - devilGo-mfds
 ---
 
----
-# devilGo-4jo7
-title: Turn engine (nthread port) + delta sync
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-3
-    - net
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-zo8j
-blocked_by:
-    - devilGo-omu6
-    - devilGo-mfds
----
 
 # Lockstep
 

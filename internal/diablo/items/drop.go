@@ -50,6 +50,7 @@ type DropEnv struct {
 	Multiplayer bool
 	UseMPQuests bool
 	TestBard    bool
+	HellDungeon bool
 }
 
 // BuildFunc projects one generator plan onto the engine's Item entity. It is
@@ -122,7 +123,7 @@ func (d Dropper) Project(plan itemgen.MonsterItem, monster Monster, seed uint32)
 func (d Dropper) dropEnv() itemgen.DropEnv {
 	return itemgen.DropEnv{
 		Hellfire: d.Env.Hellfire, Spawn: d.Env.Spawn, Multiplayer: d.Env.Multiplayer,
-		UseMPQuests: d.Env.UseMPQuests, TestBard: d.Env.TestBard,
+		UseMPQuests: d.Env.UseMPQuests, TestBard: d.Env.TestBard, HellDungeon: d.Env.HellDungeon,
 	}
 }
 
@@ -133,7 +134,8 @@ func (d Dropper) deps(rnd func(int32) int32, seed uint32) itemgen.SpawnDeps {
 		Items: d.Pool.Items, Uniques: d.Pool.Uniques, Prefixes: d.Pool.Prefixes,
 		Suffixes: d.Pool.Suffixes, Spells: d.Pool.Spells, Env: d.Pool.Env,
 		Dropped: d.Dropped, Multiplayer: d.Env.Multiplayer, Currlevel: d.Level,
-		Hero: d.Hero, Rnd: rnd, Discard: d.discard, NextSeed: func() uint32 { return seed },
+		HellDungeon: d.Env.HellDungeon,
+		Hero:        d.Hero, Rnd: rnd, Discard: d.discard, NextSeed: func() uint32 { return seed },
 	}
 }
 

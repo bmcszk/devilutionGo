@@ -60,7 +60,7 @@ const (
 
 // tapePinTraceHash is the event-trace checksum of the tape replayed through the
 // hydrated, destination-wired session after render frames stopped running GameLogic.
-const tapePinTraceHash uint64 = 0xd381319369b4ecc9
+const tapePinTraceHash uint64 = 0x199dc90a6d119395
 
 // waveOwnedKeys are the destination machine's own memory-map rows: they must not
 // differ after the tape.
@@ -361,6 +361,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	player.RegisterClicks(k, lane.player)
 	player.RegisterPlayers(k, lane.player)
+	items.Register(k, floor)
 	// The award rides the per-tick pass that kills (ADR-018 law 3): registration order is run order.
 	dmonsters.RegisterExperienceOn(k, kernel.KindProcessPlayers, registry, loaded.Hero, dmonsters.ProgressionConfig{
 		Ladder: chainLadder(t), Vitals: chainVitals(), Flags: enums.SimFlags{Spawn: true},
@@ -505,6 +506,7 @@ func (p tapePickup) ItemTile(index int) (world.Tile, bool) {
 	return world.Tile{}, false
 }
 
+//nolint:revive // the pickup classification is the oracle path.
 func (p tapePickup) Take(index int) bool {
 	tile, ok := p.ItemTile(index)
 	if !ok {
@@ -517,12 +519,61 @@ func (p tapePickup) Take(index int) bool {
 	if diabloinventory.ItemType(item.Itype) == diabloinventory.ItemTypeGold && !p.placeGold(index, tile, item) {
 		return false
 	}
+	if diabloinventory.ItemType(item.Itype) != diabloinventory.ItemTypeGold {
+		if !p.placeAuto(index, tile, item) {
+			return false
+		}
+	}
 	if !p.floor.Delete(index) {
 		return false
 	}
 	p.state.ReleaseItem(index, tile)
 
 	return true
+}
+
+func (p tapePickup) placeAuto(_ int, _ world.Tile, item entities.Item) bool {
+	inv := diabloinventory.New(p.hero, diabloinventory.Data{
+		Sprite: testSpriteSize, Usable: func(int16) bool { return true },
+		MaxGold:  diabloinventory.MaxGoldLimit,
+		NextSeed: func() uint32 { return uint32(kernel.StreamNext(p.streams, kernel.VanillaStream).AdvanceRndSeed()) },
+	})
+	item.StatFlag = p.hero.Strength >= int(item.MinStr) &&
+		p.hero.Magic >= int(item.MinMag) && p.hero.Dexterity >= int(item.MinDex)
+	if isAutoEquipWeapon(diabloinventory.ItemType(item.Itype)) &&
+		diabloinventory.CanEquip(item) && inv.AutoEquip(item) {
+		return true
+	}
+	if inv.PlaceInBelt(item) {
+		return true
+	}
+	if inv.Place(item) {
+		return true
+	}
+	return false
+}
+
+func testSpriteSize(curs uint8) diabloinventory.Size {
+	switch curs {
+	case 66, 64:
+		return diabloinventory.Size{Width: 1, Height: 3}
+	case 83, 150:
+		return diabloinventory.Size{Width: 2, Height: 2}
+	case 118:
+		return diabloinventory.Size{Width: 2, Height: 3}
+	default:
+		return diabloinventory.Size{Width: 1, Height: 1}
+	}
+}
+
+func isAutoEquipWeapon(t diabloinventory.ItemType) bool {
+	switch t {
+	case diabloinventory.ItemTypeSword, diabloinventory.ItemTypeAxe,
+		diabloinventory.ItemTypeBow, diabloinventory.ItemTypeMace:
+		return true
+	default:
+		return false
+	}
 }
 
 func (p tapePickup) placeGold(index int, tile world.Tile, item entities.Item) bool {
@@ -592,6 +643,7 @@ func (a warriorAnimSource) AnimRow(class int) (player.AnimRow, bool) {
 func (l *tapeLane) perTickVerbs(tick uint32) {
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessPlayers})
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessMonsters})
+	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessItems})
 	l.kernel.Submit(kernel.Command{Tick: tick, Kind: kernel.KindProcessVision})
 }
 

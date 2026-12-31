@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-r462
 ---
 
----
-# devilGo-rfrj
-title: Inventory grid + belt + gold
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - inv
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-nxxo
-blocked_by:
-    - devilGo-r462
----
 
 # Inventory
 

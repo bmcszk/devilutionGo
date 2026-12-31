@@ -16,7 +16,7 @@ func TestAffixWindowMinCap(t *testing.T) {
 	items := []itemdat.ItemData{{ID: "SWORD", Name: "Sword", ItemType: "Sword", Durability: 100, Value: 1000}}
 	suffixes := onlySuffix(t, "gore") // real row: minLevel 25, Weapon
 	req := itemgen.SetupRequest{ItemIndex: 0, Seed: 5, Level: 60, Uper: 1, OnlyGood: true}
-	rnd := &tapeRnd{t: t, values: []int32{1, 1, 1, 1, 0, 0, 0, 0, 0, 0}}
+	rnd := &tapeRnd{t: t, values: []int32{0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0}}
 
 	// when
 	plan, err := itemgen.SetupAllItems(items, nil, nil, suffixes, req, rnd.rnd, func(int) {})

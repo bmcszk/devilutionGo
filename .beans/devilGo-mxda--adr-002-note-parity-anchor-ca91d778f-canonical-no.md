@@ -9,16 +9,6 @@ updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-mxda
-title: 'ADR-002 note: parity anchor ca91d778f canonical, no re-pin'
-status: todo
-type: task
-priority: high
-created_at: 2026-11-13T00:15:38Z
-updated_at: 2026-11-13T00:16:10Z
-parent: devilGo-ok51
----
 
 ---
 # devilGo-mxda

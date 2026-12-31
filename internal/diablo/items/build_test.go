@@ -129,6 +129,47 @@ func TestBuildLeavesTheRawFieldsForTheSaveWriter(t *testing.T) {
 }
 
 // assertSwordImage pins every field the projection writes for the sword case.
+// TestBuildStartsTheDropAnimation pins a fresh drop's starting animation.
+func TestBuildStartsTheDropAnimation(t *testing.T) {
+	// given a gold plan over the gold row
+	rows := []itemdat.ItemData{
+		{
+			ID:            "IDI_GOLD",
+			Name:          "Gold",
+			Class:         "Gold",
+			EquipType:     "Unequippable",
+			ItemType:      "Gold",
+			MiscID:        "NONE",
+			Spell:         "Null",
+			CursorGraphic: "GOLD_SMALL",
+			Value:         0,
+		},
+	}
+	plan := itemgen.MonsterItem{
+		Dropped: true, Plan: itemgen.DropPlan{ItemIndex: 0, Level: 1},
+		Setup: itemgen.SetupPlan{CreateInfo: 1, Value: 7, Ivalue: 0, ACSet: true, AC: 0, GoldCursor: 4},
+	}
+
+	// when it is projected
+	item, err := items.Build(rows, plan, 12345)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	// then the drop animation starts at frame 0 on the gold row's 10 frames
+	if !item.AnimFlag || item.AnimInfo.CurrentFrame != 0 || item.AnimInfo.NumberOfFrames != 10 ||
+		item.AnimInfo.TicksPerFrame != 1 {
+		t.Fatalf("anim = flag %v frame %d/%d ticks %d, want animating 0/10 at 1",
+			item.AnimFlag, item.AnimInfo.CurrentFrame, item.AnimInfo.NumberOfFrames, item.AnimInfo.TicksPerFrame)
+	}
+	if item.SelectionRegion != 0 {
+		t.Fatalf("selectionRegion = %d, want None while dropping", item.SelectionRegion)
+	}
+	if item.Value != 7 || item.Ivalue != 0 {
+		t.Fatalf("value/ivalue = %d/%d, want gold _ivalue 7 and base _iIvalue 0", item.Value, item.Ivalue)
+	}
+}
+
 func assertSwordImage(t *testing.T, item entities.Item) {
 	t.Helper()
 

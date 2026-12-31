@@ -9,16 +9,6 @@ updated_at: 2026-11-26T21:22:51Z
 parent: devilGo-xih1
 ---
 
----
-# devilGo-1a4r
-title: 'Game menu: gamemenu.cpp port (pause, options routing, tick-rate slider)'
-status: todo
-type: task
-priority: normal
-created_at: 2026-10-29T15:44:55Z
-updated_at: 2026-11-25T22:53:27Z
-parent: devilGo-xih1
----
 
 ---
 # devilGo-1a4r

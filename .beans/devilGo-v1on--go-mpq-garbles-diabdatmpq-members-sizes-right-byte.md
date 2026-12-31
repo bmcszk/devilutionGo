@@ -9,15 +9,6 @@ updated_at: 2026-12-01T20:50:25Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-v1on
-title: go-mpq garbles DIABDAT.MPQ members (sizes right, bytes wrong)
-status: draft
-type: bug
-priority: high
-created_at: 2026-11-05T23:56:47Z
-updated_at: 2026-11-05T23:56:47Z
----
 
 Found while extracting town assets for devilGo-t1lp.
 

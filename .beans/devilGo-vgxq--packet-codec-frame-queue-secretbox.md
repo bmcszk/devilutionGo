@@ -13,20 +13,6 @@ updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-zo8j
 ---
 
----
-# devilGo-vgxq
-title: Packet codec + frame queue + secretbox
-status: todo
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-3
-    - net
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-10-21T11:07:45Z
-parent: devilGo-zo8j
----
 
 # Wire format
 

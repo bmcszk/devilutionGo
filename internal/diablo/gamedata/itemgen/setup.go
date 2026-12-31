@@ -39,6 +39,10 @@ type SetupRequest struct {
 	// Hero is the player stat slice the mana/life conversion powers scale
 	// (items.cpp:1019-1028); the zero value leaves those powers inert.
 	Hero HeroStats
+	// Difficulty, CurrLevel and HellDungeon mirror GetItemAttrs' global reads.
+	Difficulty  int
+	CurrLevel   int
+	HellDungeon bool
 }
 
 // SetupPlan is the SetupAllItems outcome for one item.
@@ -59,6 +63,13 @@ type SetupPlan struct {
 	Spell    int
 	Charges  int
 	MinMagic int
+	// AC is the rolled armor class when ACSet is true.
+	AC    int
+	ACSet bool
+	// GoldCursor is the gold cursor ordinal of the rolled amount.
+	GoldCursor int
+	// MiscID overrides the row misc id when non-empty.
+	MiscID string
 	// Value is _ivalue: the base item value plus the staff spell share
 	// (charges*staffCost()/5, items.cpp:1271-1275).
 	Value int
@@ -102,26 +113,99 @@ func SetupAllItems(
 		return SetupPlan{}, fmt.Errorf("item index %d out of range", req.ItemIndex)
 	}
 	item := items[req.ItemIndex]
-	plan := SetupPlan{
-		CreateInfo: createInfoFor(req), UID: UniqueNone, Quality: QualityNormal,
-		Cursor: item.CursorGraphic, // GetItemAttrs' base _iCurs (:2334)
-		Value:  item.Value,         // GetItemAttrs sets both _ivalue and _iIvalue
-		Ivalue: item.Value,         // to the base value (:2612-2613)
+	plan, err := basePlan(item, req, rnd)
+	if err != nil {
+		return SetupPlan{}, err
 	}
-	if req.Env.Hellfire {
-		plan.Buff |= BuffHellfire // GetItemAttrs' gbIsHellfire dwBuff bit
-	}
+	return finishPlan(uniques, prefixes, suffixes, item, req, plan, rnd, discard)
+}
 
+// finishPlan runs the unique/bonus gate and the non-unique durability roll.
+func finishPlan(
+	uniques []itemdat.UniqueItemData,
+	prefixes, suffixes []Affix,
+	item itemdat.ItemData,
+	req SetupRequest,
+	plan SetupPlan,
+	rnd func(int32) int32,
+	discard func(int),
+) (SetupPlan, error) {
 	if item.MiscID == "UNIQUE" {
 		return setupUniqueMisc(uniques, item, req, plan, rnd)
 	}
-
 	plan.Iblvl = GetItemBLevel(req.Level, item.MiscID, req.OnlyGood, req.Uper == 15, rnd)
-	if plan.Iblvl == -1 {
-		return plan, nil
+	if plan.Iblvl != -1 {
+		var err error
+		plan, err = setupRolledItem(uniques, prefixes, suffixes, item, req, plan, rnd, discard)
+		if err != nil {
+			return SetupPlan{}, err
+		}
+	}
+	if plan.Quality != QualityUnique {
+		plan.Durability = ItemRndDur(item.Durability, item.Durability, rnd)
+	}
+	return plan, nil
+}
+
+// basePlan applies GetItemAttrs and the item-table branches to a fresh plan.
+func basePlan(item itemdat.ItemData, req SetupRequest, rnd func(int32) int32) (SetupPlan, error) {
+	attrs, err := GetItemAttrs(item, req.Difficulty, req.CurrLevel, req.HellDungeon, rnd)
+	if err != nil {
+		return SetupPlan{}, fmt.Errorf("item attrs for %q: %w", item.ID, err)
+	}
+	plan := SetupPlan{
+		CreateInfo: createInfoFor(req), UID: UniqueNone, Quality: QualityNormal,
+		Cursor: attrs.Cursor, Value: attrs.Value, Ivalue: item.Value,
+		AC: attrs.AC, ACSet: true, GoldCursor: attrs.GoldCursor,
+		Durability: item.Durability,
+	}
+	if req.Env.Hellfire {
+		plan.Buff |= BuffHellfire
+	}
+	if err := applyAttrsTables(&plan, item, req, rnd); err != nil {
+		return SetupPlan{}, err
+	}
+	return plan, nil
+}
+
+// applyAttrsTables applies the book and oil branches after the armor roll.
+func applyAttrsTables(plan *SetupPlan, item itemdat.ItemData, req SetupRequest, rnd func(int32) int32) error {
+	if item.MiscID == "BOOK" {
+		book, err := GetBookSpell(req.Spells, req.Env, req.Level/2, rnd)
+		if err != nil {
+			return fmt.Errorf("book spell for %q: %w", item.ID, err)
+		}
+		plan.Spell = book.Spell
+		plan.MinMagic = book.MinMagic
+		plan.Value += book.Value
+		plan.Ivalue += book.Value
+		plan.Name = item.Name + book.Name
+		plan.Cursor = bookCursorGraphic(book.Cursor)
+	}
+	if req.Env.Hellfire && item.MiscID == "OILOF" {
+		oil, err := GetOilType(req.Env, req.Level/2, rnd)
+		if err != nil {
+			return fmt.Errorf("oil type for %q: %w", item.ID, err)
+		}
+		plan.Name = oil.Name
+		plan.MiscID = oil.Misc
+		plan.Value = oil.Value
+		plan.Ivalue = oil.Value
 	}
 
-	return setupRolledItem(uniques, prefixes, suffixes, item, req, plan, rnd, discard)
+	return nil
+}
+
+// bookCursorGraphic maps a book cursor ordinal to its itemdat name.
+func bookCursorGraphic(cursor int) string {
+	switch cursor {
+	case CursorBookGrey:
+		return "BOOK_GREY"
+	case CursorBookBlue:
+		return "BOOK_BLUE"
+	default:
+		return "BOOK_RED"
+	}
 }
 
 // createInfoFor packs the caller-provided flags (:3273-3281).
@@ -214,8 +298,6 @@ func applyBonus(
 ) (SetupPlan, error) {
 	types, ok := AffixTypeForItemType(item.ItemType)
 	if !ok {
-		plan.Durability = ItemRndDur(item.Durability, item.Durability, rnd)
-
 		return plan, nil
 	}
 
@@ -256,7 +338,6 @@ func applyAffixPower(
 		plan.Quality = QualityMagic
 		plan.Ivalue = power.Value
 	}
-	plan.Durability = ItemRndDur(item.Durability, item.Durability, rnd)
 
 	return plan, nil
 }
@@ -298,7 +379,6 @@ func applyStaffSpell(
 	}
 	// GetStaffPower re-prices on every path (:1153).
 	plan.Ivalue = CalcItemValue(plan.Values, plan.Ivalue)
-	plan.Durability = ItemRndDur(item.Durability, item.Durability, rnd)
 
 	return plan, nil
 }

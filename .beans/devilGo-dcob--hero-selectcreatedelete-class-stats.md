@@ -15,22 +15,6 @@ blocked_by:
     - devilGo-xoap
 ---
 
----
-# devilGo-dcob
-title: Hero select/create/delete + class stats
-status: completed
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - ui
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-25T13:40:48Z
-parent: devilGo-xih1
-blocked_by:
-    - devilGo-xoap
----
 
 ---
 # devilGo-dcob

@@ -9,15 +9,6 @@ updated_at: 2026-12-01T20:50:25Z
 parent: devilGo-ok51
 ---
 
----
-# devilGo-z3io
-title: fixture-refresh crashes on missing probe inputs
-status: draft
-type: bug
-priority: low
-created_at: 2026-11-03T01:19:03Z
-updated_at: 2026-11-03T01:19:03Z
----
 
 ## Symptom
 

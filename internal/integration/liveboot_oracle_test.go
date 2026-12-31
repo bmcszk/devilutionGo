@@ -35,20 +35,19 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   13,
-		owner: "the corrected level type table awards the real monster experience: 21 kills " +
-			"and 1598 experience stay level 1 against the reference's 31 kills / 2299 / level 2; " +
-			"the missing 10 reference kill counts are 9 seed-matched boot ids " +
-			"(ids 5,9,10,16,20,29,35,53,64,91) plus the reference save's extra MT_GZOMBIE " +
-			"kill-count row with no boot record, clicks whose cursor target differs (remaining " +
-			"click-chain target resolution), and gold stays 100 against 226 because autoGoldPickup " +
-			"is not wired",
+		owner: "the corrected level type table awards the real monster experience: 22 kills " +
+			"and 1609 experience stay level 1 against the reference's 31 kills / 2299 / level 2; " +
+			"the missing reference kills are the 10 seed-matched boot ids above plus the reference save's " +
+			"extra MT_GZOMBIE kill-count row with no boot record, clicks whose cursor target differs " +
+			"(remaining click-chain target resolution), and gold 113 against 226 because the trajectory " +
+			"still misses click pickups",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",
 		differs: func(off int) bool { return off >= 124 },
 		count:   33,
-		owner: "the pickup and auto-equip machines; the reference hero holds a Buckler and a " +
-			"Scroll of Identify in its belt",
+		owner: "the pickup and auto-equip machines; the reference hero holds a Buckler and has a " +
+			"Short Bow and Scroll of Identify in its inventory/belt",
 	},
 }
 
