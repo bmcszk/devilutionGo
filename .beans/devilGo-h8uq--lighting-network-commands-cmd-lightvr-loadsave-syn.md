@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-lighting
 created_at: 2026-10-15T22:41:05Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2027-01-01T12:52:09Z
 parent: devilGo-zo8j
 blocked_by:
     - devilGo-gk5e
@@ -124,3 +124,8 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+no CMD_LIGHT; light-state half exists (world/lights.go ChangeLightXY) but net-sync + load-time forced refresh absent. LEDGER-NOTE: triage fixes NOT landed in frontmatter (blocked_by lacks the CMD-layer bean, prose still cites the old CMD bean)

@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2026-12-29T14:07:46Z
+updated_at: 2027-01-01T12:52:43Z
 parent: devilGo-6xu2
 ---
 
@@ -121,3 +121,8 @@ Go stdlib only (`encoding/binary` already in use). ebiten untouched.
 - [ ] The readHead arithmetic derives from MonstersData.size() (no flat MaxMonsters*8 constant); a synthetic Hellfire-shape fixture (size != 200) reads without mis-slicing (RED on the old code)
 - [ ] Both committed saves byte-identical after the change (the zero-tick pin holds)
 - [ ] gofmt + vet + slice tests green (ulimit-wrapped)
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+span.go:182 flat 1600, no mode-dependent count; compose side already writes upstream padding (walkrecords.go:345) so write/read disagree for n!=200

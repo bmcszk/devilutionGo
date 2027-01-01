@@ -5,7 +5,7 @@ status: draft
 type: task
 priority: low
 created_at: 2026-12-02T19:58:58Z
-updated_at: 2026-12-02T19:58:58Z
+updated_at: 2027-01-01T12:52:09Z
 parent: devilGo-p1t8
 ---
 
@@ -25,3 +25,8 @@ The goal6 re-review APPROVED with one output-neutral wording defect: the fix-rou
 
 ## Triage
 Filed by the parent 2026-12-02 from the goal6 re-review (task-g6-rereview-brainer, verdict APPROVE with one named follow-up, output-neutral). Draft: needs its own research pass (the import-law question above) before todo.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): PREMISE-SUPERSEDED (constants half live)
+
+golden now carries 219 keys after PRs #118/#119 — neither 215 nor 217 matches, so the count half is unexecutable as written; live residue: drops_parity_test.go:430-431 restates PremiumCount/PremiumLevel literals vs lane_export.go:24-25 constants

@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2026-12-29T14:07:46Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-ok51
 ---
 
@@ -124,3 +124,8 @@ Go stdlib only. ebiten untouched (tick-phase wiring; no render change).
 - [ ] One source of truth for the per-tick verbs: the dead KindProcessMonsters/KindProcessVision branch removed or wired, the other path uses it - no double-submit (grep-verified single writer)
 - [ ] Game.LevelType gets its production writer (the town zero-value dead)
 - [ ] The two tape hashes unchanged (the same pass/gametick counts); RED for each edit; gofmt + vet + slice tests green
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+device_lane.go:315-318 submits unconditionally; Game.runGameTick guards on LevelType!=0 but NO production writer of Game.LevelType exists — windowed path runs no monster/vision pass via Game

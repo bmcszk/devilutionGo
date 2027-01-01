@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-ru6l
@@ -101,3 +101,8 @@ REQUEST-CHANGES, not a debate.
 
 1. Layering (ADR-008): same as above — verify import direction first; generic
    mechanisms go in engine/game, Diablo semantics stay in diablo.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+no DrawMapLine/DrawDiamond/DrawDirt/minimap clip symbols; clean split from the automap renderer bean
