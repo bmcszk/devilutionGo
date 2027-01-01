@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-19T22:32:40Z
-updated_at: 2026-12-01T20:50:25Z
+updated_at: 2027-01-01T14:45:28Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-451a
@@ -84,3 +84,8 @@ stdlib only (docs gate).
 - Honest shape (worker-disclosed, kept): the windowed boot wires no command kernel yet (reads only ESC/q) — boot/quit steps are interactive; steps 3-9 run through the headless smoke path. The full nine-step human click-through lands with the hero-creation and input beans; the page names this gap explicitly. Filename collision between the two smoke game tests named for a later wave.
 - No cross-review run: docs + screenshots only, no code/config surface (risk classes untouched).
 - Residual: interactive-phase coverage (hero-creation + input beans); town-scene bench row (devilGo-ht4l bean under Testing & parity) for the render-side town coverage.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+Doc grew 334->465 lines since close; all captures present, pixel stats reproduce exactly.

@@ -9,7 +9,7 @@ tags:
     - phase-1
     - render
 created_at: 2026-10-15T16:35:16Z
-updated_at: 2026-11-11T14:57:57Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-n89r
@@ -89,3 +89,8 @@ Fix pass 2026-10-16: NEEDS-WORK items addressed — verdict TRIAGED-OK (resolved
 - internal/render/world_test.go:53 TestDrawDungeonDrawsLayersInUpstreamOrder (AC1); :465-481 TestDrawWorldMatchesGoldenIndexHash with the exact {0, 64, 128} progress map (AC2); :487 TestDrawWorldAllocatesNothing (AC3, zero Draw allocs); :182 TestDrawDungeonDrawsSouthwardsPlayerFromDepartedTile.
 - Deviation: entities render through an injected World view — real entity wiring is later-milestone integration, not this bean's ACs.
 - Suite green at HEAD (postmerge57 run: internal/render ok 0.152s). Root: audit brainer verdict quoted verbatim in the wave record.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

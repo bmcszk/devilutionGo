@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T12:19:10Z
-updated_at: 2026-11-23T12:46:23Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-9qzw
@@ -68,3 +68,8 @@ stdlib + ebiten (existing dep).
 - Dep-graph guard tripped mid-flight and was fixed honestly (presenter behind the window guard; headless binary stays scene-free).
 - Review: brainer PASS 8/8 (.hermes/lane/ftbu-m1/harness.njzu.review.md); F1 parent decision: the pixel-stats artifact is DEFERRED to the AC-4 refresh gate (devilGo-jjd0) where real window captures + per-capture pixel stats are produced — the scene acceptance tests skip in archive-less environments (verified parent-side: DG_SCENE_ARTIFACT_DIR writes only where the MPQ resolves); reviewer judged the risk low (the recenter rides the validated composeView path, parameterized only). F2 (sticky composeErr freeze) pre-existing — named for the AC-4 gate hardening.
 - Parent gates at 4f0362b: cmd suite ok, full suite 54 pkgs ok, trail f1ae95a0… unchanged, scripted-walk oracle untouched.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

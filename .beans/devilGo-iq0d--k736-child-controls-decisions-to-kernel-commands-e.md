@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: critical
 created_at: 2026-11-13T00:15:58Z
-updated_at: 2026-11-13T17:00:46Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-k736
 ---
 
@@ -107,3 +107,8 @@ real RED->GREEN). ADR-008 gained the adapter-home note. Final gates:
 simpurity 247 sources clean, 50 pkgs 0 FAIL. Honest note: the worker's
 w1 log claimed gate-ownership that did not exist; the review + fix-up
 corrected it in the append-only log.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

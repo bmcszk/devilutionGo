@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-29T15:44:55Z
-updated_at: 2026-11-26T21:22:51Z
+updated_at: 2027-01-01T14:45:28Z
 parent: devilGo-xih1
 ---
 
@@ -120,3 +120,8 @@ The gamemenu.cpp port as 6 slices: the menu table as data + gmenu slider math (g
 ## Progress log - 2026-11-26 (Options-slice triage)
 - INI persistence deferred to "the runtime-ini bean": that bean never existed; the Options-slice wave (feat/options-slice, triage .hermes/lane/options-slice/triage.md E3) is its home - window_ebiten.go's in-memory simOpts deviation closes with that PR.
 - Defect found during the triage: GameMenuSlider divides by speedSliderSteps=46 for EVERY slider row (gamemenu.go:156-164) - wrong for 2 of 4 sliders once three rows go live. Unreachable today (one slider row), fixed by the Options-slice wave per the upstream per-row steps (64 volumes, 21 gamma); triaged in the same file (E5), no separate bug bean.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

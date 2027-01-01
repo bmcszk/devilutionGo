@@ -7,7 +7,7 @@ priority: normal
 tags:
     - audit-gap
 created_at: 2026-10-24T17:25:41Z
-updated_at: 2026-11-20T13:11:39Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-mwlm
@@ -99,3 +99,8 @@ REQUEST-CHANGES, not a debate.
 - Parent operator re-run at 1fa79b6: internal/diablo 26 pkgs ok, integration suite ok, single-walk trail f1ae95a0… unchanged; ls-remote == HEAD.
 - Review: brainer PASS (approve) 8/8 (.hermes/lane/ftbu-m1/harness.s6a.review.md). Write-backs landed with this PoW: sprites.tsv column errata 13→19 (pin playerdat.cpp:225-253); Go-int typing deviation recorded (int8/16 range checks + fraction-carry guard not ported — unreachable with committed data, disclosed); lane-log cite drift (LoadClassDatFromFile :345→:325, LoadClassesAttributes :378→:359 at the pin) noted for the next log append; escape-style cosmetic named.
 - Residual: sounds.tsv loader intentionally out of scope (SfxID catalog lane); nothing blocking.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

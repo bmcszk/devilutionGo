@@ -9,7 +9,7 @@ tags:
     - phase-1
     - sprites
 created_at: 2026-10-15T16:35:16Z
-updated_at: 2026-10-27T19:12:34Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-5wsb
 ---
 
@@ -139,3 +139,8 @@ Residual (re-scoped, not skipped):
 - DecodeCEL keeps decoded indices instead of re-encoding to CL2: same pixels, different
   container; recorded here as the deviation (`cel_to_clx.cpp` re-encodes only for its own
   runtime sprite type).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -9,7 +9,7 @@ tags:
     - milestone
     - phase-1
 created_at: 2026-10-15T16:37:33Z
-updated_at: 2026-11-24T18:01:26Z
+updated_at: 2027-01-01T14:45:30Z
 blocked_by:
     - devilGo-v1hy
     - devilGo-c6wt
@@ -220,3 +220,8 @@ PR #77 squash-merged as 2f6a10f; master == origin/master at wave open.
 - AC 60fps: the CI frame-budget bench pins town+dungeon p95 well under 16ms (bench pass on every PR run incl. #80; town row 5.5-5.8ms on the CI runner = the deterministic 'mid hardware' proxy).
 - AC manual smoke: docs/m1-manual-smoke.md refreshed for the interactive demo (jjd0, 8418762) with 7 per-beat captures + pixel stats in docs/screenshots/m1-smoke/ and the deterministic gate test TestAC4InteractiveDemoSmoke; re-scoped per the AC-4 review (steps 1-3+9 windowed, 4-8 headless; no-glyph + name-entry honesty named in the doc).
 - Post-merge drill: MAIN pulled ff to ff1ad1f, .beans dirt reconciled against master (identical → discarded), .worktrees/ftbu-demo + feat/m1-demo-flow removed, 54 pkgs ok, tree clean. PR #80 (town bench row, AC-3 artifact) stays open — zero file overlap, mergeable when its checks settle.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

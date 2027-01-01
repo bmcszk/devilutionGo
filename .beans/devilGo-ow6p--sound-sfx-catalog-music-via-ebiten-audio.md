@@ -9,7 +9,7 @@ tags:
     - phase-1
     - audio
 created_at: 2026-10-15T16:35:16Z
-updated_at: 2026-11-26T22:15:32Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-5wsb
 ---
 
@@ -62,3 +62,8 @@ Claimed 2026-11-26: in-progress as the Options-slice wave anchor (combined triag
 - Review (task-opts-review-brainer, strict 9-claim): **APPROVE (static)** - tables verbatim at e1ad0c2b6, sim-purity clean, scope jail holds, RED/GREEN honest incl. two triage corrections the worker measured (QuickMessages is std::array<QuickMessage,10>, not 16; TSV row count 58 named + loop-generated, measured not literal).
 - Deferred (named homes): padmapper -> devilGo-fxui (draft, Input epic); keymapper callbacks + window routing -> devilGo-hi7t (draft, Input epic); RndSFX RNG + STREAM sfx + menu music cycle -> residuals above + gameplay/UI-flow epics.
 - Status: AC3 + probe + pool + music boxes ticked from parent re-run evidence.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

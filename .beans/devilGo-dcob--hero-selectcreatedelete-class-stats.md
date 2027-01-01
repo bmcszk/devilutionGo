@@ -9,7 +9,7 @@ tags:
     - phase-2
     - ui
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-25T14:41:58Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-xih1
 blocked_by:
     - devilGo-xoap
@@ -167,3 +167,8 @@ The three Fidelity & TDD gate boxes above are ticked by this wave's evidence: RE
 - F10 cadence ratification: since D10, the game clock and TickCount advance from the first frame behind the front screens (previously frozen). Intentional — D10's settle requires running frames; recorded here as the behavior change of record.
 - F2/F8 accepted: the D7/D8 parity gate shipped as a self-comparison; review round 1 repair (eccd5d1) replaced it with a hand-transcribed six-class table (reviewer re-derived all six rows independently). D8 met as of that repair.
 - Review verdicts: round 1 REQUEST-CHANGES (F1/F2/F3, all repaired), round 2 APPROVE; PR #83 merged as 936420e.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

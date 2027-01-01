@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-05T22:27:16Z
-updated_at: 2026-11-05T23:21:47Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-8csd
 ---
 
@@ -122,3 +122,8 @@ command's dependency graph, which is display-free today because the windowed
 mode is still a stub; the verbatim assertion is kept deliberately, and the
 test's doc comment records that the ebiten bring-up has to re-scope it to the
 headless run path.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

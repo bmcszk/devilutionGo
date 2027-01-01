@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-02T13:57:52Z
-updated_at: 2026-11-02T18:54:05Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-6xu2
 ---
 
@@ -65,3 +65,8 @@ Per member bean:
 - txn: DeleteHero four deletes under one BeginTx (store_sqlite.go:152-173); migration IF-NOT-EXISTS replay invariant pinned (migrate.go:51-64).
 - Sizes: PlayerNetPack 1692 / ItemNetPack 26 re-derived from pack.h:90-146 member arithmetic; drift breaks the equation.
 - Gates at 6204eae/7ad0643/ca56078: build+vet+test rc0, lint 0 issues; CI runs 41459467973, 41461935162, 41464301556 all success.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

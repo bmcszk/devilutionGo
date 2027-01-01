@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-10-27T19:12:34Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-5wsb
 blocked_by:
     - devilGo-n89r
@@ -138,3 +138,8 @@ Residual (re-scoped to the consumer beans, not skipped):
 - 19-slot `ColorTranslations` census + font TRN draw path → renderer/text port.
 - player graphic-TRN-then-class-TRN application ORDER → player/renderer port (the tables and
   path derivation are here; the baked-sprite application is renderer work).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

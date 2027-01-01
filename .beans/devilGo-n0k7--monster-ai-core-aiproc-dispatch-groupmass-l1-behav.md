@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T17:01:00Z
-updated_at: 2026-11-30T19:54:00Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-nxxo
 ---
 
@@ -106,3 +106,8 @@ PROMOTE-BOTH by the goal5 combined triage (task-g5-triage-brainer, 2026-11-29): 
 - THE REVIEW CAUGHT REAL DEFECTS: round 1 REQUEST-CHANGES — production Rnd was NIL (Register dropped the streams), Content.OnHit + OnDeathArea unwired, a duplicate verb decision core, the walk lane test refusing wrong cells, three false doc claims; round 2 (fix commits 60eaa8a..f8fcfd6) fixed all eight defect groups with RED-when-reverted proofs; re-review **APPROVE** ("the RED outputs are logically forced by the code each revert would restore — I traced each one").
 - Determinism: same seed => same TraceHash twice + fresh kernel; the KindMonsterMoved-removal mutation CHANGES the hash. Goal3 oracles untouched (44-kills literals, trace hash, capstone).
 - Stays open: BatAi, AiPlanPath/SEARCH, unique placement.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

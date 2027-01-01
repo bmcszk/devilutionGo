@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-19T22:32:39Z
-updated_at: 2026-11-19T23:24:38Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-6xu2
 ---
 
@@ -81,3 +81,8 @@ untouched unless the pack-reader seam is missing.
 - Parent re-ran gates at ac9dbb4: gofmt clean, go vet rc0, lint.sh 0 issues (sim purity 254 sources), go test ./... -count=1 all pass, beans-lint OK (216 beans). Statehash trail f1ae95a0fd73… byte-identical across three worker runs + plain clone + two parent runs (create is state-equivalent, disclosed as unchanged).
 - Cross-review: brainer APPROVE, 8/8 claims PASS (review: .hermes/lane/ftbu-m1/harness.s5a.review.md, sentinel M1-REAL-L1-S5A-REVIEW-DONE). Both OPERATOR-CHECK items executed by the parent at ac9dbb4 (full suite rc0; ls-remote sha match). F1 (PlayerPack.Px/Py retired with warriorPack; upstream pack.h plrx/plry) recorded as a note on the save/load slice bean; F2 non-blocking, no action.
 - Residual: none for this slice; the wave continues with save/load verbs.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.
