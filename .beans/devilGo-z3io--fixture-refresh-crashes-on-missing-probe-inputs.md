@@ -5,7 +5,7 @@ status: draft
 type: bug
 priority: low
 created_at: 2026-11-03T01:19:03Z
-updated_at: 2026-12-01T20:50:25Z
+updated_at: 2027-01-01T12:52:09Z
 parent: devilGo-ok51
 ---
 
@@ -51,3 +51,8 @@ REQUEST-CHANGES, not a debate.
    exactly cmd/devilutionGo + cmd/devilutionGo-migrate. No `func main` outside
    the allowlist.
 2. Tooling problems: fix immediately, no hacks.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+reproduced in sandbox: guard checks only PROBE_OUT, then copy raises raw FileNotFoundError rc 1 (scripts/fixture_fixtures.py:45-47,:59)

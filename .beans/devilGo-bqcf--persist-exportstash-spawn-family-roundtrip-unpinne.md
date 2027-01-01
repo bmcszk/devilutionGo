@@ -5,7 +5,7 @@ status: draft
 type: bug
 priority: high
 created_at: 2026-11-09T23:39:19Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2027-01-01T12:52:43Z
 parent: devilGo-6xu2
 ---
 
@@ -48,3 +48,8 @@ REQUEST-CHANGES, not a debate.
 2. Data access (repo law): every DB read/write goes through sqlc-generated
    queries; raw SQL is a contract breach. New schema file => added to
    sqlc.yaml in the same commit; `just sqlc-check` in the gate list.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+ExportStash still trusts caller mode and branches only on Hellfire; import-side per-family pins landed (#57) — residual is export-only roundtrip test

@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-12-29T13:24:46Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-n89r
@@ -126,3 +126,8 @@ ADR-020 executable-count addendum (2026-11-12, user-enforced): W1's incidental `
 ## Status correction (2026-12-29)
 
 The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE (one AC)
+
+only the TestMinScramble C++-dump pin open (spot pins exist, no committed dump); alloc AC already evidenced by TestDrawWorldAllocatesNothing

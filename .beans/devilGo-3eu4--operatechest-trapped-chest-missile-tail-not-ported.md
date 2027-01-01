@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2026-12-29T14:07:46Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-nxxo
 ---
 
@@ -113,3 +113,8 @@ seam; no new ebiten/audio surface.
 - [ ] IsTrappedChest -> AddMissile wired behind the decoded TrapFlag with a before/after table (the trap path: loot then missile; the safe path: unchanged)
 - [ ] RED: a unit OBJ_TCHEST with TrapFlag set fires the missile after operate; the committed demo chests (OBJ_CHEST) stay unchanged
 - [ ] The oracle unchanged on the tape; gofmt + vet + slice tests green (ulimit-wrapped)
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+inputbridge/operate.go:126-146 loot loop only; TrapFlag decoded+persisted but never consumed, no AddMissile, no refusal comment

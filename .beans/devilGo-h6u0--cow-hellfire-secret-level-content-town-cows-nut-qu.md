@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-7
 created_at: 2026-10-15T18:28:59Z
-updated_at: 2026-11-13T00:33:34Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-778h
@@ -166,3 +166,8 @@ REQUEST-CHANGES, not a debate.
    citations; requirements.md must never reference paths that do not exist in
    the tree (the dgo-parity lesson). Simple English, active voice, no em
    dashes, labeled links.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+Hive/Crypt DRLG parity + door states + presence rules landed; cows/Nut quest/suit spawns/rune-bomb trigger absent

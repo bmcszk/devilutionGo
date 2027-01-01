@@ -9,7 +9,7 @@ tags:
     - phase-1
     - world
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-13T00:33:35Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-76tu
@@ -88,3 +88,8 @@ REQUEST-CHANGES, not a debate.
    the pin. Deviations get recorded entries, never silent adjustments.
 2. Event sourcing (ADR-018) applies wherever the content touches sim state:
    commands in, events out, gate at the edge.
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+town leg landed (CreateTown + TestTownParity); setmap grid loader and runtime trigger firing missing (ProcessTriggers stub game.go:272-273)

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-01T21:49:43Z
-updated_at: 2026-12-08T04:01:41Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-6yim
@@ -115,3 +115,8 @@ STAYS-OPEN (named, each with its home):
 ## Progress log
 
 - 2026-12-08 claimed: wave 2 (vision) dispatched on feat/timedemo-vision; the wave + the finish round + the micro-fix landed (5 commits, remote == head bb9a50f); the review APPROVE; the pin AC stays open with the honest deferral chain (see Findings).
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE (mostly done)
+
+per-tick claim verified in tree (game.go:309/258, vision/register.go:45,118-119, grid.go:194-205); open AC = import-export pin drop of dFlags/AutomapView/dLight/dPreLight — owned by the light-wave follow-up bean
