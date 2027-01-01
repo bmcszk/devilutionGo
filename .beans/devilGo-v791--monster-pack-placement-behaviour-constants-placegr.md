@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-7
 created_at: 2026-10-15T18:28:59Z
-updated_at: 2026-11-28T15:36:15Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-778h
@@ -50,3 +50,8 @@ Goal2 combined triage 2026-11-27 (task-g2-triage-brainer): PROMOTE-PARTIAL - dat
 - internal/diablo/gamedata/monsterspawn/ (new, PURE, stdlib-only - sim-purity grep clean): PlaceGroup ported as an RNG-injected, state-injected pure function; the vanilla yp += deltaX scatter bug reproduced VERBATIM (comment cites monster.cpp:341) - fixing it in mutation reds the pin with 'second monster at (15,18), want (15,16)' (parent-verified live); scripted RNG tape oracle committed (placegroup_tapes.tsv) - the C++-probe AC was unachievable and was rewritten to this house pattern; IsMonsterAvailable gating over monstdat as a pure function; audit residual line updated (the i2cr hand-off closes).
 - 9 sub-tests + 7 packages PASS at head; RED-at-creation recorded (package absent).
 - Sim wiring deferred to devilGo-h2zj (draft, World & entities epic).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

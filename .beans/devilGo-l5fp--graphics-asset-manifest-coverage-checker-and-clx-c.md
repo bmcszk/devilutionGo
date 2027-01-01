@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2026-11-04T04:21:02Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-5wsb
 blocked_by:
     - devilGo-n89r
@@ -726,3 +726,8 @@ Offline verification commands (in /tmp, not part of the Go build):
 
 - l5fp F1: CEL groups advance sequentially like CelToClx
 - l5fp F2: pin SurfaceToClx/EncodeCLXSpriteList with C++ goldens
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+Cites cmd/dgo-assets, removed post-close by the fold beans; the landed tooling lives in internal/assets and verifies green.

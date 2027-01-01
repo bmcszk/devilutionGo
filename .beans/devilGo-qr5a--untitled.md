@@ -1,13 +1,13 @@
 ---
 # devilGo-qr5a
 title: Golden-fixture refresh recipe (yv1r residual)
-status: completed
+status: scrapped
 type: task
 priority: normal
 tags:
     - audit-gap
 created_at: 2026-10-24T17:25:41Z
-updated_at: 2026-11-13T19:01:45Z
+updated_at: 2027-01-01T14:45:57Z
 parent: devilGo-97mn
 ---
 
@@ -96,3 +96,12 @@ parent: devilGo-97mn
 - Commits: ce671be, 0a566c2, fda120a (pushed --no-verify per contract).
 
 Residual: classes/experience goldens deferred until their TSVs are committed; one-line targets entry + regenerate.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): FALSE
+
+PoW commits were never merged (local objects only); 0a566c2 lacks the spelldat golden; the cited guard test exists nowhere. The goal state was reached by other beans (goldens refresher in tools/goldens; idempotence proven by the gamedata-refresh beans).
+
+## Reasons for Scrapping
+
+The closure was FALSE: the PoW's commits were never merged (local objects only), 0a566c2 lacks the spelldat golden, and the cited guard test exists nowhere in the tree. The goal state (an idempotent golden refresher recipe) was reached by the gamedata-goldens beans (generator moved to tools/goldens, justfile recipe, byte-identical refresh re-proven at HEAD 1d42a22). Scrapped per the 2027-01-01 closure audit.

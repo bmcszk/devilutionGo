@@ -9,7 +9,7 @@ tags:
     - phase-2
     - inv
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-12-02T20:05:16Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -100,3 +100,8 @@ heroitems is NOT a compare target (pfile.cpp:473-484; comparedEntries drops it).
 - Review: round 2 static re-review verdict APPROVE (production reach measured on the tree; device_lane.go:117-128/:241-244, lane_content.go:108-113, lane_export.go:44-79, session.go:98-139 -> drop.go:98-127).
 - PR: https://github.com/bmcszk/devilutionGo/pull/99 (ci, parity, bench all pass).
 - Residual: none for the re-scoped/narrowed scope; grid packing, belt hotkeys, gold stacks, and the stock premium CONTENT stay deferred with named homes (the stores + inventory features).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): DRIFTED
+
+Substance + parity gates green, but 2 ticked ACs (inv_test cases, belt hotkeys) ride successor beans' work and the cited test file was since moved.

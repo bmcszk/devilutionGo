@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-23T16:10:39Z
-updated_at: 2026-10-23T16:32:05Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-gmtn
 ---
 
@@ -50,3 +50,8 @@ Commands + results:
 - Parent substance check: both diffs re-read; 7 scenario funcs carry named want/renderCheck fields with real when/then phases inside the runner; NewAnimationOptions fields each cite animationinfo.h:93-95 defaults; set confirmed non-nolint before signature change.
 - Commit: 14a1edd on epic/qna9-phase-0.
 Residual: none (all 3 findings closed; combat/missiles clusters tracked separately).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

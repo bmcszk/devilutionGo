@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T13:40:39Z
-updated_at: 2026-11-25T14:41:58Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-k736
 blocked_by:
     - devilGo-ny3c
@@ -79,3 +79,8 @@ stickFacing drops a Firm push with B=0,C=0 (upstream WalkInDir returns before re
 ## Review round 1 ratification (2026-11-25, parent)
 
 The pre-existing "NONE/NONE walks south" assertion row in TestRegisterMovement_StickPushWalksOneSectorTile was REMOVED by this bean's fix. Ratified on the record: that row asserted the exact behavior this bean reverses (upstream WalkInDir makes NONE/NONE a no-step), so it could not stand; the new dedicated gate+handler tests pin the corrected behavior in the opposite direction. Not a weakened budget — a superseded assertion replaced by its successor, logged per the reviewer's note.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

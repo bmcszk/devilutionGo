@@ -9,7 +9,7 @@ tags:
     - phase-1
     - input
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-26T22:15:32Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-k736
 ---
 
@@ -52,3 +52,8 @@ Combined triage 2026-11-26 (task-opts-triage-brainer): evidence E4 + scope split
 - RED: the empty-table walk (bound nothing -> every fixture row differs) pasted verbatim in the wave log; GREEN internal/engine ok.
 - Split recorded: padmapper -> devilGo-fxui; callbacks + routing -> devilGo-hi7t (both filed, Input epic).
 - Status: AC2 ticked from parent re-run evidence (TestKeymapper battery ok, mutation live-verified in S3's volume battery + the TSV mutation in the wave log).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-25T14:53:02Z
-updated_at: 2026-11-25T16:51:07Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-xih1
 ---
 
@@ -63,3 +63,8 @@ The boot's hero storage moved to the per-hero single_N.db model: persist.HeroSto
 - Independent review: APPROVE-WITH-FINDINGS — all 7 ACs MET; handle law holds (no handle outlives a method call); routing targets the slot's own file; v13s assertion texts byte-identical to master; findings F1/F2 (sweep-retry comment vs code; ghost-file hazard unpinned) are NON-blocking follow-ups filed as their own draft bean.
 - Parent gates at 87f4dee: untagged full suite ok; go vet rc 0 + windowed; gofmt clean; just lint 0 issues; windowed cmd ok WITH real archives (AC4 included, 12.4s); windowed cmd+scene ok without assets (AC4 env-gate excepted); just sqlc-check clean; no production OpenSQLiteStore outside the set (grep-pinned, migrate CLI excepted); headless no-display pin green.
 - Residual: sweep mid-failure is not retried (comment corrected in the follow-up bean); a corrupt non-slot ghost file in the hero dir is not pinned by a test yet; F6-class ordering note (screen sets pendingLoad before the outcome arms) documented for sync.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

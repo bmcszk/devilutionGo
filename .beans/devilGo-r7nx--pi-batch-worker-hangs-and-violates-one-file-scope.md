@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-10-21T16:43:07Z
-updated_at: 2026-11-13T20:00:21Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-1n0a
 ---
 
@@ -84,3 +84,8 @@ AUDIT note (brainer 2026-10-24): launcher artifacts verified in tree
 (/tmp/dg-kefy-batch{1..4}-v3: state.tsv START/RETRY/DONE + hashes,
 baseline.paths). Runtime-behavior claims (480s kills, smoke 9.65s) are
 process output — unverifiable from repo state, accepted per audit rules.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+Cited line range drifted and /tmp launcher artifacts are gone; runtime claims unverifiable - the in-bean 2026-10-24 AUDIT already records this.

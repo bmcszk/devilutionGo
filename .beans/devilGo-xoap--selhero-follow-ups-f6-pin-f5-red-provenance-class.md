@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-23T17:22:13Z
-updated_at: 2026-12-29T13:26:29Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-xih1
 ---
 
@@ -66,3 +66,8 @@ F6: focused-delete re-pinned on a discriminating up-wrap walk (old offset math d
 - Commits: 8eea45f (X1+X2), e343257 (X3+X4). Independent review round 1: MET with provenance caveat (recorded); round 2 APPROVE.
 - Parent gates at 42cc541: windowed cmd suite ok with real archives.
 - Residual: the F5 provenance chain has two links — the recorded RED describes the committed test's refusal path as of the pre-D7 tree; D7 later changed the refusal mechanism (out-of-range ordinal). The pinned behavior (refused create leaves no row) is unchanged.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T12:19:10Z
-updated_at: 2026-11-23T11:44:38Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-k736
 blocked_by:
     - devilGo-9ukg
@@ -77,3 +77,8 @@ ebiten (existing dep), stdlib.
 - Re-review: brainer PASS 8/8 (.hermes/lane/ftbu-m1/harness.s6e.re-review.md) — N1 stale-line-citation note recorded (not phantom; disclosed two-push amend).
 - Parent gates at fc09e35: full suite 54 pkgs ok, cmd suite ok, trail f1ae95a0… unchanged.
 - Keyboard arrows walk the hero in a real window session; PlayerMoved events land in the tick log through the kernel's real pass.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

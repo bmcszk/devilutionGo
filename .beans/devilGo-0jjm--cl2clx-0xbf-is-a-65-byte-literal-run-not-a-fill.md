@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: critical
 created_at: 2026-10-28T16:35:33Z
-updated_at: 2026-10-28T16:54:57Z
+updated_at: 2027-01-01T14:45:57Z
 parent: devilGo-5wsb
 ---
 
@@ -62,3 +62,10 @@ Delegated read-only brainer audit (pi session `devilGo-5wsb-beansaudit`, report 
 - Parent re-verification: own probe frame (`0xBF`+65 ascending bytes) now PASSES;
   20/20 CLX goldens unchanged; gofmt/build/vet clean; 26 pkgs ok; `scripts/lint.sh` `0 issues.`.
 - Commit `559c2c1` (trailer `Pi-Session: devilGo-5wsb-coder`).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): GATE-INCOMPLETE
+
+Substance verified (cl2.go 0xBF literal + boundary tests green); PoW lacks a Residual line - recorded here.
+
+Residual: none in code - the PoW's missing Residual line is supplied by the 2027-01-01 close-audit note above.

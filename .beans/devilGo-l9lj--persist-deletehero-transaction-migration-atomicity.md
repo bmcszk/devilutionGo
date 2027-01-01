@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-01T22:21:12Z
-updated_at: 2026-12-29T13:26:25Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-6xu2
 ---
 
@@ -14,3 +14,8 @@ Wrap DeleteHero 4 sequential deletes (store_sqlite.go:152-173) in db.BeginTx; ma
 ## Proof of Work
 
 - BeginTx wraps all four deletes; migration replay invariant pinned; regression-test follow-up devilGo-ym0r.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

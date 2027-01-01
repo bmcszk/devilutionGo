@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-27T12:11:11Z
-updated_at: 2026-10-29T15:21:06Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-1n0a
 ---
 
@@ -78,3 +78,8 @@ none
 - Restored lowercase prose where the sed pass over-capitalised comments (`behavior registry entry`, package comment) and kept `missileSource` in the comment that cites the upstream C++ enum name; fixed the stale `newXoshiro128pp` doc line to `NewXoshiro128pp`.
 
 Residual: none. Vendor `gofmt` hits (`vendor/github.com/suprsokr/go-mpq/*.go`) are pre-existing and untouched.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

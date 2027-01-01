@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-01T22:21:12Z
-updated_at: 2026-12-29T13:26:25Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-6xu2
 ---
 
@@ -49,3 +49,8 @@ Parent: devilGo-6xu2 (persistence lane)
 ## Proof of Work
 
 - Encode parity: iMappingId lookup, -1->GOLD/None, Diablo/spawn remaps in upstream order; golden vectors in TestSaveItemRemapGolden; poisoned MappingIDx proves lookup set.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

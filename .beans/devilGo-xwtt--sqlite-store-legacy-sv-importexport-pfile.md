@@ -9,7 +9,7 @@ tags:
     - phase-2
     - save
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-09T20:03:25Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-6xu2
 blocked_by:
     - devilGo-oqho
@@ -126,3 +126,8 @@ Before deciding whether the bean should close the parent sweep had to verify the
 Gates today: `go test ./internal/persist/ -count=1` 994 pass; full `go test ./... -count=1` 38 packages ok 11,484 tests; `just sqlc-check` green across the wave window.
 
 Residual: none for this bean. Writing an actual modernc.org/sqlite writer vs hand-rolled heap-primer is tracked under the open-question resolution (plan-B fallback documented above).
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

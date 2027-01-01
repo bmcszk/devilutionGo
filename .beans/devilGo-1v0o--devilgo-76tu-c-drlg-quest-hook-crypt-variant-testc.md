@@ -3,8 +3,9 @@
 title: 'devilGo-76tu C: DRLG quest hook, crypt variant, TestCryptParity gate'
 status: completed
 type: task
+priority: normal
 created_at: 2026-11-04T04:08:38Z
-updated_at: 2026-11-04T04:08:38Z
+updated_at: 2027-01-01T14:45:57Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-gico
@@ -111,3 +112,10 @@ beans-lint: OK (165 beans)
 RED before the crypt branch landed: 65 failing subtests, first deviation walked
 back with the stage oracle to `c02-varch5 tiles [12][25]: port 95, oracle 11`,
 which located the `CanReplaceTile` direction defect.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): GATE-INCOMPLETE
+
+Substance verified (TestCryptParity green); PoW lacks a Residual line - recorded here.
+
+Residual: none in code - the PoW's missing Residual line is supplied by the 2027-01-01 close-audit note above.

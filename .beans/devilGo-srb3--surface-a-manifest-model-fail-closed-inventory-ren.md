@@ -7,7 +7,7 @@ priority: high
 tags:
     - plan:task
 created_at: 2026-11-05T21:40:07Z
-updated_at: 2026-11-05T21:45:11Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-8csd
 ---
 
@@ -77,3 +77,8 @@ Residual: no committed `assets/inventory.yaml` yet — nothing in the tree emits
 - Tests: new `Validate` table row for the empty list; new `TestCheckDefaultsToTheGraphicsInventory` runs `check` with no flags from a directory holding `assets/inventory.yaml`; the CLI manifest helper writes `inventory.yaml`.
 
 IMPL NOTES: 1dbd031 = fail-closed Validate; 3444922 = inventory rename + default-path test; plan beans committed as 29ec1ce.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

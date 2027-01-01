@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-21T11:05:01Z
-updated_at: 2026-10-21T11:12:01Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-qo09
 ---
 
@@ -42,3 +42,8 @@ Delegated read-only planner (pi-as-brainer session devilGo-plan9, /tmp/dg-plan9-
 - Parity: 6/6 byte-identical vs pre-change baselines (/tmp/dg-hex-baseline/).
 - Parent gates: gofmt 0, build OK, vet OK, go test 547/28, golangci-lint 0 issues, just data-audit ok.
 Residual: none.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+scripts/convert_lighttables.py was deleted by the ADR-021 devkit fold; conversion now owned by tools/goldens - cite dead-ends, substance true.
