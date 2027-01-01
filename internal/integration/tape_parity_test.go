@@ -60,7 +60,7 @@ const (
 
 // tapePinTraceHash is the event-trace checksum of the tape replayed through the
 // hydrated, destination-wired session after render frames stopped running GameLogic.
-const tapePinTraceHash uint64 = 0x199dc90a6d119395
+const tapePinTraceHash uint64 = 0x4bae1e8fe2636a7d
 
 // waveOwnedKeys are the destination machine's own memory-map rows: they must not
 // differ after the tape.
@@ -694,6 +694,10 @@ func tapeGeometry(t *testing.T, raw []byte) game.ScreenGeometry {
 
 func (p tapePointer) MouseMotion(x, y uint16) { p.lane.tracker.MouseMove(x, y) }
 func (p tapePointer) Button(down bool)        { p.lane.tracker.Button(down) }
+func (p tapePointer) ButtonEvent(button uint8, down bool) {
+	p.lane.tracker.ButtonEvent(button, down)
+}
+
 func (p tapePointer) KeyDown(sym uint32) {
 	switch sym {
 	case 105:
@@ -780,7 +784,7 @@ func (l *tapeLane) repeatWalk(progress uint8) {
 	}
 	if l.hero.Mode != entities.ModeStand {
 		sink := &animation.ProgressSink{ProgressToNextGameTick: progress}
-		if l.hero.Mode != entities.ModeWalk || l.hero.AnimInfo.FrameToUseForRendering(sink) > 6 {
+		if l.hero.Mode != entities.ModeWalk || l.hero.AnimInfo.FrameToUseForRendering(sink) <= 6 {
 			return
 		}
 	}

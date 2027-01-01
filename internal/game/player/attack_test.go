@@ -390,6 +390,28 @@ func TestBrokenWeaponEndsSwingImmediately(t *testing.T) {
 	}
 }
 
+// TestBlowFindsAnInFlightMonster pins FindMonsterAtPosition's abs dMonster lookup.
+func TestBlowFindsAnInFlightMonster(t *testing.T) {
+	// given an in-flight monster on the faced tile
+	h := newHarness(t, world.Tile{X: 10, Y: 10})
+	target := world.Tile{X: 11, Y: 10}
+	h.placeMonster(0, target)
+	h.state.OccupyMonsterCellMoving(0, target)
+	h.s.AttackMonster(0)
+	h.step(nil)
+	// when the swing plays out
+	for range 20 {
+		h.step(nil)
+		if h.blows > 0 {
+			break
+		}
+	}
+	// then the blow resolved on it
+	if h.blows != 1 {
+		t.Fatalf("blows = %d, want 1 on the in-flight monster", h.blows)
+	}
+}
+
 // countAttackStance counts the tick's announcements of a transition INTO
 // PM_ATTACK (the swing's only stance event).
 func countAttackStance(events []kernel.Event) int {

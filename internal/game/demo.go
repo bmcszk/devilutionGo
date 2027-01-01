@@ -100,6 +100,11 @@ type PointerSink interface {
 	KeyUp(sym uint32)
 }
 
+// ButtonEventSink is PointerSink's optional button-id extension.
+type ButtonEventSink interface {
+	ButtonEvent(button uint8, down bool)
+}
+
 // NewDemoReplay binds the adapter to the kernel that will run the passes.
 func NewDemoReplay(k *kernel.Kernel) *DemoReplay {
 	return &DemoReplay{kernel: k}
@@ -225,7 +230,11 @@ func (d *DemoReplay) MouseButton(button uint8, x, y, mod uint16, down bool) {
 
 	if d.pointer != nil {
 		d.pointer.MouseMotion(x, y)
-		d.pointer.Button(down)
+		if sink, ok := d.pointer.(ButtonEventSink); ok {
+			sink.ButtonEvent(button, down)
+		} else {
+			d.pointer.Button(down)
+		}
 	}
 	d.buffer(kernel.Command{
 		Kind: kernel.KindMouseButton,
