@@ -9,7 +9,7 @@ tags:
     - phase-3
     - i18n
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-yjuv
 ---
 
@@ -86,8 +86,3 @@ REQUEST-CHANGES, not a debate.
    citations; requirements.md must never reference paths that do not exist in
    the tree (the dgo-parity lesson). Simple English, active voice, no em
    dashes, labeled links.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-nothing in tree: no i18n package, no .po/.mo, no gotext dep

@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-11T14:54:19Z
-updated_at: 2027-01-01T12:52:43Z
+updated_at: 2026-12-29T13:24:18Z
 parent: devilGo-6xu2
 ---
 
@@ -68,8 +68,3 @@ task-g7-oracle-review-brainer (TASK-G7-ORACLE-REVIEW-DONE; oracle-review-result.
 
 ## Estimate
 2h human dev.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-UnpackItem still routes through the linear-scan unremapIndex; From* chain exists only in itemremap.go used by hydrate, never PackEnv

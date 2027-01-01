@@ -5,7 +5,7 @@ status: draft
 type: bug
 priority: high
 created_at: 2026-11-29T16:26:10Z
-updated_at: 2027-01-01T12:52:42Z
+updated_at: 2026-11-29T16:26:10Z
 parent: devilGo-6xu2
 ---
 
@@ -33,8 +33,3 @@ stdlib only.
 
 ## Triage
 Found by the goal3 triage (task-g3-triage-brainer, 2026-11-28); parent filed. Fix rides after the goal3 slice-D builder lands (it supplies the live-state -> Pack derivation).
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-readSlot still re-derives via StartingPack (session_archive.go:114); cite moved (comment now :21-26, code :114/:150-169) — update cite on next touch

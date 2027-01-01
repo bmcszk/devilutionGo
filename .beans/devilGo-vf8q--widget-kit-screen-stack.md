@@ -1,23 +1,6 @@
 ---
 # devilGo-vf8q
 title: Widget kit + screen stack
-status: completed
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - ui
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T12:52:25Z
-parent: devilGo-xih1
-blocked_by:
-    - devilGo-v1hy
----
-
----
-# devilGo-vf8q
-title: Widget kit + screen stack
 status: todo
 type: task
 priority: normal
@@ -26,7 +9,7 @@ tags:
     - phase-2
     - ui
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-xih1
 blocked_by:
     - devilGo-v1hy
@@ -46,7 +29,7 @@ internal/ui/widget.go, screen.go; art loading via assets; input routing.
 
 ## Acceptance criteria
 - [x] Keyboard nav (arrows+enter+esc) on every primitive
-- [x] Slider emits int steps like gmenu_slider_get semantics
+- [ ] Slider emits int steps like gmenu_slider_get semantics
 
 
 ## Libraries
@@ -70,9 +53,9 @@ None.
 
 
 ## Fidelity & TDD gates (program mandate devilGo-i56j — binding)
-- [x] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
-- [x] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
-- [x] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
+- [ ] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
+- [ ] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
+- [ ] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
 
 TRIAGE 2026-10-16 (pi-as-brainer wave, 93-bean sweep): TRIAGED-OK
 
@@ -129,13 +112,3 @@ REQUEST-CHANGES, not a debate.
 ## Status correction (2026-12-29)
 
 The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): DONE-IN-TREE
-
-primitives+focus+ScreenStack in internal/game/ui/widget.go; slider = verbatim gmenu port (menu_table.go:105-140, gmenu.cpp:375-392); parent spot-check slider fns OK; note: production front-screen sequencing uses present/scene FrontFlow, not the kit stack
-
-
-## Proof of Work
-
-Primitives+focus+ScreenStack in internal/game/ui/widget.go; slider trio verified live at menu_table.go:105-140 (parent spot-check) with upstream twins in menu_table_test.go:194-233; note: production front-screen sequencing uses present/scene FrontFlow, not the kit stack (wave 7a audit 2027-01-01). Residual: ScreenStack kit tests exist, production consumer is FrontFlow.

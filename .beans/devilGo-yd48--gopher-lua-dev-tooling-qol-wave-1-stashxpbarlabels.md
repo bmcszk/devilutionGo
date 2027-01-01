@@ -9,7 +9,7 @@ tags:
     - phase-3
     - qol
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-yjuv
 blocked_by:
     - devilGo-0tsf
@@ -115,8 +115,3 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-no gopher-lua, all 4 QoL modules absent; options blocker completed so QoL wave 1 is dispatch-ready

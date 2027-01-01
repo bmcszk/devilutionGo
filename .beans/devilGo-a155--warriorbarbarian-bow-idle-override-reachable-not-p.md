@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-12-29T14:07:46Z
 parent: devilGo-ok51
 ---
 
@@ -107,8 +107,3 @@ Go stdlib only. ebiten untouched (a frame-count value; no render API).
 - [ ] The bow idle override branch (class + bow + non-town) ported with a RED: a warrior with a bow in the dungeon plays the idle override, not the stand frame
 - [ ] The town carve-out deferral named in the PoW (not silently folded)
 - [ ] The demo-0 oracle unchanged; gofmt + vet + slice tests green
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-refusal comment verified live at player/anim.go:119-127 (recorded deviation); no class+bow+non-town gate ported

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-12-29T14:07:46Z
 parent: devilGo-nxxo
 ---
 
@@ -134,8 +134,3 @@ Go stdlib only. ebiten untouched.
 - [ ] Every landed piece holds kills >= 21 with no overkill growth, re-measured after each piece; a regressing piece is reverted and recorded
 - [ ] RED-first committed test per divergent branch; the trace hashes move only with a protocol row
 - [ ] gofmt + vet + the touched packages' slice tests green (ulimit-wrapped); no comparator weakened
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-corrected loot order on master (8cdeb7c drop.go PlanDrop); liveboot oracle still records 9 reference-killed ids alive + diverging hero bytes; premise numbers moved: kills 22 (liveboot_fixture_test.go:64), survivor set {987078610}

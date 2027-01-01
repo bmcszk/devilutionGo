@@ -9,7 +9,7 @@ tags:
     - phase-1
     - render
 created_at: 2026-10-15T16:35:16Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-ru6l
@@ -98,8 +98,3 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-blit primitives + per-pixel shade shader landed (index_blit.go:206-254, presenter.go:70-117) but town_compose discards shades and window_scene passes uniform shade 0; CyclePalette has no tick caller — explains the AC4 uniform-ambient capture

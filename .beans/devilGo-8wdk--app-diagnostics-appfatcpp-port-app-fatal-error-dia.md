@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-10-29T15:44:55Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-yjuv
 ---
 
@@ -83,8 +83,3 @@ Bean stays in-progress: AC1 is caller-blocked, AC3 is wave-gated.
 ## Status correction (2026-12-29)
 
 The reconciliation audit found this bean in-progress with no claim: the in-progress state predates the one-claim law. Reverted to todo - the work is NOT done; the audit's per-AC verdicts name what remains.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-core landed (engine/appfat AppFatal/ErrDlg/InsertCDDlg); open: ErrSdl/ErrSdlDlg equivalents, windowed error dialog; ticked-AC cite path stale (test moved to cmd/devilutionGo/main_test.go:35)

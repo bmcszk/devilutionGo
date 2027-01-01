@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-7
 created_at: 2026-10-15T18:28:59Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-yjuv
 blocked_by:
     - devilGo-jx08
@@ -168,8 +168,3 @@ REQUEST-CHANGES, not a debate.
    citations; requirements.md must never reference paths that do not exist in
    the tree (the dgo-parity lesson). Simple English, active voice, no em
    dashes, labeled links.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-no hfdelta package; the data-completeness audit gate names this bean as the outstanding owner (gamedata/audit/audit.go:160-162); scope path stale — real home is internal/diablo/gamedata/

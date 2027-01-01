@@ -1,23 +1,6 @@
 ---
 # devilGo-0qnd
 title: 'Stores: TalkID machine + transactions'
-status: completed
-type: task
-priority: normal
-tags:
-    - plan:task
-    - phase-2
-    - stores
-created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T12:52:25Z
-parent: devilGo-nxxo
-blocked_by:
-    - devilGo-onlm
----
-
----
-# devilGo-0qnd
-title: 'Stores: TalkID machine + transactions'
 status: todo
 type: task
 priority: normal
@@ -26,7 +9,7 @@ tags:
     - phase-2
     - stores
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-onlm
@@ -65,9 +48,9 @@ None.
 
 
 ## Fidelity & TDD gates (program mandate devilGo-i56j — binding)
-- [x] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
-- [x] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
-- [x] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
+- [ ] TDD: failing test written FIRST (golden / C++-fixture parity / unit — per domain) before implementation; PoW includes the failing→passing run.
+- [ ] 1:1 parity evidence in PoW: state-hash vs C++ fixture, golden file, byte-compat roundtrip, or row-exact data table (pick per domain; no approximations).
+- [ ] Any deviation from devilutionX behavior requires a recorded decision entry in this bean + requirements doc — otherwise it is a defect.
 
 TRIAGE 2026-10-16 (pi-as-brainer wave, 93-bean sweep): NEEDS-WORK:TalkID-count-23→24 + missing-dep-devilGo-rctk (+remap)
 
@@ -117,13 +100,3 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): DONE-IN-TREE
-
-landed via PR #10 e98e76f: stores/talkid.go 24 TalkID states + TalkIDCount, price.go SellValue/Repair/Recharge/Boy, machine.go premium pages, gossip/hold; parent spot-check talkid.go:42 OK
-
-
-## Proof of Work
-
-Land+parity proof: TalkIDCount live at internal/diablo/stores/talkid.go:42 (parent spot-check); PR #10 e98e76f landed the full machine (price/repair/recharge/premium/gossip/hold); 302 package tests green at HEAD 9ce1c39 (wave 3a audit 2027-01-01). Residual: the old lane branch tip was never diffed against master - superseded by the landed copy.

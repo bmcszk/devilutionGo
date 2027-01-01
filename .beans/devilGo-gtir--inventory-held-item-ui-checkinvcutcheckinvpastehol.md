@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-12-29T14:07:46Z
 parent: devilGo-nxxo
 ---
 
@@ -137,8 +137,3 @@ bean's); this chunk moves data and emits a kernel event.
 - [ ] The cursor slot model: FindSlotUnderCursor + CheckInvCut lift the held item with a RED (pick up an inventory row, the cursor holds it)
 - [ ] Every input that succeeded before still succeeds (the before/after table for the inventory paths)
 - [ ] gofmt + vet + the touched packages' slice tests green (ulimit-wrapped)
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-emitter landed (action.go:102 KindInventoryLift via actionmachine) but no handler consumes it, no InvRect hit-test; siblings own paste/automaticMove — split clean

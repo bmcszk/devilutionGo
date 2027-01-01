@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-12-29T14:07:46Z
 parent: devilGo-1n0a
 ---
 
@@ -85,8 +85,3 @@ Go stdlib only. ebiten untouched.
 - [ ] liveBootPinTraceHash committed (0x5712e3dd965c6594 on the PR #119 base) + one assertion that the live trace folds to it
 - [ ] The old-code RED recorded (the unpinned hash was invisible to the suite)
 - [ ] gofmt + vet + the integration slice green
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-liveBootPinTraceHash pinned nowhere (grep 0); re-measure at land time, kills moved 21->22 so the old literal is stale

@@ -9,8 +9,14 @@ tags:
     - parity
     - ci
 created_at: 2026-10-15T16:35:18Z
-updated_at: 2027-01-01T12:52:50Z
+updated_at: 2026-12-29T13:25:37Z
 parent: devilGo-1n0a
+blocked_by:
+    - devilGo-w9or
+    - devilGo-xc37
+    - devilGo-r6n8
+    - devilGo-6yim
+    - devilGo-vwvy
 ---
 
 
@@ -148,8 +154,3 @@ The oracle EXISTS and is reviewed (APPROVE after a docfix): TestOracleZeroTickEx
 - **The AI-tick, cursor-target and object-operate waves** ([PR #115](https://github.com/bmcszk/devilutionGo/pull/115), [#116](https://github.com/bmcszk/devilutionGo/pull/116), [#117](https://github.com/bmcszk/devilutionGo/pull/117), merged): the level-slot type table fixed (the save's LevelType is upstream's LevelMonsterTypes slot, not a global monstdat row), the render cadence now one kernel pass per GameTick (4853/4853), the survivor monsters match the reference save (86/88 tile, 88/88 mode/HP), the kill-count export writes global rows, the cursor probe selects objects before items with the item/object presence rows pinned, the save object block decodes/hydrates and the hero OPERATES sarcophagi (skeleton ghosts wake) and chests (loot under the object's own RndSeed) in the 12-variant-measured winning draw order. Protocol: kills 21/31, exp 1598/2299, level 1/2, gold 100/226, end tile {31,79} vs {49,63}, hero bytes 50/1266 (4 / 13 / 33), live trace 0x4faf07c482ee81a9 at 4853/4853, survivors 86/88 with 2 over-killed reference seeds recorded. Reverted-with-reason: the corrected itemgen SetupAllItems GetItemAttrs draws and the SpawnItem drop order (regressed the oracle 17/16 - upstream's legacy order is load-bearing; owner rows). Interrupted attacks (id 9/53) measured as position-drift cascade, no fake fix. Remaining owners: the itemgen draw order (its own wave), autoGoldPickup, the click-chain trajectory.
 
 - **The click-pickup wave** ([PR #119](https://github.com/bmcszk/devilutionGo/pull/119), open): ProcessItems lands - the dropped items are real floor items (SelectionRegion/cursor/value), the loot chain replays upstream (PlanDrop -> Allocate -> Place -> AdvanceRndSeed -> Reseed -> SetupAllItems; the corrected SetupAllItems draw order holds WITH the corrected loot order - the objop regression was the loot order), the right-button routing fixed, tapePickup auto-equips/belts. Protocol: kills 22/31, exp 1609/2299, gold 113/226 (+13 click-picked; autoGoldPickup off in the recording, option byte 0), both trace hashes re-pinned 0x5712e3dd965c6594 / 0x199dc90a6d119395 at 4853/4853 (the item landing changes the flat export streams). Remaining owners: 10 reference-killed seeds (the walk-arrival/re-aim chain), the +113 gold, the held-item UI, the magic-rock/drop-sound branch (draft filed).
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-seed-matrix CI half landed (ci.yml parity job); open AC = live-replay .sv byte-equal (kills 22 vs reference 31). LEDGER-NOTE: all 5 blocked_by edges point at completed beans — stale blocker set

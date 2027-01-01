@@ -5,8 +5,8 @@ status: draft
 type: task
 priority: normal
 created_at: 2026-12-24T02:53:06Z
-updated_at: 2027-01-01T12:52:43Z
-parent: devilGo-6xu2
+updated_at: 2026-12-24T02:53:09Z
+parent: devilGo-i56j
 ---
 
 ## Triage
@@ -14,8 +14,3 @@ TestLiveBootLoaderAppliesTheMonsterLoadFixes pins the tickCounter stored+1/resto
 
 ## Skills for coder
 Read fully: coding-rules/SKILL.md, ponytail/SKILL.md, go-dev/SKILL.md, go-tests/SKILL.md.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-code leg landed (gamesave/source.go:128-136 mode==15 rewrite) but no synthetic petrified record test exists

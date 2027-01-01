@@ -5,7 +5,7 @@ status: draft
 type: task
 priority: normal
 created_at: 2026-11-25T14:09:59Z
-updated_at: 2027-01-01T12:52:14Z
+updated_at: 2026-11-25T14:09:59Z
 parent: devilGo-xih1
 ---
 
@@ -37,8 +37,3 @@ stdlib + repo UI stack.
 
 ## Triage
 Filed 2026-11-25 from the owner's question ("why is the selhero thing not in domain packages") during the hl1 wave close. Draft — deep triage (brainer pass) owed: decide move-vs-record against ADR-008 and the 5fr4 composition precedent before any wave.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-premise confirmed (selhero state machine still in cmd/devilutionGo/selhero.go); ADR-008 carries no front-flow home sentence — brainer deep triage (move-vs-record) owed

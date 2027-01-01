@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-lighting
 created_at: 2026-10-15T22:41:05Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-gk5e
@@ -108,8 +108,3 @@ REQUEST-CHANGES, not a debate.
 
 1. Layering (ADR-008): same as above — verify import direction first; generic
    mechanisms go in engine/game, Diablo semantics stay in diablo.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-no lightshader.go/palette.kage; hero-state TRN dispatch (scrollrt.cpp:388-399) absent; TRN decode/apply infra landed

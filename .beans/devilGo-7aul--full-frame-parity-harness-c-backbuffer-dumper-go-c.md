@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-xcdz
@@ -165,8 +165,3 @@ REQUEST-CHANGES, not a debate.
 
 1. Layering (ADR-008): same as above — verify import direction first; generic
    mechanisms go in engine/game, Diablo semantics stay in diablo.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-slice 1 landed (render/parity + tools/goldens parity CLI); open: real-scene goldens dir + frame gate recipe; automap golden blocked on the automap beans

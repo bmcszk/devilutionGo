@@ -5,7 +5,7 @@ status: draft
 type: task
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-11-13T00:33:35Z
 parent: devilGo-o8e7
 ---
 
@@ -75,8 +75,3 @@ REQUEST-CHANGES, not a debate.
 2. Data access (repo law): every DB read/write goes through sqlc-generated
    queries; raw SQL is a contract breach. New schema file => added to
    sqlc.yaml in the same commit; `just sqlc-check` in the gate list.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-recipes page absent from docs/recipes/; CI enforcement half largely landed (generic test step + retail skip message) — reword AC2 to the recipes-page amendment

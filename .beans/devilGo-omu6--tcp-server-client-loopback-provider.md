@@ -9,7 +9,7 @@ tags:
     - phase-3
     - net
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-11-13T00:33:34Z
 parent: devilGo-zo8j
 blocked_by:
     - devilGo-vgxq
@@ -95,8 +95,3 @@ REQUEST-CHANGES, not a debate.
    code; a generic mechanism never lands under internal/diablo, and diablo
    semantics (pcurs ordinals, PLR_MODE, panel flags) never leak into
    internal/game or internal/engine.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-no net.Listen/net.Dial anywhere; no archive twin

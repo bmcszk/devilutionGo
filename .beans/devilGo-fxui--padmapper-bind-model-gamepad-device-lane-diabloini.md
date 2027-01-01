@@ -3,9 +3,8 @@
 title: Padmapper bind model + gamepad device lane (diablo.ini Padmapping)
 status: draft
 type: task
-priority: normal
 created_at: 2026-11-26T21:22:36Z
-updated_at: 2027-01-01T12:52:14Z
+updated_at: 2026-11-26T21:22:36Z
 parent: devilGo-k736
 ---
 
@@ -30,8 +29,3 @@ Anchors pinned at e1ad0c2b6 in the combined triage (.hermes/lane/options-slice/t
 
 ## Triage
 Split out of devilGo-t4fz by the Options-slice combined triage (task-opts-triage-brainer, 2026-11-26).
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-no Padmapper model or [Padmapping] ini section; stick/actionmachine dispatch seam + ini codec already in tree — dispatch-ready

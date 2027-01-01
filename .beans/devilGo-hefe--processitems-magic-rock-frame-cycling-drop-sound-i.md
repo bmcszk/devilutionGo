@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T13:25:30Z
-updated_at: 2027-01-01T12:52:08Z
+updated_at: 2026-12-29T14:07:46Z
 parent: devilGo-nxxo
 ---
 
@@ -106,8 +106,3 @@ Go stdlib only. ebiten untouched — the drop sound goes through the existing
 - [ ] The PlaySfxLoc drop sound wired with the same RED run (both in one fixture pass)
 - [ ] The demo-0 oracle unchanged (kills/exp/gold/hashes) - the branch is unreachable on the tape and must not move it
 - [ ] gofmt + vet + the touched packages' slice tests green (ulimit-wrapped)
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-items/process.go landed (PR #119) but no ICURS_MAGIC_ROCK cycling branch, no sound; grep MAGIC_ROCK = ordinals only

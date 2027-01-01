@@ -5,7 +5,7 @@ status: draft
 type: bug
 priority: low
 created_at: 2026-11-03T00:51:14Z
-updated_at: 2027-01-01T12:52:09Z
+updated_at: 2026-12-01T20:50:25Z
 parent: devilGo-ok51
 ---
 
@@ -38,8 +38,3 @@ REQUEST-CHANGES, not a debate.
    exactly cmd/devilutionGo + cmd/devilutionGo-migrate. No `func main` outside
    the allowlist.
 2. Tooling problems: fix immediately, no hacks.
-
-
-## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
-
-txtdata.go:157-158 folds CRLF AND lone CR (documented :46); upstream parser hard-errors lone CR — awaiting the strict-vs-leniency decision
