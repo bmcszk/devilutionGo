@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: high
 created_at: 2026-10-23T17:07:43Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-10-29T15:21:06Z
 parent: devilGo-1n0a
 ---
 
@@ -44,8 +44,3 @@ markers, export set) fully superseded by later waves (kefy, kc11, lu2v);
 today tree has zero //nolint and .golangci.yml is at revert state.
 Treat this bean as superseded-by devilGo-kefy/devilGo-lu2v — accounting
 here no longer reflects the tree. No action needed beyond this note.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-PoW's final-state accounting (57 nolint) is stale vs 208 today; the in-bean 2026-10-24 AUDIT already declares supersession by kefy/lu2v/kc11.

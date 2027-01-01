@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-02T19:34:06Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-29T13:26:25Z
 parent: devilGo-yjuv
 ---
 
@@ -52,8 +52,3 @@ placeholder
 - ini_import.go mirrors Ini::parse/serialize incl. comment spans, BOM skip, key-not-in-section error (ini.cpp:137-215, 415).
 - SimOptions defaults: TickRate 20 (options.cpp:843), SampleRate 22050 {22050,44100,48000} (options.cpp:55,520); gnTickDelay=1000/tickRate (gamemenu.cpp:277).
 - Gates: go test ./... 42 ok; scripts/lint.sh ./... 0 issues at 0736a75.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

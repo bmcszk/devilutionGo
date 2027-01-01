@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-26T19:59:17Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-11-26T20:21:48Z
 parent: devilGo-p1t8
 ---
 
@@ -46,8 +46,3 @@ Scoping recorded by the gate-parity triage (task-gp-triage-brainer, out-of-scope
 - Review (task-so-review-brainer): **APPROVE** - only lint path is the pinned oracle, FAIL path prints, no other lines touched, scope jail held.
 - Parent gates at 2de019e: gofmt empty, build + vet rc0, scripts suite ok.
 - Residual: none. (status.sh's lint line now takes ~10s - the oracle install is cached after the first run.)
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

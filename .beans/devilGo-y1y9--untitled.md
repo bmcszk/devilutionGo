@@ -7,7 +7,7 @@ priority: normal
 tags:
     - audit-gap
 created_at: 2026-10-24T17:25:41Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-13T19:01:45Z
 parent: devilGo-97mn
 ---
 
@@ -87,8 +87,3 @@ stray sweep found no further duplicated pairs. Gates: grep mpopulas empty; go bu
 go test -count=1 ./... -v = 9696 PASS / 0 FAIL; golangci-lint 0 issues (config untouched). Full report:
 /tmp/devilgo-sweep/report-y1y9.md. Residual: moveMissileCollisionOutcome doc described a nonexistent identifier
 — deleted; re-add doc if that type is ever reintroduced.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-PoW residual says a doc comment was deleted; the block survives at missiles/process.go:255-257 - residual contradicted.

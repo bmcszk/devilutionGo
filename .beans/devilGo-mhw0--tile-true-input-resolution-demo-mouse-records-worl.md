@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T17:01:00Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-30T19:54:00Z
 parent: devilGo-nxxo
 ---
 
@@ -81,8 +81,3 @@ PROMOTE-BOTH by the goal5 combined triage (task-g5-triage-brainer, 2026-11-29): 
 - f3e4300: the seven-offset selection probe (cursor.cpp:69-92) in internal/game/cursor.go over an injected Lit/Region view + selectionRegion; TrySelectPixelBased no-op under demo playback (cursor.cpp:256-262 cited); demo_0.cursor_stats.tsv committed from the tape.
 - Fix 2c55ba4: the verb row collapsed to ONE decision core (the review's duplicate-core defect) and the resolver ON the demo path (game.DemoReplay; the residual wording nuance recorded).
 - REDs D1-D6 verbatim in the wave log; the fix's RED-when-reverted included; re-review APPROVE.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-PoW cites internal/game/cursor.go; the code shipped and lives as internal/game/cursor/resolve.go.

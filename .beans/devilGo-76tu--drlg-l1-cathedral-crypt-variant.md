@@ -9,7 +9,7 @@ tags:
     - phase-1
     - drlg
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-09T20:03:25Z
 parent: devilGo-97mn
 ---
 
@@ -241,8 +241,3 @@ Gates at ad1eea4 today:
 - `go test ./... -count=1` = 38 packages ok, 11,484 tests passed.
 
 Residual: hellfire-specific machine rooms/lamps beyond the crypt corpus belong to the Hellfire scout follow-up beans from PR #41 (tracked under their own beans); no dPiece/golden gap for this bean's corpus remains on the tree.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

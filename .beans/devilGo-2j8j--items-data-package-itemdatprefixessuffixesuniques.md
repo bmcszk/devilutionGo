@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-7
 created_at: 2026-10-15T18:28:59Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-10-29T16:49:27Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-jx08
@@ -119,8 +119,3 @@ ID MAP (fix2): all legacy dg-task-NNN references in this bean map to devilGo ids
 Implementation (orchestrator 2026-10-29): itemdat.go + itemdat_test.go, 7 committed corpus fixtures (itemdat.tsv 168 rows, prefixes 82, suffixes 93, uniques 109 base; 3 hf- variants), 23-col row guard (was 25), IDI_GOLD at index 0 asserted.
 Lint-gate fix (devilGo-2j8j-coder, commit 510c84c): 17 findings -> 0 (dupl extracted to shared loader, errcheck Sscanf, gci ordering, whenthen given/when/then phases x7, wrapcheck %w wraps, revive complexity split). Assertions unchanged (168/IDI_GOLD/LGTFORGE/RUNEBOMB verified).
 Gates: just lint = 0 issues; go test ./... = 27 pkgs ok, 0 FAIL; itemdat 8/8 PASS.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-Package real (436 rows match the AC) but the PoW misstates its own fixture counts (82/93/109 vs actual 83/95/90) - wrong at write time, never reconciled.

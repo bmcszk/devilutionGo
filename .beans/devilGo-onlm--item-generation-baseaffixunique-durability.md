@@ -9,7 +9,7 @@ tags:
     - phase-2
     - items
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-02T20:05:16Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -125,8 +125,3 @@ Reseed law: monster.cpp:4013-4015 (SetRndSeed BEFORE SpawnLoot — every later A
 - Review: round 2 static re-review verdict APPROVE (production reach measured on the tree; device_lane.go:117-128/:241-244, lane_content.go:108-113, lane_export.go:44-79, session.go:98-139 -> drop.go:98-127).
 - PR: https://github.com/bmcszk/devilutionGo/pull/99 (ci, parity, bench all pass).
 - Residual: none for the re-scoped/narrowed scope; grid packing, belt hotkeys, gold stacks, and the stock premium CONTENT stay deferred with named homes (the stores + inventory features).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-04T04:08:20Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-11-09T20:03:25Z
 parent: devilGo-97mn
 ---
 
@@ -79,8 +79,3 @@ AC status when this lane closed:
 Landed via PR #30 (merge commit 3c04ab1); the carve-stage scope (MakeDmt/AddWall/GenerateChamber/GenerateHall/FixTilesPatterns/FillChambers/PlaceCathedralStairs/GenerateLevel retry loop + SelectChamber) shipped inside that wave as l1_carve.go / l1_chambers.go / l1_fixtiles.go / l1_passes.go / l1_sets.go / l1_stairs.go / l1_tables.go.
 
 Residual: gitignored oracle dumps predate the merged ref log; the retained artifact is the bean's own session notes plus the committed parity gate.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

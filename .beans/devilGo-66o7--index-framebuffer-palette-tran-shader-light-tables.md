@@ -8,7 +8,7 @@ tags:
     - plan:task
     - graphics-extras
 created_at: 2026-10-15T17:58:19Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-12T20:22:54Z
 parent: devilGo-qbiy
 blocked_by:
     - devilGo-n89r
@@ -181,8 +181,3 @@ gates), #63 (independent-producer light-table goldens, town/catacombs/caves
 real ebitenginedebug batching capture, integer window scaling with
 byte-exact 2x goldens). Deferred NON-goals stay named (tone-map,
 TRN-variant LRU, fractional letterbox) — not ACs. Bean closed completed.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-Ticked ACs name test names that were renamed in the triage re-own (coverage equivalent, goldens live); blend.kage absent as the PoW itself discloses.

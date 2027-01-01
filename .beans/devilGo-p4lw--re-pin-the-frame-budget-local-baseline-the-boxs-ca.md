@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: high
 created_at: 2026-12-02T20:13:26Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-03T17:32:03Z
 parent: devilGo-p1t8
 ---
 
@@ -50,8 +50,3 @@ stdlib only (encoding/csv for the fixture, os/exec already in use).
 - Reviewer's follow-ups carried: P2 the box's governor runs 34% scaling (2.67-3.61GHz of 5.16) with quiet world p95 1.6x the 2026-11-27 record — a standing box fact for any future drift triage (start at the governor); P3 the local class is single-pass and wobbled twice today (~2 in 25 row executions: one in the wave's battery, one in the parent's spot-check) — if a push hook reds on it, one documented re-run is the class's treatment, not a re-pin.
 - PR: https://github.com/bmcszk/devilutionGo/pull/100 (gate change; the body says the pin STAYS so it is not read as a no-op).
 - Residual: none for the re-pin scope; the wobble rate is a recorded standing observation, not open work.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

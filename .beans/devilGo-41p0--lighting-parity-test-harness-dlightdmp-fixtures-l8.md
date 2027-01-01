@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-lighting
 created_at: 2026-10-15T22:41:05Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-11-07T11:55:04Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-qbiy
@@ -168,8 +168,3 @@ $ go run ./tools/goldens light ... twice vs committed → identical
 
 Residual: caves levels 9-12 (`PlaceCaveLights`) and all renderer-side parity
 remain unported / in the renderer lane.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

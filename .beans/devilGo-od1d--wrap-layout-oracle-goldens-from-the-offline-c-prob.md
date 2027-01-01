@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-11T17:30:00Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-29T13:26:25Z
 parent: devilGo-ok51
 ---
 
@@ -94,8 +94,3 @@ REQUEST-CHANGES, not a debate.
 - Review: brainer APPROVE (static) — provenance, corpus fidelity (all 41 rows recomputed), strict loader, mutation proof, laws, PR body all HOLD. F1/F2 record-only (parent operator re-runs green, od1d.review.md).
 - Non-vacuity: TSV cell flip -> exact cell-level red -> restore -> green (worker + parent OC4).
 - Residual: F1 provenance-comment gap in wraporacle.cpp accepted record-only (reviewer: goldens stand); integration-hash AC of v1hy stays open elsewhere.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

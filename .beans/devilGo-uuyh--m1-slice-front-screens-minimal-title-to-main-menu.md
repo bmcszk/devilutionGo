@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-23T12:46:49Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-11-23T14:53:04Z
 parent: devilGo-xih1
 blocked_by:
     - devilGo-njzu
@@ -96,8 +96,3 @@ stdlib + the in-repo widget kit.
 - Review: brainer FAIL (window seam fed KeyUnknown idle ticks as 'any key' — title auto-advanced; single Escape quit instead of back-walking; RED record misdescribed the unchanged tree) → fix task-dg-m1-frontscreens-fix-coder commit 03f45ca (6 files +103/−25: real-key gating at the seam, escape back-walk, honest RED correction + new pins' verbatim RED) → re-review PASS 8/8 (.hermes/lane/ftbu-m1/harness.frontscreens.re-review.md).
 - Parent gates at 03f45ca: full suite 54 pkgs ok; trail f1ae95a0… unchanged; ls-remote == HEAD verified.
 - The placeholder screen is the seam devilGo-5fr4 (selhero first slice) fills next.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

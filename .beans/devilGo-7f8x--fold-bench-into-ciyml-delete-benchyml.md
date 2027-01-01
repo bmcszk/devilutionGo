@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-21T11:04:57Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-10-21T11:12:01Z
 parent: devilGo-qo09
 ---
 
@@ -38,8 +38,3 @@ Delegated read-only planner (pi-as-brainer session devilGo-plan9, /tmp/dg-plan9-
 - ci.yml now carries ci + bench jobs (bench steps carried verbatim, artifact renamed bench-output-${{ github.run_id }}); bench.yml deleted; triggers push master + pull_request.
 - YAML parse check (yaml.safe_load) exit 0. Parent gates: gofmt 0, build OK, vet OK, test 547/28, golangci-lint 0.
 Residual: live GHA run verdict pending (checked after push).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

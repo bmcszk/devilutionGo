@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: high
 created_at: 2026-12-01T21:49:14Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-12-04T00:57:26Z
 parent: devilGo-6xu2
 ---
 
@@ -116,8 +116,3 @@ Delegated read-only brainer triage 2026-12-03 (task-g7-triage-brainer, model _br
 - Determinism: two hydrates -> equal TraceHash; sim purity + the import greps clean; the trace-hash protocol: the B1 fix moved the tape's hash (recorded OLD->NEW with the reason); the oracle literals (LevelUpChain/DropsParity/PlacePack) unchanged — parent re-ran, green.
 - Review: round 1 REQUEST-CHANGES (B1 empty-session tape, B2 plrlevel, claim 6), fix round landed all, round 2 re-review verdict APPROVE (each finding confirmed on disk).
 - Residual: the play-state player rows (wave 2: hero destination actions), the light/vision grids (wave 3), the level-gen/RNG-residual rows (World level init) — all named.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

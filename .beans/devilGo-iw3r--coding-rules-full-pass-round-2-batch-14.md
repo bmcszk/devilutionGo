@@ -1,11 +1,11 @@
 ---
 # devilGo-iw3r
 title: 'coding-rules full pass round 2: batch 1/4'
-status: scrapped
+status: completed
 type: task
 priority: normal
 created_at: 2026-10-21T16:01:14Z
-updated_at: 2027-01-01T14:45:57Z
+updated_at: 2026-10-22T08:36:22Z
 parent: devilGo-kefy
 ---
 
@@ -52,12 +52,3 @@ AUDIT note (brainer 2026-10-24): closed with literal AC "26/26 verdicts"
 unmet (5/26 + retry-exhausted) — honestly documented in PoW and superseded
 by kc11/lu2v full-coverage waves. No artifact gap in tree; AC wording is
 the only discrepancy.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): DRIFTED
-
-Same as the batch-2/3/4 siblings: 5/26 at close, superseded by kc11/lu2v.
-
-## Reasons for Scrapping
-
-Closed with the headline AC unmet (5 of 26 verdicts at close, recorded in the commit subject itself) and superseded by the real sweeps kc11/lu2v, which covered the files and landed the repairs. Nothing false in the PoW - the completed status overstated the AC. Scrapped per the 2027-01-01 closure audit.

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-lighting
 created_at: 2026-10-15T22:41:04Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-07T18:31:05Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-n89r
@@ -152,8 +152,3 @@ go vet ./... clean; go test ./internal/... 41 ok / 0 FAIL; beans-lint OK
 No vision (separate bean), no renderer, no level/renderer wiring, no
 monstdat/objdat loader change — those fields are cited, not loaded. No
 Ebitengine import in internal/light.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

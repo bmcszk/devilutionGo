@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: critical
 created_at: 2026-10-22T09:23:49Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-10-29T15:21:06Z
 parent: devilGo-1n0a
 ---
 
@@ -67,8 +67,3 @@ Port must reproduce FEATURES 1:1 but code/tests must be idiomatic Go, NOT C++ tr
 
 ## AUDIT OUTCOME + SCOPE BOUNDARY (2026-10-23)
 Brainer audit devilGo-cppaudit-1: this bean's scope (comments + GWT phase markers) is COMPLETE at 104/104 — but exposed a separate axis the user mandates: C++ STRUCTURE transliteration (9 findings, 8 files). Logged as devilGo-zk5z (todo, high). kc11 stays closed on its own scope; zk5z owns the de-transliteration round.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-lighting
 created_at: 2026-11-07T12:22:58Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-01T20:50:58Z
 parent: devilGo-97mn
 ---
 
@@ -161,8 +161,3 @@ Restored the file (sha256 back to
   and the dPiece grid are all in tree; `PlaceCaveLights` reads nothing else.
 - Scope untouched: vision (devilGo-9o2h), renderer (devilGo-66o7/pdpc/m18k),
   light-table generation (devilGo-kx0l), net lighting (devilGo-h8uq).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

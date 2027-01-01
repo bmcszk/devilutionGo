@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T12:19:10Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-12-01T20:50:25Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-5fr4
@@ -66,8 +66,3 @@ stdlib only (docs gate).
 - RE-SCOPE (per review answer 8/F6, parent-recorded): window-reachable = steps 1-3 + 9; steps 4-8 pinned headless per the doc split. The literal 'steps 2-8' AC text would have certified false — re-scoped before ticking.
 - Beat proof: the interactive path is driven on the production construction surface — boot → title → menu → selhero create (CreatedPack in the tick log + store row) → town walk (PlayerMoved; spawn 75,68→78,65; walk stats within 0.02pp of the validated baseline 60.37% nonblack). Beat4's frame equals the menu (disclosed; the proof is the event + store row); beat4b roster-visible capture + glyph/text integration (h6wn/v1hy) + HUD (qbiy) are the named follow-up homes.
 - Parent gates at 8418762: full suite 54 pkgs ok; trail f1ae95a0… unchanged; ls-remote == HEAD.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

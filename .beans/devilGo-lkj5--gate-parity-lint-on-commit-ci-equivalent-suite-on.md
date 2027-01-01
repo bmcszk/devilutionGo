@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-26T15:09:10Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-26T16:20:02Z
 parent: devilGo-p1t8
 ---
 
@@ -88,8 +88,3 @@ Filed 2026-11-26 (parent audit .hermes/lane/gate-parity/audit.md after the user 
 - Review round 2 (task-gp-review-brainer, fix-diff only): **APPROVE** - both blockers resolved per the parent's DECIDED, both tails present, nothing outside the three gate files moved (.hermes/lane/gate-parity/review2-result.md).
 - Parent gate re-run at cd20c42 (CI-shaped): gofmt empty; builds both tags rc0; vet both tags rc0; lint.sh 0 issues; check-no-raw-sql clean; sqlc-check clean (pinned v1.31.1); untagged suite 54 pkgs ok; env -u windowed pair ok (cmd 15.2s); beans-lint OK (237). Clean-clone oracle at 09b8e02 rc0 (50 internal pkgs + windowed scene) - pre-repair head; post-repair delta is bash/yaml only.
 - Residual: the house <=72 commit-subject law remains written-but-not-enforced (hook enforces 100 runes; master practice 80-150) - deliberate, recorded in the bean; actions/@v4 tags not SHA-pinned and gofumpt/gci/golines not enforced, status.sh raw golangci call - recorded as out-of-scope follow-ups in the triage.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

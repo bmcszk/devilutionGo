@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-28T17:22:52Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-10-28T17:26:20Z
 parent: devilGo-5wsb
 ---
 
@@ -79,8 +79,3 @@ REJECTED — the ledger changes are in the tree).
 - F3: `DecodeCL2` doc comment records the single-dims limitation vs `cl2_to_clx.cpp:66`.
 - F4: orphaned `trnFixtureNames` comment removed above `TestMonsterTypeFromMonsterIDMapsCouncilorFamily`.
 - Gates: `gofmt -l internal/` empty; build/vet ok; 26 pkgs ok / 0 FAIL; `scripts/lint.sh` `0 issues.`
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

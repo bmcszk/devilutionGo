@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: high
 created_at: 2026-11-13T00:15:39Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
@@ -93,8 +93,3 @@ FALSIFIED per the worker's honest STOP — the reopen/replay/continue
 spine already worked with zero production changes; ADR-018 law 4's
 promise is now pinned by a test instead of assumed. Gates: gofmt/vet
 clean, persist -race ok, lint.sh rc0, full suite green.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

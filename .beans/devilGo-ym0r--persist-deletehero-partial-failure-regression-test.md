@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-02T14:25:47Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-12-29T13:25:43Z
 parent: devilGo-6xu2
 ---
 
@@ -89,8 +89,3 @@ REQUEST-CHANGES, not a debate.
 - Review (task-dh-review-brainer): **APPROVE** - injection cases verified per-step, mutation evidence complete, black-box through the public persist API, production store_sqlite.go byte-identical to master, no weakened assertions. (Reviewer flagged the parent's missing review-diff.patch artifact - parent bookkeeping, verified via git instead; noted.)
 - Parent gates at 5dabc2e: gofmt empty; build + vet rc0; lint 0 issues; full suite 54 pkgs ok; windowed pair ok; beans-lint OK (239).
 - Residual: none for the pin. (The store's four deletes + BeginTx wrapper stay as-is - production code untouched by design.)
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-11-03T16:39:05Z
 parent: devilGo-xc37
 ---
 
@@ -154,8 +154,3 @@ no-rejection-event decision stated explicitly; missing PlayerAttack handler
 added to known limits. PR opened targeting master.
 
 CORRECTION 2026-11-03 (later): internal/gameplay (inventory.go, itemgen.go, quests.go, stores/) exists since PRs #9/#10. The phantom claim came from a brainer verdict the parent verified twice against the wrong census - lesson: verify even verdicts against the tree. World-grid first slice stands (smallest blast radius); inventory-to-commands remains open.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

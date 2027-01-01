@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T12:19:10Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-23T17:22:27Z
 parent: devilGo-xih1
 blocked_by:
     - devilGo-9qzw
@@ -70,8 +70,3 @@ stdlib + repo UI stack.
 - AC1 MET (reviewer-authorized tick): boot → menu → selhero → create → KindCreatePack → CreatedPack in the tick log; list/preview rendered on the production path. AC2 met (windowless deterministic tests, behavioral REDs).
 - Conditions carried: F6's pin regression-blind + F5 RED provenance + class-pick draw site → filed as [selhero follow-ups: F6 pin, F5 RED provenance, class-pick draw site](devilGo-xoap); F7/F8 named deviations (row-select=create-flow shortcut; internal-seam entry in tests).
 - The worker's in-commit bean self-edit (7a952e8) is SUPERSEDED by this parent record; ledger discipline violation recorded for the retro.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

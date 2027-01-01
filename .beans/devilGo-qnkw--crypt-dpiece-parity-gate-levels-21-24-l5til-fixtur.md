@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-06T14:48:01Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-29T13:26:08Z
 parent: devilGo-97mn
 ---
 
@@ -55,8 +55,3 @@ internal/testdata/drlg/** (goldens, assets, README), internal/diablo/levels/dpie
 2. `/tmp/dvlx-pinned/build-probe/dvg_probe dpiece <out> tools/probe/seeds.txt`
 3. `go run ./tools/probe/dunconv dpiece <out>/dpiece internal/testdata/drlg/dpiece`
 4. `dvg_probe asset <out> l5.til 'nlevels\l5data\l5.til'` then `go run ./tools/probe/dunconv til <raw-dir> internal/testdata/drlg/assets`
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

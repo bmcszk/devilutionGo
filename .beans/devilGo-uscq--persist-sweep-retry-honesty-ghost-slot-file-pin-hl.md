@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-25T16:52:39Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-11-26T12:15:57Z
 parent: devilGo-p1t8
 ---
 
@@ -56,8 +56,3 @@ Leg 1 of the m2-followups wave (branch fix/m2-followups, commit 07a7615). The sw
 - Clean-clone oracle: git clone --local --no-hardlinks -> checkout fix/m2-followups -> go test ./internal/... -count=1 rc0 at d4356f1.
 - Independent review (task-m2fu-review-brainer): APPROVE, no blocking findings. AC1/AC2/AC3 all judged MET with file:line evidence; NB-1 (frameImage third copy of the frame->NRGBA loop) filed as its own follow-up draft bean; NB-2 wording note recorded above.
 - Residual: retry remains unimplemented BY DESIGN (documented in code); recovery story stays the manual rename-back rollback. No e2e impact — persist suite green.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

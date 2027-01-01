@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-29T15:44:55Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-11-03T00:54:02Z
 parent: devilGo-97mn
 ---
 
@@ -83,8 +83,3 @@ go test ./internal/diablo/entities/... -count=1   ok
 Residual: none. Corpse rendering itself is the renderer wave's job (this bean's
 "corpse render" AC is DrawTileCorpse dispatch, pinned by
 TestCorpses_DrawTileCorpseDispatchesDraw).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-Cited path moved (entities -> internal/game/entities by PR #97); all 14 AC-named tests live and pass.

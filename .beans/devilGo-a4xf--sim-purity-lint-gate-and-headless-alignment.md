@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-03T17:53:50Z
 parent: devilGo-xc37
 ---
 
@@ -182,8 +182,3 @@ parent: devilGo-xc37
     0 issues.
 
 - PICK F2 (aliased/dot-import time evasion) 2026-11-03: `checkImports` now records every "time" local name (alias, `.` dot import, default `time`) and `checkClock` flags calls through it, bare calls for dot imports; plain `time.Now` unchanged. RED proof on pre-fix main.go: `run(aliased) = 0, want 1` for both new tests; GREEN after. Gates: `scripts/simpurity go test ./... -count=1` ok (RED: TestRun_AliasedTimeImport_FailsNamingOffendingCall + TestRun_DotTimeImport_FailsNamingBareCall exit 0 pre-fix), `./scripts/lint.sh` 0 issues + "simpurity: internal/game internal/diablo clean (169 sources)", repo `go test ./... -count=1` 40 ok / 0 FAIL, gofmt -l empty, go vet rc0. New head `0aac8c7`; pushed e7679fe..0aac8c7 dg-purity-lint.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

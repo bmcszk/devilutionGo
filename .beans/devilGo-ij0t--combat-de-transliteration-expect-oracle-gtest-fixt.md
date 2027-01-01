@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-10-23T16:10:39Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-10-23T16:45:06Z
 parent: devilGo-gmtn
 ---
 
@@ -46,8 +46,3 @@ Brainer audit devilGo-cppaudit-1 findings 5-8 assigned here; parent grepped the 
 - gofmt -l internal/diablo/combat -> empty; go vet -> rc0; golangci-lint run ./internal/diablo/combat/... -> 0 issues; go test -> 9006 passed; go build ./... -> rc0.
 - Parent diff re-read: literals carry inline player.cpp citations (527-533, 542-558, 567, 574-578, 589-602, 603-606, 618, 626-627); RNG tape seam untouched (6 tap() refs); every prior scenario present (t.Run ladder over classes/mclasses/tapes).
 Residual: none.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - phase-7
 created_at: 2026-10-15T18:28:59Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-11-03T01:29:35Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-2j8j
@@ -249,8 +249,3 @@ fixtures — `SelectAffix` was not diffed between the two commits, so the fixtur
 is "C++ at the checkout used", not "C++ at the pin". The AC's "1e6 seeds" and
 "chi-square p>0.01" demands remain a band check (recorded deviation in
 docs/requirements.md §V1.6) because no C++ drop histogram fixture exists.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

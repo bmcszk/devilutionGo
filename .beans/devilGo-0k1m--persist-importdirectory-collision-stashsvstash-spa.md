@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: high
 created_at: 2026-11-09T20:58:46Z
-updated_at: 2027-01-01T14:45:28Z
+updated_at: 2026-11-09T23:39:49Z
 parent: devilGo-6xu2
 ---
 
@@ -116,8 +116,3 @@ parent [Persistence](.beans/devilGo-6xu2--persistence-sv-byte-compat-sqlite-stor
 - AC4: existing single-stash tests stay green (persist suite + cmd suite results above); gates all clean at the head.
 
 Residual: ExportStash mode+slot asymmetry = separate draft (persist ExportStash spawn family roundtrip unpinned) - explicitly out of this contract's import-side scope, follow-up tracked.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

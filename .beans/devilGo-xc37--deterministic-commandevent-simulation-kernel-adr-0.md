@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-12-29T13:24:46Z
 parent: devilGo-i56j
 ---
 
@@ -112,8 +112,3 @@ RNG program decision ruled 2026-12-02 (bean 'Program decision: one global LCG re
 - The kernel's ordered pass + determinism legs are pinned by the committed comparators (the replay-stats tsv, the trace-hash folds, the zero-tick export pin) re-run in every wave battery since PR #115.
 - All child tasks completed (the kernel/session/tick children of this feature closed through their own PRs; the epic's E2E = the timedemo replay itself).
 - Residual: the tick-loop wall-clock pacing (gnTickDelay) is exercised in the windowed path only; headless replay drives the tick loop directly.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

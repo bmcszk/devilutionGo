@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-11-25T13:04:19Z
-updated_at: 2027-01-01T14:45:29Z
+updated_at: 2026-12-01T20:50:24Z
 parent: devilGo-ok51
 ---
 
@@ -64,8 +64,3 @@ Leg 2 of the m2-followups wave (branch fix/m2-followups, commit d4356f1). TestSc
 - Independent review (task-m2fu-review-brainer): APPROVE, no blocking findings. AC1/AC2/AC3 judged MET; defect hunt confirmed the two non-flat gates can genuinely fail and that no load-bearing coverage was deleted (production capture reads the screen Image in draw, never Target().ReadPixels).
 - The ebiten/rendering SKILL.md:41,49 misguidance draft exists (filed this session, parent devilGo-p1t8) and is referenced here per AC3; the skill file was NOT edited under this bean.
 - Residual: the GPU presenter capture path stays covered by paritytest (DISPLAY-gated, one-loop-per-process law); the plain compose carries no boot brightness so the tone gate stays in TestWarriorStandFrameOverTown — recorded honestly in the test comment.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

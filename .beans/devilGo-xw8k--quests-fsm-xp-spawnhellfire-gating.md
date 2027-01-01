@@ -9,7 +9,7 @@ tags:
     - phase-2
     - quests
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-12-01T21:49:04Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-r462
@@ -106,8 +106,3 @@ XP award flow is wired onto the production kill path by the goal3 wave (devilGo-
 
 ## Proof of Work (goal6 completion audit, parent 2026-12-01)
 All 3 AC boxes were already [x] with the progress log 'LANE COMPLETE, Owner-verified'. The goal6 census proved the WarriorLevel1to2 tape NEVER touches quests: the tape is SHAREWARE (gbIsSpawn = true, timedemo_test.cpp:66); InitQuests forces every quest QUEST_NOTAVAIL under spawn (quests.cpp:105-109); CheckQuestKill returns on line 1 under gbIsSpawn (quests.cpp:229-230). The wave's quest slice is a 16-record CONSTANT filed under the export bean, not this feature. Residual: none for the spawn-era scope; hellfire gating rides later milestones.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-Scope path xp.go does not exist (XP lives in the experience package); upstream line cites drifted; substance live.

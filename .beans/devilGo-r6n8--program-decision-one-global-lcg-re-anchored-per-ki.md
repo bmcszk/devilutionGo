@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T21:49:30Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-12-03T18:54:59Z
 parent: devilGo-xc37
 ---
 
@@ -80,8 +80,3 @@ Delegated read-only brainer triage 2026-12-02 (task-lcg-triage-brainer, model _b
 - Parent re-run on the head: gofmt clean, build+vet both tags, lint gate PASS, full untagged suite 0 FAIL, windowed pair ok, beans-lint OK, just parity + just data-audit ok; kernel->diablo import edges 0; seedparity byte-untouched; progression+AI 52/52 (the 44-kill XP literals and the AI stance GREENs hold).
 - Review: round 1 REQUEST-CHANGES (5 honesty/contract findings, none in the mechanism), fix round landed all of them, round 2 re-review verdict APPROVE (each finding confirmed fixed on disk with file:line).
 - Residual: the level-gen-dependent parity rows (levelSeeds, the pregen items) close when the level-gen bean draws from vanilla — named there, not here.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

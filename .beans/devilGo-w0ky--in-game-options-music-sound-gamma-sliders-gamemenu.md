@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-25T22:53:27Z
-updated_at: 2027-01-01T14:45:32Z
+updated_at: 2026-11-26T22:15:32Z
 parent: devilGo-xih1
 ---
 
@@ -49,8 +49,3 @@ Combined triage 2026-11-26 (task-opts-triage-brainer): evidence E5 + E-G, the ga
 - Disclosed visible change: boot brightness now comes from Graphics/Brightness Correction (default 0) instead of the first-scene hardcoded 60 - the town renders darker by default; recorded for the PR body.
 - The DISABLED pin was REPLACED keeping the not-initialised disabled leg (upstream !gbSndInited); no assertion weakened.
 - Review APPROVE (static); status ticked from parent re-run evidence.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

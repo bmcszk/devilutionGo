@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-09T22:46:23Z
 parent: devilGo-o8e7
 ---
 
@@ -120,8 +120,3 @@ Lane feat/migrate-settings (session task-dgmigratesettings-coder, 102 calls / 0 
 ## Residual
 
 None for this bean. `_brainer triage owed` on nothing; the settings YAML view shape is an implementation decision (bean pins regeneration, not field names), recorded in the review file.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

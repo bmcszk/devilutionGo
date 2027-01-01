@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-13T00:15:39Z
-updated_at: 2027-01-01T14:45:30Z
+updated_at: 2026-11-13T17:00:47Z
 parent: devilGo-ok51
 ---
 
@@ -82,8 +82,3 @@ REQUEST-CHANGES, not a debate.
 ## Proof of Work
 
 2026-11-13: ADR-008 homes paragraph landed (commit 63de3d5), all five homes + gameplay shim deprecation, no file moves. Worker checked the Go tree before writing: internal/game/input and internal/engine/animation do not exist yet (no invented paths); AnimationInfo confirmed at internal/diablo/animation. Parent read the paragraph on the branch.
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
-
-Cited commit not in master ancestry; the paragraph landed via the squash PR #68 merge.

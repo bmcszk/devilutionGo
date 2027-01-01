@@ -1,11 +1,11 @@
 ---
 # devilGo-kefy
 title: 'Coding-rules + ponytail full pass round 2: every .go file one by one'
-status: scrapped
+status: completed
 type: feature
 priority: normal
 created_at: 2026-10-21T11:33:02Z
-updated_at: 2027-01-01T14:45:57Z
+updated_at: 2026-10-29T16:04:49Z
 parent: devilGo-p1t8
 ---
 
@@ -57,12 +57,3 @@ Split into 4 countable batch tasks (parent-owned closure, per coding-rules "comm
 - Parent epic devilGo-kefy closed via its 4 batch children, each with per-file verdicts: devilGo-iw3r (batch 1/4), devilGo-9wpf (2/4), devilGo-ej38 (3/4), devilGo-ar2y (4/4) — commits 9844429..219ad07, all five gates green between commits (build rc0, gofmt tracked-tree clean, vet clean, golangci-lint 0, go test ./... ok).
 - Local HEAD 219ad07: go build ./... rc0 verified 2026-10-23; go vet ./... clean; gofmt -l clean on tracked tree (vendor/ excluded from repo style scope).
 - CI green on pushed 219ad07: ci SUCCESS + bench SUCCESS (gh run list --commit 219ad07, 2026-10-22).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): DRIFTED
-
-Mechanical-application defect verified at kefy's own tip (inverted given/then phases in spelldata golden test); the superseding real sweep repaired it; kefy's body never recorded the invalidation.
-
-## Reasons for Scrapping
-
-The closure was invalid: the headline AC (every .go file passed) was not met, and the sweep's own output carried the mechanical defect the 2026-10-23 triage documented (inverted given/then phases in the spelldata golden test, verified at kefy's tip). The superseding real sweeps (kc11/lu2v) repaired and extended the coverage; kc11's tree contained exactly 104 tracked .go files with the repairs live. Scrapped per the 2027-01-01 closure audit.

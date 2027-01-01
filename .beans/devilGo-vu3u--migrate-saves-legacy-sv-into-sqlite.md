@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-03T12:49:56Z
-updated_at: 2027-01-01T14:45:32Z
+updated_at: 2026-11-09T21:29:01Z
 parent: devilGo-o8e7
 ---
 
@@ -95,8 +95,3 @@ Three findings recorded (NOT patched, ownership): (1) persist ImportSV never set
 Residual: none for this bean. The persist findings are tracked in their own draft beans; `_brainer triage pass owed` before they promote.
 
 Bean references: [Migrate saves: legacy .sv and .sp into SQLite](.beans/devilGo-vu3u--migrate-saves-legacy-sv-into-sqlite.md) is the ONE bean this updater owns in this call; the two persist drafts are linked as .beans hrefs only (in the review file they also ride the PR body with ../../.beans/ hrefs).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

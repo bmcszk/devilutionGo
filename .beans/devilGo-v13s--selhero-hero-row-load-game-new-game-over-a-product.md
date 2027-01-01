@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-25T12:12:09Z
-updated_at: 2027-01-01T14:45:31Z
+updated_at: 2026-11-25T15:51:59Z
 parent: devilGo-xih1
 ---
 
@@ -69,8 +69,3 @@ The load path: production SessionArchive in internal/persist (three-block promot
 - Independent review: round 1 APPROVE-WITH-FINDINGS, all 8 ACs MET; findings F1 (S8 tile non-discrimination), F2 (false townLevelSource invariant), F3 (stale comment + armed hook) + nits repaired in 7e36a61 — the load tests now pin the restored hero tile {76,68} against the bootstrap spawn tile.
 - Parent gates at 7e36a61: untagged full suite ok; `go vet` rc 0; gofmt clean; lint 0 issues; windowed cmd ok WITH real archives (AC4 included); windowed cmd without assets fails only on the pre-existing AC4 env gate; windowed scene ok without assets; just sqlc-check clean; headless no-display pin green.
 - Residual: dungeon-record restore waits on a production dungeon LevelSource (town-only disclosure); per-hero stats panel not shown (rows carry zero packs); the per-hero single_N.db enumeration lives in the blocked follow-up bean (boot: per-hero single_N.db store model).
-
-
-## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
-
-Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.
