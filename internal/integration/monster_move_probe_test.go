@@ -51,6 +51,9 @@ func TestLiveBootMonster88FutureStaysTwoTilesFromTheHeroThrough203(t *testing.T)
 	entry, entered := firstMonster88ZoneEntry(probe.rows)
 
 	// then the hero armed on the reference's tick and monster 88 stayed two tiles away through tick 203
+	if len(probe.rows) != 41 {
+		t.Fatalf("monster 88 probe rows=%d, want 41", len(probe.rows))
+	}
 	if probe.armedTick != monster88ProbeArmedTick {
 		t.Fatalf("hero ACTION_ATTACKMON armed at tick=%d, want the reference tick=%d",
 			probe.armedTick, monster88ProbeArmedTick)
