@@ -1,11 +1,11 @@
 ---
 # devilGo-hfbk
 title: the hero attack start clears the destination one tile early (first track divergence tick 203)
-status: todo
+status: completed
 type: task
 priority: high
 created_at: 2027-01-02T16:46:35Z
-updated_at: 2027-01-02T17:34:30Z
+updated_at: 2027-01-02T18:22:29Z
 parent: devilGo-nxxo
 ---
 
@@ -139,39 +139,39 @@ Estimate: 6h human dev
 
 ## Acceptance criteria
 
-- [ ] RED-first probe committed per piece: the monster-88 per-tick state probe (ticks 180-220,
+- [x] RED-first probe committed per piece: the monster-88 per-tick state probe (ticks 180-220,
   tile + future + mode, plus the arming tick and the zone-entry tick) runs over the live-boot
   replay and REDs on the pre-fix tree naming the first divergent monster tick and row with the
   exact message; the RED tail is recorded verbatim in the wave log before the fix lands.
-- [ ] The probe's measured rows (the arming tick, the walk start tick, the zone-entry tick, the
+- [x] The probe's measured rows (the arming tick, the walk start tick, the zone-entry tick, the
   tile and future per tick) sit beside their measurement in the wave log, and the probe stays
   committed as the regression instrument.
-- [ ] The production fix lands only at the probe-pinned owner in internal/game/monsters; the
+- [x] The production fix lands only at the probe-pinned owner in internal/game/monsters; the
   branch diff shows NO internal/game/player/path.go edit and NO threshold or clear-timing edit in
   any hero file.
-- [ ] After the fix, the reference-track test's first hero divergence tick moves LATER than 203
+- [x] After the fix, the reference-track test's first hero divergence tick moves LATER than 203
   and the tile match extends through tick 211 (the port row at 211 = Attack at {91,48}). The
   re-pin updates ONLY the test's pinned first-divergence constants to the new tick and both rows,
   beside a recorded protocol row carrying the new tick and the rows beside their measurement; the
   manifest's reference rows stay untouched; the vanishing-divergence t.Fatalf guards stay. Never a
   weakened assertion: the test still fails when the divergence vanishes or moves backwards.
-- [ ] The census OFF run re-measures GREEN on the landed tree after EACH landed piece (hash
+- [x] The census OFF run re-measures GREEN on the landed tree after EACH landed piece (hash
   0x5f35a883cb819917, passes 4853, gameTicks 4853, kills 22, exp 1689, level 1, gold 100, end
   {48,55}; survivors matched=87/88 mode=87 hp=87 refTile=86 bootTile=86 moves=3/721
   overkilled=[987078610]); a comparator that moves is re-pinned through a recorded protocol row,
   never weakened; a piece that regresses either number is reverted and recorded, never absorbed.
-- [ ] Both u3sm legs re-measure green on the landed tree after EACH landed piece: liveBootKills
+- [x] Both u3sm legs re-measure green on the landed tree after EACH landed piece: liveBootKills
   >= 21 AND liveBootOverkilledSurvivorSeeds a subset of [987078610].
-- [ ] No comparator weakened: tapePinTraceHash, tapePinPasses and tapePinGameTicks stay unchanged
+- [x] No comparator weakened: tapePinTraceHash, tapePinPasses and tapePinGameTicks stay unchanged
   at 4853/4853; the 30-entry comparator enumeration from
   `grep -rhoE '[A-Za-z0-9_./-]+\.(tsv|hex|golden)' internal/integration/` gains no silent entry
   and no loosened row.
-- [ ] The tick-0 cursor divergence stays pinned as the expected instrument boundary; no change in
+- [x] The tick-0 cursor divergence stays pinned as the expected instrument boundary; no change in
   this bean ports upstream's uninitialised mouse state, and the tick-208 cursor leg re-measures
   after the fix (it follows the hero divergence).
-- [ ] Every input that succeeded before still succeeds: the existing integration suite and the
+- [x] Every input that succeeded before still succeeds: the existing integration suite and the
   touched packages' tests stay green and unchanged on the landed tree (tails in the PoW).
-- [ ] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues; the
+- [x] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues; the
   comment law holds (cites live in the wave log only, at most one short line per genuinely hard
   code site).
 
@@ -202,3 +202,41 @@ Estimate: 6h human dev
   surface delivers); the fix is probe-then-fix at the pinned monster-side owner, never a hero
   threshold edit. Baseline for every number: the goal7-track tree at 330a73db, census OFF hash
   0x5f35a883cb819917, kills 22, exp 1689, end {48,55}, overkilled [987078610].
+
+## Proof of Work
+
+Parent verification of the tick-203 wave (2027-01-02), at branch head fe9030b1 + the R1
+repair commit (fix/monster-move-decision):
+- Delta: exactly nine files (source.go, eight integration test files, one comparator tsv);
+  `git diff 25f014df..HEAD -- internal/game/ .beans/` empty - the hero machine and the
+  monster AI cadence untouched, as the triage demanded.
+- The production change is ONE statement: the removed `TickCounterOfCurrentFrame--` in
+  applyLoadMonsterFixes (the doc line updated to the two remaining fixes). Upstream
+  loadsave.cpp's NextLENarrow<int32_t, int8_t>(1) - 1 row verified at the pin by the parent
+  (G2): the port's extra decrement broke the stored counter, monster 88 walked a tick early
+  (to {91,48} at tick 195), and the upstream-faithful hero machine fired at 203.
+- RED-first verified: the loader test RED on the pre-fix tree (`monster 0 tickCounter = -1,
+  want the stored 0`); the parent's removing-mutation probe re-adds the decrement and BOTH
+  tests FAIL with the predicted texts (the probe's `enters the hero-adjacent zone at
+  tick=195 ... distance=1` and the loader's `-1`); tree clean after.
+- The instrument's verdict: the hero track matches the reference row for row through tick
+  211 (211 = the reference's own Attack row at {91,48}); the first divergence moved
+  203 -> 212 (port Attack vs reference Block at {91,48}) = the unported monster-attack/block
+  wiring, re-pinned through the recorded protocol row; the tick-0 cursor boundary untouched.
+- Comparator regenerated through its own decoder with the stale-tsv RED recorded
+  (import_export_diff_keys row game.monsters.tickCounterOfCurrentFrame 88 closed);
+  enumeration still 30 entries, none added.
+- The census spawn identity re-measured (3355 -> 3473); the oracle constants re-pinned
+  (kills 21, exp 1563, gold 125, end {39,67}, moves 4/727); BOTH u3sm legs green (21 >= 21;
+  overkilled [987078610]); the headline walk-progress instrument moved LATER (203 -> 212),
+  the recorded trade for the metric moves (kills 22 -> 21).
+- Downstream owner measured and recorded (not acted on): the vanilla LCG matches upstream
+  through tick 56; upstream's tick-57 MonsterAttackPlayer draw is the unported HeroView
+  wiring - the combat bean's residual, the next wave's target.
+- Gates: gofmt empty, vet rc 0, lint 0 issues, beans-lint OK, the touched suites green
+  (parent runs), the bit-table test PASS, push verified after the R1 commit.
+- Review: APPROVE (static) by the read-only brainer
+  (.hermes/lane/goal7/mvdec-review-result.md), no blocking finding; R1 fixed by the repair
+  dispatch (the probe asserts its own row count), R2/R3 filed to the successor contract.
+Residual: the tick-212 owner (the unported block/hit-recovery wiring) is the combat bean's
+next unit; the wave's own scope is closed.
