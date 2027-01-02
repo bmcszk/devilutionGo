@@ -15,6 +15,14 @@ package player_test
 //     the hero stands on the tick numbered 15 (frames 0..15 = 16 frames).
 
 import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"math/bits"
+	"os"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/engine/animation"
@@ -23,6 +31,19 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/player"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
+
+const itemSpecialEffectFixturePath = "../../testdata/gamedata/items/itemdat_special_effects.txt"
+
+type itemSpecialEffectBinding struct {
+	constName   string
+	fixtureName string
+}
+
+type itemSpecialEffectPort struct {
+	name     string
+	source   string
+	bindings []itemSpecialEffectBinding
+}
 
 // TestAttackIsNotInstant pins the destination semantics end to end: the click
 // arms the destination and rolls nothing, the blow lands on the action frame, and
@@ -412,6 +433,21 @@ func TestBlowFindsAnInFlightMonster(t *testing.T) {
 	}
 }
 
+// TestItemSpecialEffectBitsMatchTheUpstreamTable pins every port site to the upstream enum rows.
+func TestItemSpecialEffectBitsMatchTheUpstreamTable(t *testing.T) {
+	// given the committed upstream enum table and the four production port sites
+	fixture := loadItemSpecialEffectFixture(t)
+	ports := itemSpecialEffectPorts()
+
+	// when every site's constants are compared with the fixture rows
+	drifts := compareItemSpecialEffectPorts(ports, fixture)
+
+	// then no site has drifted from the upstream bit table
+	if len(drifts) != 0 {
+		t.Fatalf("ItemSpecialEffect table drifts from the upstream fixture:\n%s", strings.Join(drifts, "\n"))
+	}
+}
+
 // countAttackStance counts the tick's announcements of a transition INTO
 // PM_ATTACK (the swing's only stance event).
 func countAttackStance(events []kernel.Event) int {
@@ -435,4 +471,289 @@ func hasModeChange(events []kernel.Event, mode entities.Mode) bool {
 	}
 
 	return false
+}
+
+func itemSpecialEffectPorts() []itemSpecialEffectPort {
+	return []itemSpecialEffectPort{
+		{
+			name: "player attack.go", source: "attack.go",
+			bindings: []itemSpecialEffectBinding{
+				{"itemQuickAttack", "QuickAttack"},
+				{"itemFastAttack", "FastAttack"},
+				{"itemFasterAttack", "FasterAttack"},
+				{"itemFastestAttack", "FastestAttack"},
+				{"itemFastHitRecovery", "FastHitRecovery"},
+				{"itemFasterHitRecovery", "FasterHitRecovery"},
+				{"itemFastestHitRecovery", "FastestHitRecovery"},
+				{"itemFastBlock", "FastBlock"},
+			},
+		},
+		{
+			name: "itemgen mods.go", source: "../../../internal/diablo/gamedata/itemgen/mods.go",
+			bindings: []itemSpecialEffectBinding{
+				{"FlagFireArrows", "FireArrows"},
+				{"FlagFireDamage", "FireDamage"},
+				{"FlagLightningDamage", "LightningDamage"},
+				{"FlagMultipleArrows", "MultipleArrows"},
+				{"FlagKnockback", "Knockback"},
+				{"FlagStealMana3", "StealMana3"},
+				{"FlagStealMana5", "StealMana5"},
+				{"FlagStealLife3", "StealLife3"},
+				{"FlagStealLife5", "StealLife5"},
+				{"FlagQuickAttack", "QuickAttack"},
+				{"FlagFastAttack", "FastAttack"},
+				{"FlagFasterAttack", "FasterAttack"},
+				{"FlagFastestAttack", "FastestAttack"},
+				{"FlagFastHitRecovery", "FastHitRecovery"},
+				{"FlagFasterHitRecovery", "FasterHitRecovery"},
+				{"FlagFastestHitRecovery", "FastestHitRecovery"},
+				{"FlagFastBlock", "FastBlock"},
+				{"FlagLightningArrows", "LightningArrows"},
+				{"FlagThorns", "Thorns"},
+				{"FlagNoMana", "NoMana"},
+				{"FlagHalfTrapDamage", "HalfTrapDamage"},
+				{"FlagTripleDemonDamage", "TripleDemonDamage"},
+				{"FlagZeroResistance", "ZeroResistance"},
+			},
+		},
+		{
+			name: "missiles add.go", source: "../../../internal/diablo/missiles/add.go",
+			bindings: []itemSpecialEffectBinding{
+				{"ItemSpecialEffectRandomArrowVelocity", "RandomArrowVelocity"},
+				{"ItemSpecialEffectQuickAttack", "QuickAttack"},
+				{"ItemSpecialEffectFastAttack", "FastAttack"},
+				{"ItemSpecialEffectFasterAttack", "FasterAttack"},
+				{"ItemSpecialEffectFastestAttack", "FastestAttack"},
+			},
+		},
+		{
+			name: "monsters levelup.go", source: "../../../internal/diablo/monsters/levelup.go",
+			bindings: []itemSpecialEffectBinding{{"noManaEffect", "NoMana"}},
+		},
+	}
+}
+
+func compareItemSpecialEffectPorts(ports []itemSpecialEffectPort, fixture map[string]uint32) []string {
+	drifts := make([]string, 0, len(ports))
+
+	for _, port := range ports {
+		drifts = append(drifts, compareItemSpecialEffectPort(port, fixture)...)
+	}
+
+	return drifts
+}
+
+func compareItemSpecialEffectPort(port itemSpecialEffectPort, fixture map[string]uint32) []string {
+	consts := parseSourceConstants(port.source)
+
+	drifts := make([]string, 0, len(port.bindings))
+
+	for _, binding := range port.bindings {
+		if drift := compareItemSpecialEffectBinding(port, binding, consts, fixture); drift != "" {
+			drifts = append(drifts, drift)
+		}
+	}
+
+	return drifts
+}
+
+func compareItemSpecialEffectBinding(
+	port itemSpecialEffectPort, binding itemSpecialEffectBinding,
+	consts, fixture map[string]uint32,
+) string {
+	want, ok := fixture[binding.fixtureName]
+	if !ok {
+		return fmt.Sprintf("%s: fixture row %s is missing", port.name, binding.fixtureName)
+	}
+
+	got, ok := consts[binding.constName]
+	if !ok {
+		return fmt.Sprintf("%s: %s is missing, want %s = %s",
+			port.name, binding.constName, binding.fixtureName, formatItemSpecialEffectBit(want))
+	}
+
+	if got != want {
+		return fmt.Sprintf("%s: %s = %s, want %s = %s",
+			port.name, binding.constName, formatItemSpecialEffectBit(got),
+			binding.fixtureName, formatItemSpecialEffectBit(want))
+	}
+
+	return ""
+}
+
+func loadItemSpecialEffectFixture(t *testing.T) map[string]uint32 {
+	t.Helper()
+
+	body, err := os.ReadFile(itemSpecialEffectFixturePath)
+	if err != nil {
+		t.Fatalf("read the ItemSpecialEffect fixture: %v", err)
+	}
+
+	return parseItemSpecialEffectFixture(t, string(body))
+}
+
+func parseItemSpecialEffectFixture(t *testing.T, body string) map[string]uint32 {
+	t.Helper()
+
+	table := map[string]uint32{}
+	for _, line := range strings.Split(body, "\n") {
+		if name, value, ok := parseItemSpecialEffectRow(strings.TrimSpace(line)); ok {
+			table[name] = value
+		}
+	}
+
+	if len(table) == 0 {
+		t.Fatal("the ItemSpecialEffect fixture parsed no rows")
+	}
+
+	return table
+}
+
+func parseItemSpecialEffectRow(line string) (string, uint32, bool) {
+	if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "//") {
+		return "", 0, false
+	}
+
+	name, expr, ok := strings.Cut(line, "=")
+	if !ok {
+		return "", 0, false
+	}
+
+	name = strings.TrimSpace(name)
+	if strings.ContainsAny(name, " \t{}(),;") {
+		return "", 0, false
+	}
+
+	value, ok := parseItemSpecialEffectValue(expr)
+
+	return name, value, ok
+}
+
+func parseItemSpecialEffectValue(expr string) (uint32, bool) {
+	expr = strings.ReplaceAll(strings.TrimSpace(expr), " ", "")
+	expr = strings.ReplaceAll(strings.TrimSuffix(expr, ","), "U", "")
+
+	if expr == "0" {
+		return 0, true
+	}
+
+	shiftText, ok := strings.CutPrefix(expr, "1<<")
+	if !ok {
+		return 0, false
+	}
+
+	shift, err := strconv.ParseUint(shiftText, 10, 32)
+	if err != nil {
+		return 0, false
+	}
+
+	return uint32(1) << uint(shift), true
+}
+
+func parseSourceConstants(path string) map[string]uint32 {
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return nil
+	}
+
+	consts := map[string]uint32{}
+	for _, decl := range file.Decls {
+		collectConstDecl(consts, decl)
+	}
+
+	return consts
+}
+
+func collectConstDecl(consts map[string]uint32, decl ast.Decl) {
+	gen, ok := decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.CONST {
+		return
+	}
+
+	for _, spec := range gen.Specs {
+		collectConstSpec(consts, spec)
+	}
+}
+
+func collectConstSpec(consts map[string]uint32, spec ast.Spec) {
+	valueSpec, ok := spec.(*ast.ValueSpec)
+	if !ok {
+		return
+	}
+
+	for i, name := range valueSpec.Names {
+		if i >= len(valueSpec.Values) {
+			continue
+		}
+
+		if value, ok := constantBitValue(valueSpec.Values[i]); ok {
+			consts[name.Name] = value
+		}
+	}
+}
+
+func constantBitValue(expr ast.Expr) (uint32, bool) {
+	switch node := expr.(type) {
+	case *ast.BasicLit:
+		return basicLitValue(node)
+	case *ast.ParenExpr:
+		return constantBitValue(node.X)
+	case *ast.CallExpr:
+		return callConstantValue(node)
+	case *ast.BinaryExpr:
+		return binaryConstantValue(node)
+	default:
+		return 0, false
+	}
+}
+
+func basicLitValue(node *ast.BasicLit) (uint32, bool) {
+	if node.Kind != token.INT {
+		return 0, false
+	}
+
+	value, err := strconv.ParseUint(node.Value, 0, 32)
+	if err != nil {
+		return 0, false
+	}
+
+	return uint32(value), true
+}
+
+func callConstantValue(node *ast.CallExpr) (uint32, bool) {
+	if len(node.Args) != 1 {
+		return 0, false
+	}
+
+	return constantBitValue(node.Args[0])
+}
+
+func binaryConstantValue(node *ast.BinaryExpr) (uint32, bool) {
+	if node.Op != token.SHL {
+		return 0, false
+	}
+
+	left, ok := constantBitValue(node.X)
+	if !ok {
+		return 0, false
+	}
+
+	right, ok := constantBitValue(node.Y)
+	if !ok {
+		return 0, false
+	}
+
+	return left << right, true
+}
+
+func formatItemSpecialEffectBit(value uint32) string {
+	if value == 0 {
+		return "0"
+	}
+
+	if value&(value-1) == 0 {
+		return "1<<" + strconv.Itoa(bits.TrailingZeros32(value))
+	}
+
+	return fmt.Sprintf("%#x", value)
 }
