@@ -8,8 +8,10 @@ tags:
     - plan:task
     - oracle
 created_at: 2026-12-31T00:00:00Z
-updated_at: 2027-01-01T12:52:50Z
+updated_at: 2027-01-02T14:36:45Z
 parent: devilGo-nxxo
+blocked_by:
+    - devilGo-hij1
 ---
 
 # The hero combat wiring replays upstream: weapon type in the attack config and the monster-attack HeroView loop
@@ -171,3 +173,21 @@ re-activates the dormant ghost id4, which the reference leaves dormant
 leg fails; weapon unit: kills 20, gold 113. The owner is the
 trajectory/object-activation coupling; both units wait on it. Full
 matrix in .hermes/lane/goal7/combat-result.md.
+
+## Census probe (parent, 2027-01-02)
+
+This bean's committed probe slice is the id4 dormancy census:
+internal/integration/liveboot_id4_census_test.go (TestLiveBootID4DormancyCensus,
+variant switch DG_ID4_CENSUS_VARIANT=hero-target). Run it OFF (PASS expected) and ON
+(RED expected, naming the arming press tick and the activation tick) after each
+landed unit; a unit lands only when the OFF run still passes (kills >= 21 AND the
+overkilled set a subset of [987078610]). Owner precision (review R-A): the id4 owner
+is object id 0, base tile {48,71}, otype 48 (OBJ_SARC), Var1=8, Var2=4 - the one
+sarcophagus record whose Var2 points at monster id 4; the wave log's {47,72} names
+the same 2x2 footprint through another cell. Also recorded (R4): the baseline's
+other skeleton-sarcophagus operate (tick 3056, object 126 at {42,72}, Var1=9,
+Var2=5) activates monster id 5, a matched reference survivor - "a skeleton
+activated" is not "id 4 activated". Residuals homed here from the census review:
+R1 (the census recorder's dead before-fields) and R2 (the census lane mirrors the
+suite lane by duplication; fold it onto the prepared-replay hook when this bean's
+probe slice next touches the lane).
