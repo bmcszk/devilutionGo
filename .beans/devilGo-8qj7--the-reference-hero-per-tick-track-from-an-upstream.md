@@ -1,11 +1,11 @@
 ---
 # devilGo-8qj7
 title: the reference hero per-tick track from an upstream reference-tape run
-status: todo
+status: completed
 type: task
 priority: high
 created_at: 2027-01-02T15:59:40Z
-updated_at: 2027-01-02T16:18:13Z
+updated_at: 2027-01-02T16:59:27Z
 parent: devilGo-nxxo
 ---
 
@@ -101,38 +101,38 @@ Out of scope (named residuals, owners unchanged):
 
 ## Acceptance criteria
 
-- [ ] The upstream-side patch lives ONLY in a throwaway worktree of the upstream clone created
+- [x] The upstream-side patch lives ONLY in a throwaway worktree of the upstream clone created
   from pin e1ad0c2b6c1721686928e9ef75fc0447037bd3f2; after the slice, `git -C
   ~/github/bmcszk/devilutionX status --porcelain` is empty and HEAD is still the pin. The game
   repo carries no C++ and no upstream code.
-- [ ] The dump run replays the PORT's tape bytes: the fixture demo_0.dmo fed to upstream is the
+- [x] The dump run replays the PORT's tape bytes: the fixture demo_0.dmo fed to upstream is the
   decode of internal/testdata/demo/demo_0.dmo.hex (79012 bytes, sha256
   d67b63989bf2a5c5a3ad648d70e824f0ba0222c5c11cd3e439669c3b8a20787b), not upstream's fixture copy;
   the decode uses the documented xxd dump format (comment lines skipped), proven by byte count and
   sha in the wave log.
-- [ ] The dump covers the whole tape: one row per game tick, row count equals the port census's
+- [x] The dump covers the whole tape: one row per game tick, row count equals the port census's
   4853 game ticks; if the two counters disagree, the offset mapping is measured and recorded in
   the manifest provenance before any tick number is pinned.
-- [ ] The committed manifest (sibling of the census fixtures, testdata of the integration package)
+- [x] The committed manifest (sibling of the census fixtures, testdata of the integration package)
   carries a provenance line naming the upstream pin e1ad0c2b6c1721686928e9ef75fc0447037bd3f2, the
   tape sha256 above, the run's end-state comparison outcome, and the mode/action NAME mapping
   (upstream player.h:109-124 and player.h:126+ vs port internal/game/entities/player.go:9-13).
-- [ ] The port-side track-diff test is RED-first, proven non-vacuous BEFORE the real row is
+- [x] The port-side track-diff test is RED-first, proven non-vacuous BEFORE the real row is
   pinned: run against a manifest whose first-divergence tick is deliberately wrong, it FAILS
   naming the correct first divergence tick and row; the RED tail is recorded verbatim in the wave
   log before the correct row lands.
-- [ ] On the landed tree the test PASSES asserting the measured divergence: the port replay's
+- [x] On the landed tree the test PASSES asserting the measured divergence: the port replay's
   track leaves the reference manifest's track, and the assertion names the first divergence tick
   and the diverging row (both committed). A mutation probe (flip or truncate the manifest row)
   REDs it naming the mismatch; both tails are in the PoW.
-- [ ] No production change beyond the test fixture: the branch diff touches only
+- [x] No production change beyond the test fixture: the branch diff touches only
   internal/integration test files, the committed manifest, and a shared xxd decode helper if one
   is missing; no game-state shape changes, so no comparator is regenerated or weakened
   (tapePinTraceHash / tapePinPasses / tapePinGameTicks stay untouched).
-- [ ] Every input that succeeded before still succeeds: the existing integration suite (census OFF
+- [x] Every input that succeeded before still succeeds: the existing integration suite (census OFF
   and ON, tape parity, oracle and fixture tests) passes unchanged on the landed tree; the only new
   failure allowed is the probe runs' recorded REDs, removed before pr-ready.
-- [ ] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues, tails
+- [x] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues, tails
   in the PoW; the divergence story and cites live in the wave log, not in code comments.
 
 ## Skills for coder
@@ -164,3 +164,39 @@ Out of scope (named residuals, owners unchanged):
   (HeadlessMode global), not a CLI flag or a dummy video driver; the dump patch in a throwaway
   upstream worktree is the decided instrument shape, and the manifest compares hero modes by NAME
   because the two engines' mode enum numbers differ.
+
+## Proof of Work
+
+Parent verification of the reference-track wave (2027-01-02), at branch head
+f3ee0842 + the R1 repair commit:
+- Test-only delta vs the stack base: `git diff --name-only bb70279f..HEAD` = the track test
+  + the manifest (two new files); no production, `.beans/`, C++, or pin/comparator path.
+- The manifest: 4904 lines (44 provenance/header + 4853 data rows), sha256 a118c47f...;
+  the raw dump 4854 lines, sha256 7c0a1215...; the provenance header carries the pin, the
+  tape sha256, the `HeroCompareResult::Same` outcome, the tick mapping (offset 0, the ESC
+  pause rows 4732..4852) and the mode/action NAME mapping.
+- Both tests PASS at HEAD (parent run): the track-diff test and the census OFF
+  (hash 0x5f35a883cb819917 unchanged, 4853/4853).
+- RED-first verified: the wrong-tick manifest RED names the computed tick and both rows;
+  the truncation probe (parent re-run, 252-line cut) REDs at tick 201 with the zero
+  reference row while naming the committed correct tick 203 rows; the manifest restored,
+  sha256 re-verified, tree clean after.
+- Measured divergence: ticks 0..202 identical; tick 203 the port attacks one tile early
+  (port mode=Attack future {90,48} vs reference Walk future {91,48} with ACTION_ATTACKMON
+  armed); first tile divergence tick 211 ({90,48} vs {91,48}); the successor directed
+  target filed ("the hero attack start clears the destination one tile early (first track
+  divergence tick 203)").
+- The ESC pause finding recorded as an observation (upstream stops processing at tick 4732;
+  the port treats the key as ClosePanels and keeps ticking); no port edit landed.
+- Upstream side clean: the throwaway worktree removed, the anchor clone re-verified clean
+  at pin e1ad0c2b6c (parent re-run: status empty, HEAD = the pin).
+- Gates: gofmt empty, vet rc 0, lint 0 issues, the touched package suite green (17.4s),
+  comment law (0 standalone comments, three given/when/then markers), the comparator
+  enumeration 29 existing + 1 new fixture, no existing comparator touched, pins 4853/4853.
+- Push verified: f3ee0842 == ls-remote; the R1 repair commit rides unpushed to the PR.
+- Review: APPROVE (static) by the read-only brainer
+  (.hermes/lane/goal7/track-review-result.md), no blocking finding; R1 fixed by the repair
+  dispatch, R2/R3/R4 are PR-body wording (carried in the body).
+Residual: the instrument's cursor-track columns diverge at tick 0 (the reference's
+uninitialised mouse position) - recorded in the manifest and the PR body, a known
+instrument boundary, not a defect.
