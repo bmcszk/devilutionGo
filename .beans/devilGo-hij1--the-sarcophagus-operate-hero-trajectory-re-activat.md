@@ -5,18 +5,7 @@ status: completed
 type: bug
 priority: high
 created_at: 2027-01-02T13:49:20Z
-updated_at: 2027-01-02T14:36:45Z
-parent: devilGo-ok51
----
-
----
-# devilGo-hij1
-title: the sarcophagus operate + hero trajectory re-activate the dormant ghost monster id4 the reference leaves dormant
-status: todo
-type: bug
-priority: high
-created_at: 2027-01-02T13:49:20Z
-updated_at: 2027-01-02T14:04:53Z
+updated_at: 2027-01-02T16:11:05Z
 parent: devilGo-ok51
 ---
 

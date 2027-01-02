@@ -8,10 +8,10 @@ tags:
     - plan:task
     - oracle
 created_at: 2026-12-31T00:00:00Z
-updated_at: 2027-01-02T15:59:39Z
+updated_at: 2027-01-02T16:11:06Z
 parent: devilGo-nxxo
 blocked_by:
-    - devilGo-hij1
+    - devilGo-8qj7
 ---
 
 # The hero combat wiring replays upstream: weapon type in the attack config and the monster-attack HeroView loop
@@ -215,3 +215,15 @@ internal/game/player/attack.go was off by 6 (the correction was part of the
 reverted slice-1 patch; it needs its own RED-first landing). No pin or comparator
 moved. Next owner filed: the reference hero per-tick track from an upstream
 reference-tape run (the trajectory bisect instrument).
+
+## Census probe residual (the defense-row review R1, 2027-01-02)
+
+The census extension's resolved-blow verdict column keys the
+KindMonsterAttacked bucket on event.A, which carries the TARGET's id
+(coreai.MyPlayerID = 0 for every hero blow), not the attacker's - under any
+bound HeroView the column reads all-false even when blows land (a
+regression-blind verdict column). It does not affect the baseline (count 0, hash
+unchanged) or the dormancy guard. Home: the successor census wave extends
+id4Attack with a per-id blow count joined on tick and the melee action frame
+(the minimal shape; changing the production event's A payload would need a
+protocol row). Full shape: .hermes/lane/goal7/herocombat-review-result.md.
