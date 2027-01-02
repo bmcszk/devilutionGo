@@ -47,7 +47,6 @@
 # (upstream actions with no port constant keep their own name; the port models none of them.)
 #
 # Columns: tick tile_x tile_y future_x future_y mode action p1 p2 p3 p4 cursor_x cursor_y cursor_object
-# Provenance sha of this manifest's rows is pinned by the track-diff test's first-divergence tick.
 tick	tile_x	tile_y	future_x	future_y	mode	action	p1	p2	p3	p4	cursor_x	cursor_y	cursor_object
 0	77	46	77	46	PM_STAND	ACTION_NONE	0	0	0	0	66	47	-1
 1	77	46	77	46	PM_STAND	ACTION_NONE	0	0	0	0	66	47	-1
