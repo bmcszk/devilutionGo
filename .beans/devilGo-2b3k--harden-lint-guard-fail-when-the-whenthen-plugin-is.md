@@ -7,7 +7,7 @@ priority: normal
 tags:
     - tooling
 created_at: 2026-10-27T13:04:56Z
-updated_at: 2026-10-29T15:21:06Z
+updated_at: 2027-01-01T14:45:28Z
 parent: devilGo-1n0a
 ---
 
@@ -91,3 +91,8 @@ Python pass, not a YAML parser; it aborts if the token survives, so a config
 reshuffle fails loudly instead of silently linting the wrong rule set.
 
 Refs: devilGo-yuqk (whenthen gate adoption)
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): DRIFTED
+
+Guard landed (829fd12) then superseded by the stronger vanilla fail-closed lint oracle + direct lint.sh CI step; the lint-oracle.sh deliverable existed only untracked at closure. Goal preserved by the superseding design.

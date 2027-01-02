@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T14:07:52Z
-updated_at: 2026-12-29T14:08:07Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-gtir
@@ -107,3 +107,8 @@ Go stdlib only. ebiten untouched.
 - [ ] automaticMove places the cursor-held item automatically per upstream's rules with a RED (no free slot: the move, not a silent drop)
 - [ ] Every input that succeeded before still succeeds (the before/after table)
 - [ ] gofmt + vet + the touched packages' slice tests green (ulimit-wrapped)
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+targets landed (AutoEquip/AutoPlace/Belt/GoldAutoPlace) but no modifier-driven automaticMove dispatch; inputbridge commands carry no modifier fields

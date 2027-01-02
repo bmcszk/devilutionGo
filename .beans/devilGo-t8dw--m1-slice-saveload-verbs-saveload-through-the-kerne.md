@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-19T22:32:39Z
-updated_at: 2026-11-20T00:14:27Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-6xu2
 blocked_by:
     - devilGo-6851
@@ -82,3 +82,8 @@ stdlib + the repo persist/sqlite stack as-is; no new dependencies.
 - Parent re-ran gates at 5ef28dc: gofmt clean, go vet rc0, lint.sh 0 issues, go test ./... -count=1 54 pkgs ok / 0 FAIL, beans-lint OK. Determinism OPERATOR-CHECK (review's own command, post-mkdir): three runs f1ae95a0fd73… byte-identical — trail unchanged, save/load state-equivalent.
 - Cross-review: brainer APPROVE, 9/9 claims PASS (.hermes/lane/ftbu-m1/harness.s5b.review.md). Findings F1-F4 all non-blocking with named dispositions: F1/F2 pack-parity bytes + cross-connection durability land with the hero-persistence bean; F3 wrap the real error when the slotArchive fill graduates from harness glue; F4 level-seed tail is a recorded deviation, persist lane reconciles the block format before any byte-parity claim.
 - Residual: F1-F4 dispositions above (none blocking); D1/D2 registry waves remain filed as drafts.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

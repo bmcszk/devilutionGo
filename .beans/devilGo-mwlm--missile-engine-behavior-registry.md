@@ -9,7 +9,7 @@ tags:
     - phase-2
     - missiles
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-03T00:57:48Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-7be9
@@ -138,3 +138,8 @@ unported Hellfire processFns dispatch to unportedProcess
 
 Residual: the ProcessMissiles timer advance and the unported Hellfire processFns
 remain upgrade paths, recorded as decisions rather than defects.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+Slice-3c commit hash resolves nowhere; PR #18 landed as squash 797c8c2 and the 3c substance is in-tree.

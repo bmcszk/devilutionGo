@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-29T14:07:52Z
-updated_at: 2026-12-29T14:08:07Z
+updated_at: 2027-01-01T12:52:08Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-gtir
@@ -113,3 +113,8 @@ kit bean's).
 - [ ] CheckInvPaste drops the held item per upstream (the cursor-held item lands on the grid/belt per the upstream paste rules) with a RED
 - [ ] Every input that succeeded before still succeeds (the before/after table)
 - [ ] gofmt + vet + the touched packages' slice tests green (ulimit-wrapped)
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+paste mechanics landed (hold.go PutInGrid/PutInBelt/pasteGold/pasteItem) but CheckInvPaste dispatch absent: panel press falls through to KindInventorySwallow (action.go:76)

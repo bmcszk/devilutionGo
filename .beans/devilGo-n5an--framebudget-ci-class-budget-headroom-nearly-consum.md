@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-11-26T00:36:31Z
-updated_at: 2026-12-01T20:50:24Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-ok51
 ---
 
@@ -54,3 +54,8 @@ Filed 2026-11-25 from PR #86's CI failure + documented re-run. Deep triage DONE 
 - Parent gate re-run at 95d6c24: gofmt empty; builds + vet both tags rc0; lint 0 issues; untagged suite 54 pkgs ok; windowed pair ok; beans-lint OK (238).
 - AC3 evidence + honest deviation: the PR's own CI run 45881359741 ran the changed gate on the untouched tree - `ok github.com/bmcszk/devilutionGo/internal/integration 6.978s` inside `go test ./...`, run green (https://github.com/bmcszk/devilutionGo/actions/runs/45881359741). The pass log does NOT carry the per-pass p95 lines: pass-mode t.Logf output is hidden without -v, so the AC's "names its class in the pass log" clause is unobservable on a green default run. The quoted-both-passes evidence exists in the wave log's local CI=true run (2 passes, both quoted). Recorded as a parent-accepted deviation of the AC's letter; the intent (first CI run green on the untouched tree) is met. If the class line is wanted in CI pass logs, that is a -v/print follow-up, filed nowhere yet - noted here.
 - Residual: 5 same-day CI runs remain a small sample (the fix is robust to it by design - min-of-2 re-derives nothing); the deferred CI-telemetry-trail follow-up bean is named in the triage and filed nowhere yet.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

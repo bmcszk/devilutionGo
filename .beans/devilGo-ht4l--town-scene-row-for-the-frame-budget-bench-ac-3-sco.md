@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-20T01:33:46Z
-updated_at: 2026-11-20T12:34:29Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-1n0a
 blocked_by:
     - devilGo-prcc
@@ -58,3 +58,8 @@ stdlib only.
 - Review: brainer APPROVE 8/8 (harness.ht4l.review.md) — method shared with the cathedral row (no duplication), scene honest (retail records; disclosed CEL remap F1-low pending the town CEL corpus commit), row-table refactor diff-verified non-weakening, RED honest, scope integration-only.
 - AC-3 wave gate (the frame-budget bean) scope now evidenced by both rows; F1 disposition: commit the town CEL when the corpus lane lands it, drop the remap.
 - Residual: none blocking; town CEL corpus item named above.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

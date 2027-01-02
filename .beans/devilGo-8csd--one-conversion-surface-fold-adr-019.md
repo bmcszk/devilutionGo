@@ -8,7 +8,7 @@ tags:
     - tooling
     - plan:task
 created_at: 2026-11-05T21:40:03Z
-updated_at: 2026-12-01T20:50:15Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-ftbu
 ---
 
@@ -86,3 +86,8 @@ Every fold surface shipped through user merges: ADR-019 inventory + ADR draft (#
 - ADR-020 wave's then-unprovable ACs (the goldens recipe checks) closed in the same week: the spelldat drift root was fixed upstream (devilGo-49ph option 1 landed bf36612 / PR #39), after which recipe and generator re-proofs ran clean (postmerge54 worker log).
 
 Residual: none for the epic scope as written (the ADR-019 GOAL: ONE conversion surface). The persist-hardening follow-ups (spawn stash row model / ExportStash asymmetry draft) are tracked as their own beans under the persistence feature.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

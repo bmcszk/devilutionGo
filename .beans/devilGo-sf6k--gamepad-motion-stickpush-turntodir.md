@@ -9,7 +9,7 @@ tags:
     - phase-1
     - input
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-12T20:14:10Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-k736
 ---
 
@@ -98,3 +98,8 @@ controller_motion.cpp:232 (dispatch phrasing said the inverse; code wins).
 Deferred to k736 wiring lane: real axis reads, ScaleJoystickAxes/deadzone,
 AxisDirectionRepeater, game-UI handler plumbing; quasilyte
 ebitengine-input belongs to that lane, not this one.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

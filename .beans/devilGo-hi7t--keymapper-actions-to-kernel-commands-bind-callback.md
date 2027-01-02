@@ -3,8 +3,9 @@
 title: Keymapper actions to kernel commands (bind callbacks + window routing)
 status: draft
 type: task
+priority: normal
 created_at: 2026-11-26T21:22:36Z
-updated_at: 2026-11-26T21:22:36Z
+updated_at: 2027-01-01T12:52:14Z
 parent: devilGo-k736
 ---
 
@@ -28,3 +29,8 @@ Defaults live at InitKeymapActions call sites (diablo.cpp:1839-2157). The model 
 
 ## Triage
 Split out of devilGo-t4fz by the Options-slice combined triage (task-opts-triage-brainer, 2026-11-26); blocked by the inventory/character panel beans it needs (parent resolves ids at claim time).
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+keymapper model landed via completed controls bean, zero consumers; premise holds (panel beans missing) — stays blocked draft

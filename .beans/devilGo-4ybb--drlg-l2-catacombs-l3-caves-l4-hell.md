@@ -9,7 +9,7 @@ tags:
     - phase-2
     - drlg
 created_at: 2026-10-15T16:35:17Z
-updated_at: 2026-11-09T20:03:25Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-97mn
 blocked_by:
     - devilGo-76tu
@@ -388,3 +388,8 @@ l2 `drlg_l2.cpp:1657-1681`) into `ExpandPieces`; the gate then goes green.
 - Cross-line: dpiece/pass3 layer (dPiece/dSpecial, DRLG_LPass3, InitDungeonPieces+ExpandPieces) landed via PR #41/#42; `TestDPieceParity` green on master (3.20s).
 
 Residual: whatever still needs landing lives in the milestone's own beans (hive corpus beyond 17-20 silver labs belongs to its own wave tracker) - nothing on this bean's corpus matrix.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: high
 created_at: 2026-10-23T19:55:42Z
-updated_at: 2026-10-29T16:04:49Z
+updated_at: 2027-01-01T14:45:30Z
 parent: devilGo-p1t8
 ---
 
@@ -100,3 +100,8 @@ corruption), missiles/process.go:23-32+252-262 (3 stacked blocks, DontMove-
 OnFailedProbe doc inside MoveMissile), collision.go:80-86 (truncated mid-
 sentence). Same debris flagged FIX_FIRST in the PR review. Repair pass
 still owed: keep the cited line, delete the orphan duplicate.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): CITE-STALE
+
+Cited paths (spelldata.go, mana.go, collision.go) moved/renamed since close; claims held for the pre-restructure tree.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-26T12:15:57Z
-updated_at: 2026-11-26T18:12:46Z
+updated_at: 2027-01-01T14:45:29Z
 parent: devilGo-qbiy
 ---
 
@@ -53,3 +53,8 @@ Scoping DONE by the gate-parity review round 1 (task-gp-review-brainer, NB-1 fin
 - Review (task-fimg-review-brainer): **APPROVE, no blocking findings** - semantics verified per-pixel (all three deleted loops were the same NRGBA SetNRGBA shape; nrgbaOf is a pure same-width field copy), PNG byte-transparency traced through the stdlib png writer (dynamic *image.NRGBA fast path, no per-pixel conversion), API name/doc/placement per the file-layout and funcorder laws.
 - Parent gate re-run at 59bdb83: gofmt empty; builds + vet both tags rc0; lint 0 issues; untagged suite 54 ok; windowed pair ok (env -u form); beans-lint OK (238); clean-clone oracle rc0 (50 internal pkgs).
 - Residual: none. The deleted cmd-side helper's "unexported there" comment died with the loop, as it should.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

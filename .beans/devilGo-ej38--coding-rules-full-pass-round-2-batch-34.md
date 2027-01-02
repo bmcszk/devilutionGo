@@ -1,11 +1,11 @@
 ---
 # devilGo-ej38
 title: 'coding-rules full pass round 2: batch 3/4'
-status: completed
+status: scrapped
 type: task
 priority: normal
 created_at: 2026-10-21T16:01:14Z
-updated_at: 2026-10-22T08:36:22Z
+updated_at: 2027-01-01T14:45:57Z
 parent: devilGo-kefy
 ---
 
@@ -50,3 +50,12 @@ Reviewed by brainer (pi `--model _glm_first`, session devilGo-kefy-triage-1) on 
 ## AUDIT (brainer 2026-10-24, beans-completion audit vs tree)
 AUDIT note (brainer 2026-10-24): same as iw3r — literal 26/26 AC unmet,
 superseded by kc11/lu2v coverage. No artifact gap in tree.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): DRIFTED
+
+5/26 verdicts at close (commit subject itself records it); headline AC unmet; superseded by the kc11/lu2v real sweeps.
+
+## Reasons for Scrapping
+
+Closed with the headline AC unmet (5 of 26 verdicts at close) and superseded by the real sweeps kc11/lu2v. The PoW was honest; the completed status overstated the AC. Scrapped per the 2027-01-01 closure audit.

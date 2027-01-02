@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: low
 created_at: 2026-10-28T16:35:33Z
-updated_at: 2026-10-28T17:11:36Z
+updated_at: 2027-01-01T14:45:28Z
 parent: devilGo-5wsb
 ---
 
@@ -77,3 +77,8 @@ Delegated read-only brainer audit (pi session `devilGo-5wsb-beansaudit`, report 
 line counting. Sheet support for CL2 is therefore structure-only — real per-frame-dims CL2
 sheets cannot be decoded faithfully through this API yet. Recorded in code on `DecodeCL2` by
 `devilGo-260w`; per-frame dims tracked for the renderer port.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

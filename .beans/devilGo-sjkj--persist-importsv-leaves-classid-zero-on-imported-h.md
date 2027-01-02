@@ -5,7 +5,7 @@ status: completed
 type: bug
 priority: high
 created_at: 2026-11-09T20:58:46Z
-updated_at: 2026-11-09T23:39:49Z
+updated_at: 2027-01-01T14:45:31Z
 parent: devilGo-6xu2
 ---
 
@@ -106,3 +106,8 @@ parent [Persistence: .sv byte-compat + SQLite store + pfile lifecycle](.beans/de
 - The row-truth design: heroes row duplicates two pack fields (name, class) so a character-select list can read rows without decoding packs - mirrors upstream's Game2UiPlayer (pfile.cpp:215). Deviation: none; the fix restores 1:1 with upstream's row fill.
 
 Residual: none for this bean.
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): VERIFIED
+
+Wave batch re-verified the PoW claims against the live tree: named symbols/files present, cited tests exist, targeted package tests green.

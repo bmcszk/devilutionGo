@@ -5,8 +5,8 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-28T19:09:12Z
-updated_at: 2026-12-28T19:09:16Z
-parent: devilGo-i56j
+updated_at: 2027-01-01T12:52:43Z
+parent: devilGo-nxxo
 ---
 
 ## Triage
@@ -32,3 +32,8 @@ RED: create a hero, read InvList[0].Value, expect the starting gold (100). Fix t
 ## Libraries
 
 - github.com/hajimehoshi/ebiten/v2 (already in go.mod) + stdlib
+
+
+## AUDIT (ledger-audit-campaign, 2027-01-01, HEAD 9ce1c39): STILL-LIVE
+
+heroitems.go:177 still writes stack.Ivalue=gold; readers use Value (inventory/gold.go:44), so the fresh-hero pile reads 0; test never asserts InvList.Value

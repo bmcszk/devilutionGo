@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: high
 created_at: 2026-11-06T23:11:39Z
-updated_at: 2026-12-01T20:50:25Z
+updated_at: 2027-01-01T14:45:57Z
 parent: devilGo-97mn
 ---
 
@@ -94,3 +94,10 @@ DoLighting only ever brightens; my first crypt/only-brightens tests assumed a lo
 - /home/blaze/.agents/skills/go-dev/SKILL.md — read fully BEFORE acting
 - /home/blaze/.agents/skills/go-tests/SKILL.md — read fully BEFORE acting
 - `~/.agents/skills/ponytail/SKILL.md` — read fully BEFORE acting
+
+
+## CLOSE-AUDIT (closure-audit-campaign, 2027-01-01, HEAD 1d42a22): GATE-INCOMPLETE
+
+Substance verified (DoLighting/ApplyLights, 79 tests green); PoW lacks a Residual line - recorded here.
+
+Residual: none in code - the PoW's missing Residual line is supplied by the 2027-01-01 close-audit note above.
