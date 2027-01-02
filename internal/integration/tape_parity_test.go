@@ -2,8 +2,6 @@ package integration_test
 
 import (
 	"bytes"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/bmcszk/devilutionGo/internal/diablo/controls"
@@ -28,7 +26,6 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/player"
 	"github.com/bmcszk/devilutionGo/internal/game/session"
-	"github.com/bmcszk/devilutionGo/internal/game/testsupport"
 	"github.com/bmcszk/devilutionGo/internal/game/vision"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 	"github.com/bmcszk/devilutionGo/internal/light"
@@ -94,6 +91,7 @@ type tapeLane struct {
 	state    *world.State
 	registry *gamemonsters.Registry
 	floor    *items.Registry
+	objects  *objects.Registry
 	hero     *entities.Player
 	view     *session.Session
 	player   *player.Session
@@ -125,6 +123,15 @@ type repeatRequest struct {
 type tapeLaneWiring int
 
 // tapeSession is the boot's half: the lane plus the kernel it feeds.
+// tapeLaneHooks are the seams a probe binds into the shared lane build: the
+// hero surface the AI reads, and the handlers around the click handler.
+type tapeLaneHooks struct {
+	heroes       func(*entities.Player) coreai.HeroView
+	beforeClicks func(*kernel.Kernel, *tapeLane)
+	afterClicks  func(*kernel.Kernel, *tapeLane)
+	afterPlayers func(*kernel.Kernel, *tapeLane)
+}
+
 type tapeSession struct {
 	lane   *tapeLane
 	kernel *kernel.Kernel
@@ -292,7 +299,15 @@ func replayTheTapePrepared(
 ) tapeRun {
 	t.Helper()
 
-	src := newTapeLaneFrom(t, source, wiring)
+	return replayTheTapeWith(t, source, wiring, tapeLaneHooks{}, prepare)
+}
+
+func replayTheTapeWith(
+	t *testing.T, source gamesave.Source, wiring tapeLaneWiring, hooks tapeLaneHooks, prepare func(*tapeLane),
+) tapeRun {
+	t.Helper()
+
+	src := newTapeLaneWith(t, source, wiring, hooks)
 	if prepare != nil {
 		prepare(src.lane)
 	}
@@ -322,6 +337,14 @@ func replayTheTapePrepared(
 func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring) tapeSession {
 	t.Helper()
 
+	return newTapeLaneWith(t, source, wiring, tapeLaneHooks{})
+}
+
+func newTapeLaneWith(
+	t *testing.T, source gamesave.Source, wiring tapeLaneWiring, hooks tapeLaneHooks,
+) tapeSession {
+	t.Helper()
+
 	loaded, ok := source.Loaded()
 	if !ok {
 		t.Fatal("the production import could not decode the boot save")
@@ -331,6 +354,9 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	state := world.NewState()
 	floor := items.NewRegistry(state)
 	aiWorld := coreai.StateWorld{State: state, Sight: coreai.NewSight(state)}
+	if hooks.heroes != nil {
+		aiWorld.Heroes = hooks.heroes(loaded.Hero)
+	}
 	registry, streams := tapeRegistry(t, state, floor, loaded.Hero, wiring, tapeLevelTypes(t, source, loaded), aiWorld)
 	state.SetMonsterView(registry)
 
@@ -342,7 +368,7 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 	objectRegistry := objects.NewRegistry(state)
 
 	lane := &tapeLane{
-		state: state, registry: registry, floor: floor, hero: loaded.Hero,
+		state: state, registry: registry, floor: floor, objects: objectRegistry, hero: loaded.Hero,
 		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Objects: objectRegistry, Hero: loaded.Hero},
 		visions: visions, lights: lights, kernel: k, streams: streams,
 		probe: cursor.NewStateProbe(state, registry).WithItems(floor).WithObjects(objectRegistry),
@@ -350,39 +376,64 @@ func newTapeLaneFrom(t *testing.T, source gamesave.Source, wiring tapeLaneWiring
 
 	lane.view.Vision = vision.NewSessionVision(visions)
 
-	// the hero's destination machine: the click verbs and the per-tick pass that
-	// executes them at the action frame
-	lane.player = player.New(state, loaded.Hero, player.Options{
+	lane.player = newTapePlayer(t, lane, loaded, aiWorld)
+	if !lane.player.SetPlrAnims() {
+		t.Fatal("SetPlrAnims refused the committed class row")
+	}
+	registerTapeHandlers(t, k, lane, hooks)
+	session.RegisterHydrate(k, lane.view, fixedSpanSource{loaded: loaded})
+	vision.Register(k, state, visions, lights)
+
+	return tapeSession{lane: lane, kernel: k}
+}
+
+// newTapePlayer is the hero's destination machine: the click verbs and the
+// per-tick pass that executes them at the action frame.
+func newTapePlayer(
+	t *testing.T, lane *tapeLane, loaded session.Loaded, aiWorld coreai.StateWorld,
+) *player.Session {
+	t.Helper()
+
+	registry, state := lane.registry, lane.state
+
+	return player.New(state, loaded.Hero, player.Options{
 		Anims:        warriorAnimSource{class: int(loaded.Hero.Class)},
 		Targets:      tapeTargets{registry: registry},
 		BlowOutcome:  tapeBlowOutcome(registry, loaded.Hero),
 		DamageWeapon: tapeDamageWeapon(loaded.Hero),
-		Pickup:       tapePickup{floor: floor, state: state, hero: loaded.Hero, streams: streams},
-		AutoPickup:   tapeAutoGold(t, floor, state, loaded.Hero, streams).Collect,
-		MoveVision:   func(tile world.Tile) { vision.ChangeXY(visions, tile) },
+		Pickup:       tapePickup{floor: lane.floor, state: state, hero: loaded.Hero, streams: lane.streams},
+		AutoPickup:   tapeAutoGold(t, lane.floor, state, loaded.Hero, lane.streams).Collect,
+		MoveVision:   func(tile world.Tile) { vision.ChangeXY(lane.visions, tile) },
 		Operate: inputbridge.NewObjectOperator(inputbridge.ObjectOperateConfig{
-			Objects: objectRegistry, State: state, Floor: floor, Streams: streams, Monsters: registry,
+			Objects: lane.objects, State: state, Floor: lane.floor, Streams: lane.streams, Monsters: registry,
 			AIWorld: aiWorld, Corpus: loadParityCorpus(t), Env: diabloitems.DropEnv{Spawn: true},
 			Level: func() int { return referenceDungeonLevel },
 			Hero:  itemgen.HeroStats{MaxManaBase: loaded.Hero.MaxManaBase, MaxHPBase: loaded.Hero.MaxHPBase},
 		}),
 	})
+}
 
-	if !lane.player.SetPlrAnims() {
-		t.Fatal("SetPlrAnims refused the committed class row")
+// registerTapeHandlers wires the lane's handlers, with the hooks around the click
+// handler the probe needs to see the arming before the destination machine does.
+func registerTapeHandlers(t *testing.T, k *kernel.Kernel, lane *tapeLane, hooks tapeLaneHooks) {
+	t.Helper()
+
+	if hooks.beforeClicks != nil {
+		hooks.beforeClicks(k, lane)
 	}
-
 	player.RegisterClicks(k, lane.player)
+	if hooks.afterClicks != nil {
+		hooks.afterClicks(k, lane)
+	}
 	player.RegisterPlayers(k, lane.player)
-	items.Register(k, floor)
+	if hooks.afterPlayers != nil {
+		hooks.afterPlayers(k, lane)
+	}
+	items.Register(k, lane.floor)
 	// The award rides the per-tick pass that kills (ADR-018 law 3): registration order is run order.
-	dmonsters.RegisterExperienceOn(k, kernel.KindProcessPlayers, registry, loaded.Hero, dmonsters.ProgressionConfig{
+	dmonsters.RegisterExperienceOn(k, kernel.KindProcessPlayers, lane.registry, lane.hero, dmonsters.ProgressionConfig{
 		Ladder: chainLadder(t), Vitals: chainVitals(), Flags: enums.SimFlags{Spawn: true},
 	})
-	session.RegisterHydrate(k, lane.view, fixedSpanSource{loaded: loaded})
-	vision.Register(k, state, visions, lights)
-
-	return tapeSession{lane: lane, kernel: k}
 }
 
 func registerTapeLane(k *kernel.Kernel, registry *gamemonsters.Registry, aiWorld coreai.World, wiring tapeLaneWiring) {
@@ -835,165 +886,4 @@ func walkingDistance(a, b world.Tile) int {
 		dy = -dy
 	}
 	return max(dx, dy)
-}
-
-func exportTapeSession(t *testing.T, run tapeRun) []byte {
-	t.Helper()
-
-	return writeAndReadTapeArchive(t, tapeSaveRequest(t, run))
-}
-
-// exportTapeArchive writes the replayed session's archive and returns its path: the
-// oracle compares two whole archives, so it needs the file, not the decoded entry.
-func exportTapeArchive(t *testing.T, run tapeRun) string {
-	t.Helper()
-
-	request := tapeSaveRequest(t, run)
-
-	path, err := persist.SaveNamespace{Spawn: true}.SavePath(t.TempDir(), 0, persist.DemoActualPrefix(0))
-	if err != nil {
-		t.Fatalf("actual archive path: %v", err)
-	}
-
-	if err := persist.WriteHeroDemoArchive(path, request.Mode, request); err != nil {
-		t.Fatalf("WriteHeroDemoArchive: %v", err)
-	}
-
-	return path
-}
-
-// tapeSaveRequest builds the composer's input from a replayed session.
-func tapeSaveRequest(t *testing.T, run tapeRun) persist.SaveGameDataRequest {
-	t.Helper()
-
-	level, levelType, _ := run.lane.state.Level()
-	heroTile := run.lane.state.Hero()
-
-	hero := *run.lane.hero
-	hero.PlrLevel = uint8(level)
-
-	request, err := persist.SaveRequestFromSession(persist.SessionState{
-		Mode: referenceMode,
-		Header: persist.GameHeader{
-			Spawn: true, CurrLevel: uint32(level), LevelType: uint32(levelType),
-			ViewX: int32(heroTile.X), ViewY: int32(heroTile.Y),
-		},
-		Hero: persist.PlayerRecord{
-			Player: hero, Mode: referenceMode,
-			// The derived words are the save's own: re-deriving them would write words
-			// the save never held.
-			Words: referenceBlockWords(t),
-		},
-		LevelSeed:      run.lane.state.LoadedLevelSeed(),
-		LevelType:      int32(levelType),
-		HeroTile:       heroTile,
-		KillCounts:     run.lane.state.KillCounts(),
-		Monsters:       tapeMonsters(run.lane.registry),
-		Grid:           run.lane.state.Grid(),
-		DroppedItems:   tapeDroppedItems(run.lane.floor),
-		UniqueItemFlag: make([]bool, persist.UniqueItemFlagSlots),
-		Quests:         chainQuests(t),
-		AutomapActive:  true,
-		AutoMapScaleX:  referenceAutoMapScale,
-		// The store counters are the reference census's: the lane has no live stock
-		// (home: the stores feature).
-		PremiumCount: referencePremiumCount,
-		PremiumLevel: referencePremiumLevel,
-	})
-	if err != nil {
-		t.Fatalf("SaveRequestFromSession: %v", err)
-	}
-
-	return request
-}
-
-func writeAndReadTapeArchive(t *testing.T, request persist.SaveGameDataRequest) []byte {
-	t.Helper()
-
-	path, err := persist.SaveNamespace{Spawn: true}.SavePath(t.TempDir(), 0, persist.DemoActualPrefix(0))
-	if err != nil {
-		t.Fatalf("actual archive path: %v", err)
-	}
-
-	if err := persist.WriteHeroDemoArchive(path, request.Mode, request); err != nil {
-		t.Fatalf("WriteHeroDemoArchive: %v", err)
-	}
-
-	entry, err := persist.ReadArchiveEntry(
-		persist.LegacySVStore{Path: path, Mode: request.Mode}, persist.GameEntryName)
-	if err != nil {
-		t.Fatalf("read exported game entry: %v", err)
-	}
-
-	return entry
-}
-
-// tapeMonsters freezes the registry's live monsters in id order, with the
-// row-derived values SaveMonster reads from the data tables.
-func tapeMonsters(registry *gamemonsters.Registry) []persist.SessionMonster {
-	live := make([]persist.SessionMonster, 0, registry.Count())
-
-	for id := range registry.Count() {
-		monster, ok := registry.At(id)
-		if !ok {
-			continue
-		}
-
-		stats, ok := registry.Type(id)
-		if !ok {
-			continue
-		}
-
-		live = append(live, persist.SessionMonster{
-			ID: uint32(id), Monster: *monster,
-			Derived: persist.MonsterDerived{Level: int8(stats.Level), Experience: uint16(stats.Experience)},
-		})
-	}
-
-	return live
-}
-
-func tapeDroppedItems(floor *items.Registry) *persist.DroppedItems {
-	block := persist.DroppedItems{ActiveCount: floor.Count()}
-
-	for _, index := range floor.ActiveIndexes()[:block.ActiveCount] {
-		item, ok := floor.At(index)
-		if !ok {
-			continue
-		}
-
-		block.Records = append(block.Records, persist.ItemSaveFromEntities(item).Encode(referenceMode))
-	}
-
-	return &block
-}
-
-func readTapeFixture(t *testing.T) []byte {
-	t.Helper()
-
-	body, err := os.ReadFile(filepath.Clean(tapePinFixturePath))
-	if err != nil {
-		t.Fatalf("read committed tape: %v", err)
-	}
-
-	raw, err := testsupport.DecodeXXD(body)
-	if err != nil {
-		t.Fatalf("decode committed tape: %v", err)
-	}
-
-	return raw
-}
-
-// referenceBlockWords reads the reference block's derived words off the committed
-// save through the production import.
-func referenceBlockWords(t *testing.T) persist.PlayerBlockWords {
-	t.Helper()
-
-	words := referenceSource(t).Span().Words
-
-	if words.AFNum == 0 {
-		t.Fatal("the reference block carries no _pAFNum: the import decoded nothing")
-	}
-
-	return words
 }

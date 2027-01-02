@@ -8,10 +8,10 @@ tags:
     - plan:task
     - oracle
 created_at: 2026-12-31T00:00:00Z
-updated_at: 2027-01-02T14:36:45Z
+updated_at: 2027-01-02T16:11:06Z
 parent: devilGo-nxxo
 blocked_by:
-    - devilGo-hij1
+    - devilGo-8qj7
 ---
 
 # The hero combat wiring replays upstream: weapon type in the attack config and the monster-attack HeroView loop
@@ -191,3 +191,39 @@ activated" is not "id 4 activated". Residuals homed here from the census review:
 R1 (the census recorder's dead before-fields) and R2 (the census lane mirrors the
 suite lane by duplication; fold it onto the prepared-replay hook when this bean's
 probe slice next touches the lane).
+
+## Wave note (the defense-row wave, 2027-01-02)
+
+The census-guard wave re-tested the full-faithful hypothesis and it is NOT borne
+out: the HeroView unit (block + hit recovery + DoBlock/DoGotHit wear rows + both
+live-root bindings, RED-first per row, compile + behavioral REDs dated in the
+wave log) measured kills 21, gold 117, overkilled [987078610 1893935951], id4
+activates t3314 (arming press t3297, object 0, cursor {48,71}, hero {45,69}) -
+REVERTED. The weapon unit (the Diablo hand -> WeaponType helper at both roots;
+triage premise corrected: tapeRegistry's Weapon feeds BOTH the lane kill verb and
+the action-frame blow, no third site) measured kills 20, gold 113 (the candidate-8
+lead re-confirmed), overkilled +1893935951, id4 activates t3438 (arming press
+t3414, hero {43,70}) - REVERTED. The combined wiring already failed as the pickup
+wave's candidate 9. The divergence is now measured per unit: every combat-wiring
+shape moves the hero onto the object-0 press from a DIFFERENT tile, so the owner
+is the hero per-tick trajectory itself, not any single wiring row. Landed for
+keeps: the census extension (hero-target actor rows, StartAttacks, the
+KindMonsterAttacked count), the shared-lane fold, and the tape-export test
+relocation (commit fc8eeb6d, test-only, pushed; pre-push suite green). FINDING
+recorded as its own bug bean: the ItemSpecialEffect bit table in
+internal/game/player/attack.go was off by 6 (the correction was part of the
+reverted slice-1 patch; it needs its own RED-first landing). No pin or comparator
+moved. Next owner filed: the reference hero per-tick track from an upstream
+reference-tape run (the trajectory bisect instrument).
+
+## Census probe residual (the defense-row review R1, 2027-01-02)
+
+The census extension's resolved-blow verdict column keys the
+KindMonsterAttacked bucket on event.A, which carries the TARGET's id
+(coreai.MyPlayerID = 0 for every hero blow), not the attacker's - under any
+bound HeroView the column reads all-false even when blows land (a
+regression-blind verdict column). It does not affect the baseline (count 0, hash
+unchanged) or the dormancy guard. Home: the successor census wave extends
+id4Attack with a per-id blow count joined on tick and the melee action frame
+(the minimal shape; changing the production event's A payload would need a
+protocol row). Full shape: .hermes/lane/goal7/herocombat-review-result.md.
