@@ -46,6 +46,10 @@
 # it off the image (playerblock_decode.go:decodePlayerAnim), so a re-composed
 # export writes the save's own graphic word instead of a zero.
 #
+# The monster move-decision wave closed game.monsters.tickCounterOfCurrentFrame: the
+# hydrated load keeps the stored tick counter (loadsave.cpp:698), so a zero-tick export
+# compares equal on that word.
+#
 # key	count
 game.ActiveLightCount	1
 game.ActiveLights	31
@@ -61,4 +65,3 @@ game.levelSeeds.gnLevelTypeTbl	13
 game.monsters.exp	84
 game.monsters.level	88
 game.monsters.toHit	84
-game.monsters.tickCounterOfCurrentFrame	88

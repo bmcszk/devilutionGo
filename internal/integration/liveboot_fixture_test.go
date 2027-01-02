@@ -59,12 +59,12 @@ const (
 	liveBootAutomapActive = false
 )
 
-// Measured live replay after the arrival/re-aim wave.
+// Measured live replay.
 const (
-	liveBootKills       = 22
-	liveBootReplayedExp = 1689
+	liveBootKills       = 21
+	liveBootReplayedExp = 1563
 	liveBootReplayLevel = 1
-	liveBootReplayGold  = 100
+	liveBootReplayGold  = 125
 )
 
 // liveBootCell is one occupied cell of a save grid: the value the grid stores
