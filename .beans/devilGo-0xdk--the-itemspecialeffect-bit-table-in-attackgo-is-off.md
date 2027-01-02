@@ -1,11 +1,11 @@
 ---
 # devilGo-0xdk
 title: the ItemSpecialEffect bit table in attack.go is off by 6
-status: todo
+status: completed
 type: bug
 priority: high
 created_at: 2027-01-02T15:59:39Z
-updated_at: 2027-01-02T16:18:13Z
+updated_at: 2027-01-02T17:27:21Z
 parent: devilGo-ok51
 ---
 
@@ -41,12 +41,12 @@ Residuals: the equip-path write (upstream CalcPlrItems, items.cpp:2877) does not
 
 ## Acceptance criteria
 
-- [ ] A committed fixture under internal/testdata holds the upstream ItemSpecialEffect rows transcribed verbatim from the pin (path Source/tables/itemdat.h, lines 386-417), with pin, path, and sha256 in a provenance header; the RED table test derives every expectation by parsing that fixture, never by restating literals.
-- [ ] RED recorded on the pre-fix tree: the table test fails on the four attack.go constants (found 1<<23..1<<26, want 1<<17..1<<20, rows 1<<21..1<<24 missing) and passes on itemgen/mods.go, missiles/add.go, and levelup.go; the failure output is quoted verbatim in the wave log before the fix lands.
-- [ ] attack.go:14-17 carries 1<<17..1<<20 plus FastHitRecovery 1<<21, FasterHitRecovery 1<<22, FastestHitRecovery 1<<23, FastBlock 1<<24; the comment at attack.go:10-12 names the right path and values; the table test is GREEN on the fixed tree.
-- [ ] The consumers' tests are green: `go test ./internal/game/player/ ./internal/diablo/missiles/ ./internal/diablo/gamedata/itemgen/ ./internal/diablo/monsters/ ./cmd/devilutionGo/ -count=1`.
-- [ ] The u3sm oracle guard re-measured UNCHANGED on the fixed tree (expected: the taped hero carries _pIFlags = 0, so the tape exercises none of the bits): hash 0x5f35a883cb819917, kills >= 21 with baseline 22, overkilled survivors subset [987078610]. A changed number is investigated and explained in the wave log before anything absorbs it; no pin is relaxed.
-- [ ] Gates green: `gofmt -l .` empty, `go vet` clean on touched packages, `./scripts/lint.sh ./...` clean; every new comment obeys the comment law (at most one short line, why/invariant only).
+- [x] A committed fixture under internal/testdata holds the upstream ItemSpecialEffect rows transcribed verbatim from the pin (path Source/tables/itemdat.h, lines 386-417), with pin, path, and sha256 in a provenance header; the RED table test derives every expectation by parsing that fixture, never by restating literals.
+- [x] RED recorded on the pre-fix tree: the table test fails on the four attack.go constants (found 1<<23..1<<26, want 1<<17..1<<20, rows 1<<21..1<<24 missing) and passes on itemgen/mods.go, missiles/add.go, and levelup.go; the failure output is quoted verbatim in the wave log before the fix lands.
+- [x] attack.go:14-17 carries 1<<17..1<<20 plus FastHitRecovery 1<<21, FasterHitRecovery 1<<22, FastestHitRecovery 1<<23, FastBlock 1<<24; the comment at attack.go:10-12 names the right path and values; the table test is GREEN on the fixed tree.
+- [x] The consumers' tests are green: `go test ./internal/game/player/ ./internal/diablo/missiles/ ./internal/diablo/gamedata/itemgen/ ./internal/diablo/monsters/ ./cmd/devilutionGo/ -count=1`.
+- [x] The u3sm oracle guard re-measured UNCHANGED on the fixed tree (expected: the taped hero carries _pIFlags = 0, so the tape exercises none of the bits): hash 0x5f35a883cb819917, kills >= 21 with baseline 22, overkilled survivors subset [987078610]. A changed number is investigated and explained in the wave log before anything absorbs it; no pin is relaxed.
+- [x] Gates green: `gofmt -l .` empty, `go vet` clean on touched packages, `./scripts/lint.sh ./...` clean; every new comment obeys the comment law (at most one short line, why/invariant only).
 
 ## Skills for coder
 
@@ -65,3 +65,35 @@ Go stdlib only (testing, os for reading the committed fixture, crypto/sha256 if 
 ## Triage
 
 Triaged read-only by the bit-table triager (a brainer pass: research only, no code), 2027-01-02. Verdict: CONFIRMED, one-chunk fix, at .hermes/lane/goal7/triage-bodies/devilGo-0xdk.md.
+
+## Proof of Work
+
+Parent verification of the bit-table wave (2027-01-02), at branch head f8497506
+(fix/itemspecial-effect-bits):
+- Delta vs the stack base: exactly attack.go, attack_test.go, and the new fixture
+  itemdat_special_effects.txt; no other production file, no .beans/, no pin/comparator edit.
+- The fixture transcription verified byte-exact by the parent (the review's OPERATOR-CHECK 2):
+  the upstream file sha256 c7d86051... and the region sha256 d7da6aa1... both computed at the
+  pin (CRLF preserved) and both equal the fixture header's claims; the fixture's own lines
+  6-37 hash to the region sha. The shas' convention is CRLF (recorded here; the wave log
+  states it too).
+- RED-first verified: the recorded RED tail names all eight drift rows on the pre-fix tree;
+  the parent's mutation probes both RED with the predicted messages (itemFastAttack 1<<18 ->
+  1<<19; missiles/add.go QuickAttack 1<<17 -> 1<<23) and the tree is clean after each - the
+  pin reaches all four port sites, not just the fixed one.
+- The renumber verified in the tree: 1<<17 (line 12) through 1<<24 (line 19); the stale
+  comment fixed to one line with the Source/ path; the already-correct sites untouched (no
+  internal/diablo diff).
+- Oracle unchanged, measured twice (worker + parent): census OFF hash 0x5f35a883cb819917,
+  kills 22, overkilled [987078610]; the reference-track test PASS at the tick-203 divergence
+  (zero oracle impact exactly as the triage predicted: the taped hero's _pIFlags is 0).
+- Gates: gofmt empty, vet rc 0, lint 0 issues; the audit gate
+  TestEveryCommittedTSVIsClassified green at HEAD (the fixture is .txt, disclosed); comment
+  counts 24/40 as predicted; the touched/consumer suites green (player, missiles, itemgen,
+  monsters, cmd/devilutionGo).
+- Push verified: f8497506 == ls-remote origin fix/itemspecial-effect-bits.
+- Review: APPROVE (static) by the read-only brainer
+  (.hermes/lane/goal7/bittable-review-result.md), no blocking finding; the sha-convention
+  caveat resolved by the parent's byte-exact verification recorded above.
+Residual: the recovery/block bits (1<<21..1<<24) have no live consumer in the current tree;
+they go live with the hero-view wave (the bean's recorded residual).

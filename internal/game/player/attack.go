@@ -7,14 +7,16 @@ import (
 	"github.com/bmcszk/devilutionGo/internal/game/world"
 )
 
-// ItemSpecialEffect attack-speed bits (itemdat.h:386-420):
-// FastestAttack = 1 << 26, FasterAttack = 1 << 25, FastAttack = 1 << 24,
-// QuickAttack = 1 << 23.
+// ItemSpecialEffect bits (Source/tables/itemdat.h:386-417).
 const (
-	itemQuickAttack   uint32 = 1 << 23
-	itemFastAttack    uint32 = 1 << 24
-	itemFasterAttack  uint32 = 1 << 25
-	itemFastestAttack uint32 = 1 << 26
+	itemQuickAttack        uint32 = 1 << 17
+	itemFastAttack         uint32 = 1 << 18
+	itemFasterAttack       uint32 = 1 << 19
+	itemFastestAttack      uint32 = 1 << 20
+	itemFastHitRecovery    uint32 = 1 << 21
+	itemFasterHitRecovery  uint32 = 1 << 22
+	itemFastestHitRecovery uint32 = 1 << 23
+	itemFastBlock          uint32 = 1 << 24
 )
 
 // startAttack is StartAttack(player, d, pmWillBeCalled) (player.cpp:174-205):

@@ -1,0 +1,37 @@
+# ItemSpecialEffect rows transcribed verbatim from upstream Source/tables/itemdat.h lines 386-417.
+# upstream_pin: e1ad0c2b6c1721686928e9ef75fc0447037bd3f2
+# upstream_path: Source/tables/itemdat.h
+# upstream_file_sha256: c7d86051877f5e697af38f55f5a877a021308c48335d6a13673ff7de31ffa65e
+# upstream_region_sha256: d7da6aa1aa3b2d549788eb6d49002f8dc976660c2ceab861de93d0cfda33aa09
+enum class ItemSpecialEffect : uint32_t {
+	// clang-format off
+	None                   = 0,
+	RandomStealLife        = 1 << 1,
+	RandomArrowVelocity    = 1 << 2,
+	FireArrows             = 1 << 3,
+	FireDamage             = 1 << 4,
+	LightningDamage        = 1 << 5,
+	DrainLife              = 1 << 6,
+	MultipleArrows         = 1 << 9,
+	Knockback              = 1 << 11,
+	StealMana3             = 1 << 13,
+	StealMana5             = 1 << 14,
+	StealLife3             = 1 << 15,
+	StealLife5             = 1 << 16,
+	QuickAttack            = 1 << 17,
+	FastAttack             = 1 << 18,
+	FasterAttack           = 1 << 19,
+	FastestAttack          = 1 << 20,
+	FastHitRecovery        = 1 << 21,
+	FasterHitRecovery      = 1 << 22,
+	FastestHitRecovery     = 1 << 23,
+	FastBlock              = 1 << 24,
+	LightningArrows        = 1 << 25,
+	Thorns                 = 1 << 26,
+	NoMana                 = 1 << 27,
+	HalfTrapDamage         = 1 << 28,
+	TripleDemonDamage      = 1 << 30,
+	ZeroResistance         = 1U << 31,
+	// clang-format on
+};
+use_enum_as_flags(ItemSpecialEffect);
