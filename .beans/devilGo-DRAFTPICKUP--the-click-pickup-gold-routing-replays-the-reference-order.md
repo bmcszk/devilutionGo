@@ -8,8 +8,10 @@ tags:
     - plan:task
     - oracle
 created_at: 2026-12-31T00:00:00Z
-updated_at: 2027-01-01T12:52:50Z
+updated_at: 2027-01-02T13:49:20Z
 parent: devilGo-nxxo
+blocked_by:
+    - devilGo-hij1
 ---
 
 -BEGIN -->
