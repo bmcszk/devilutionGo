@@ -1,21 +1,13 @@
 package integration_test
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/bmcszk/devilutionGo/internal/diablo/enums"
-	"github.com/bmcszk/devilutionGo/internal/diablo/gamedata/itemgen"
-	"github.com/bmcszk/devilutionGo/internal/diablo/inputbridge"
 	diabloinventory "github.com/bmcszk/devilutionGo/internal/diablo/inventory"
-	diabloitems "github.com/bmcszk/devilutionGo/internal/diablo/items"
-	dmonsters "github.com/bmcszk/devilutionGo/internal/diablo/monsters"
-	"github.com/bmcszk/devilutionGo/internal/game"
-	"github.com/bmcszk/devilutionGo/internal/game/cursor"
 	"github.com/bmcszk/devilutionGo/internal/game/entities"
 	"github.com/bmcszk/devilutionGo/internal/game/items"
 	"github.com/bmcszk/devilutionGo/internal/game/kernel"
@@ -23,10 +15,7 @@ import (
 	coreai "github.com/bmcszk/devilutionGo/internal/game/monsters/ai"
 	"github.com/bmcszk/devilutionGo/internal/game/objects"
 	"github.com/bmcszk/devilutionGo/internal/game/player"
-	"github.com/bmcszk/devilutionGo/internal/game/session"
-	"github.com/bmcszk/devilutionGo/internal/game/vision"
 	"github.com/bmcszk/devilutionGo/internal/game/world"
-	"github.com/bmcszk/devilutionGo/internal/light"
 )
 
 const (
@@ -99,6 +88,24 @@ type id4SpawnIdentity struct {
 	tile        world.Tile
 }
 
+type id4Actor struct {
+	id   int
+	mode uint8
+	dist int
+}
+
+type id4ActorTick struct {
+	tick   uint32
+	actors []id4Actor
+}
+
+type id4Attack struct {
+	tick     uint32
+	id       int
+	dist     int
+	resolved bool
+}
+
 type id4CensusRun struct {
 	mode     id4CensusMode
 	run      tapeRun
@@ -117,6 +124,9 @@ type id4CensusRecorder struct {
 	operates     []id4OperateRecord
 	armings      []id4ArmingRecord
 	spawns       []id4SpawnRecord
+	actorTicks   []id4ActorTick
+	attacks      []id4Attack
+	lastMode     map[int]uint8
 }
 
 type id4OperateRecorder struct {
@@ -139,118 +149,47 @@ func TestLiveBootID4DormancyCensus(t *testing.T) {
 	// then monster id 4 stayed dormant on every tick, and the guard names any trajectory that wakes it
 	assertID4Dormant(t, census)
 	assertID4BaselineSpawnIdentity(t, census)
+	assertID4AttacksAtContact(t, census)
 }
 
 func replayID4Census(t *testing.T, mode id4CensusMode) id4CensusRun {
 	t.Helper()
 
-	src, rec := newID4CensusLane(t, mode)
-	raw := readTapeFixture(t)
-	geometry := tapeGeometry(t, raw)
-	src.lane.tracker = game.NewCursorTracker(geometry, src.lane.probe, src.lane.state.Hero())
+	rec := &id4CensusRecorder{currentTick: -1, lastMode: map[int]uint8{}}
+	run := replayTheTapeWith(t, liveBootSource(t), tapeWiringLiveAI, id4CensusHooks(mode, rec),
+		func(lane *tapeLane) {
+			lane.player.Operate = id4OperateRecorder{inner: lane.player.Operate, rec: rec}
+		})
 
-	replay := game.NewDemoReplay(src.kernel)
-	src.lane.queueFrame = replay.QueueCommand
-	replay.
-		WithHydrate(tapeHydrate{}).
-		WithPerTickVerbs(src.lane.perTickVerbs).
-		WithClickRouter(src.lane.clickRouter()).
-		WithPointer(src.lane.pointerSink()).
-		WithFrameHook(src.lane.cursorFrame())
-
-	hash, err := replay.ReplayUpstream(bytes.NewReader(raw))
-	if err != nil {
-		t.Fatalf("ReplayUpstream: %v", err)
-	}
-
-	return id4CensusRun{
-		mode:     mode,
-		run:      tapeRun{lane: src.lane, kernel: src.kernel, stats: replay.Stats(), hash: hash},
-		recorder: rec,
-	}
+	return id4CensusRun{mode: mode, run: run, recorder: rec}
 }
 
-func newID4CensusLane(t *testing.T, mode id4CensusMode) (*tapeSession, *id4CensusRecorder) {
-	t.Helper()
-
-	source := liveBootSource(t)
-	loaded, ok := source.Loaded()
-	if !ok {
-		t.Fatal("the production import could not decode the boot save")
+func id4CensusHooks(mode id4CensusMode, rec *id4CensusRecorder) tapeLaneHooks {
+	hooks := tapeLaneHooks{
+		beforeClicks: func(k *kernel.Kernel, lane *tapeLane) {
+			rec.bind(lane)
+			k.Register(kernel.KindProcessPlayers, rec.notePlayerPass)
+			k.Register(kernel.KindMouseObject, rec.beforeMouseObject)
+		},
+		afterClicks: func(k *kernel.Kernel, _ *tapeLane) {
+			k.Register(kernel.KindMouseObject, rec.afterMouseObject)
+		},
+		afterPlayers: func(k *kernel.Kernel, _ *tapeLane) {
+			k.Register(kernel.KindProcessMonsters, rec.snapshotMonster)
+		},
 	}
-	loaded = attachLoadReplay(t, loaded, source)
-
-	state := world.NewState()
-	floor := items.NewRegistry(state)
-	aiWorld := coreai.StateWorld{State: state, Sight: coreai.NewSight(state), Heroes: id4Heroes(mode, loaded.Hero)}
-	registry, streams := tapeRegistry(
-		t, state, floor, loaded.Hero, tapeWiringLiveAI, tapeLevelTypes(t, source, loaded), aiWorld)
-	state.SetMonsterView(registry)
-	k := tapeKernel(state, registry, streams)
-	registerTapeLane(k, registry, aiWorld, tapeWiringLiveAI)
-
-	visions := light.NewVisionList()
-	lights := light.NewLightList()
-	objectRegistry := objects.NewRegistry(state)
-	lane := &tapeLane{
-		state: state, registry: registry, floor: floor, hero: loaded.Hero,
-		view:    &session.Session{State: state, Monsters: registry, Floor: floor, Objects: objectRegistry, Hero: loaded.Hero},
-		visions: visions, lights: lights, kernel: k, streams: streams,
-		probe: cursor.NewStateProbe(state, registry).WithItems(floor).WithObjects(objectRegistry),
+	if mode == id4CensusHeroTargetVariant {
+		hooks.heroes = func(hero *entities.Player) coreai.HeroView { return id4HeroTargetView{hero: hero} }
 	}
-	lane.view.Vision = vision.NewSessionVision(visions)
-	rec := &id4CensusRecorder{
-		registry: registry, objects: objectRegistry, floor: floor, hero: loaded.Hero, currentTick: -1,
-	}
-	lane.player = newID4CensusPlayer(t, lane, loaded, aiWorld, visions, rec)
-	if !lane.player.SetPlrAnims() {
-		t.Fatal("SetPlrAnims refused the committed class row")
-	}
-	registerID4CensusHandlers(t, k, lane, rec)
-	session.RegisterHydrate(k, lane.view, fixedSpanSource{loaded: loaded})
-	vision.Register(k, state, visions, lights)
 
-	return &tapeSession{lane: lane, kernel: k}, rec
+	return hooks
 }
 
-func newID4CensusPlayer(
-	t *testing.T, lane *tapeLane, loaded session.Loaded, aiWorld coreai.StateWorld,
-	visions *light.VisionList, rec *id4CensusRecorder,
-) *player.Session {
-	t.Helper()
-	objectRegistry := rec.objects
-	operator := inputbridge.NewObjectOperator(inputbridge.ObjectOperateConfig{
-		Objects: objectRegistry, State: lane.state, Floor: lane.floor, Streams: lane.streams, Monsters: lane.registry,
-		AIWorld: aiWorld, Corpus: loadParityCorpus(t), Env: diabloitems.DropEnv{Spawn: true},
-		Level: func() int { return referenceDungeonLevel },
-		Hero:  itemgen.HeroStats{MaxManaBase: loaded.Hero.MaxManaBase, MaxHPBase: loaded.Hero.MaxHPBase},
-	})
-
-	return player.New(lane.state, loaded.Hero, player.Options{
-		Anims:        warriorAnimSource{class: int(loaded.Hero.Class)},
-		Targets:      tapeTargets{registry: lane.registry},
-		BlowOutcome:  tapeBlowOutcome(lane.registry, loaded.Hero),
-		DamageWeapon: tapeDamageWeapon(loaded.Hero),
-		Pickup:       tapePickup{floor: lane.floor, state: lane.state, hero: loaded.Hero, streams: lane.streams},
-		AutoPickup:   tapeAutoGold(t, lane.floor, lane.state, loaded.Hero, lane.streams).Collect,
-		MoveVision:   func(tile world.Tile) { vision.ChangeXY(visions, tile) },
-		Operate:      id4OperateRecorder{inner: operator, rec: rec},
-	})
-}
-
-func registerID4CensusHandlers(t *testing.T, k *kernel.Kernel, lane *tapeLane, rec *id4CensusRecorder) {
-	t.Helper()
-
-	k.Register(kernel.KindProcessPlayers, rec.notePlayerPass)
-	k.Register(kernel.KindMouseObject, rec.beforeMouseObject)
-	player.RegisterClicks(k, lane.player)
-	k.Register(kernel.KindMouseObject, rec.afterMouseObject)
-	player.RegisterPlayers(k, lane.player)
-	k.Register(kernel.KindProcessMonsters, rec.snapshotMonster)
-	items.Register(k, lane.floor)
-	dmonsters.RegisterExperienceOn(k, kernel.KindProcessPlayers, lane.registry, lane.hero, dmonsters.ProgressionConfig{
-		Ladder: chainLadder(t), Vitals: chainVitals(), Flags: enums.SimFlags{Spawn: true},
-	})
+func (r *id4CensusRecorder) bind(lane *tapeLane) {
+	r.registry = lane.registry
+	r.objects = lane.objects
+	r.floor = lane.floor
+	r.hero = lane.hero
 }
 
 func id4CensusModeFromEnv() id4CensusMode {
@@ -261,14 +200,6 @@ func id4CensusModeFromEnv() id4CensusMode {
 	return id4CensusBaseline
 }
 
-func id4Heroes(mode id4CensusMode, hero *entities.Player) coreai.HeroView {
-	if mode != id4CensusHeroTargetVariant {
-		return nil
-	}
-
-	return id4HeroTargetView{hero: hero}
-}
-
 func logID4Census(t *testing.T, census id4CensusRun) {
 	t.Helper()
 
@@ -277,6 +208,8 @@ func logID4Census(t *testing.T, census id4CensusRun) {
 	logID4Operates(t, census)
 	logID4Armings(t, census)
 	logID4Spawns(t, census)
+	logID4Actors(t, census)
+	logID4Attacks(t, census)
 }
 
 func logID4Dormancy(t *testing.T, census id4CensusRun) {
@@ -362,6 +295,71 @@ func logID4Spawns(t *testing.T, census id4CensusRun) {
 			"Var1=%d Var2=%d item=%d itype=%d value=%d tile={%d,%d}",
 			spawn.tick, spawn.ope.id, spawn.ope.otype, spawn.ope.tile.X, spawn.ope.tile.Y,
 			spawn.ope.var1, spawn.ope.var2, spawn.item, spawn.itype, spawn.value, spawn.tile.X, spawn.tile.Y)
+	}
+}
+
+func logID4Actors(t *testing.T, census id4CensusRun) {
+	t.Helper()
+	for _, row := range census.recorder.actorTicks {
+		parts := make([]string, 0, len(row.actors))
+		for _, actor := range row.actors {
+			parts = append(parts, fmt.Sprintf("id=%d mode=%d dist=%d", actor.id, actor.mode, actor.dist))
+		}
+		t.Logf("ID4_CENSUS actors tick=%d count=%d %s", row.tick, len(row.actors), strings.Join(parts, " "))
+	}
+}
+
+func logID4Attacks(t *testing.T, census id4CensusRun) {
+	t.Helper()
+	resolveID4Attacks(census)
+	t.Logf("ID4_CENSUS monster-attacked count=%d",
+		oracleEventsOfKind(census.run.kernel, kernel.KindMonsterAttacked))
+	t.Logf("ID4_CENSUS start-attacks count=%d", len(census.recorder.attacks))
+	for _, attack := range census.recorder.attacks {
+		t.Logf("ID4_CENSUS start-attack: tick=%d id=%d dist=%d resolved=%v",
+			attack.tick, attack.id, attack.dist, attack.resolved)
+	}
+}
+
+func resolveID4Attacks(census id4CensusRun) {
+	blows := id4BlowTicks(census.run.kernel)
+	attacks := census.recorder.attacks
+	for i := range attacks {
+		end := id4NextAttackTick(attacks, i)
+		attacks[i].resolved = slices.ContainsFunc(blows[attacks[i].id], func(tick uint32) bool {
+			return tick >= attacks[i].tick && tick < end
+		})
+	}
+}
+
+func id4BlowTicks(k *kernel.Kernel) map[int][]uint32 {
+	blows := map[int][]uint32{}
+	for _, event := range k.Trace() {
+		if event.Kind == kernel.KindMonsterAttacked {
+			blows[int(event.A)] = append(blows[int(event.A)], event.Tick)
+		}
+	}
+
+	return blows
+}
+
+func id4NextAttackTick(attacks []id4Attack, i int) uint32 {
+	for j := i + 1; j < len(attacks); j++ {
+		if attacks[j].id == attacks[i].id {
+			return attacks[j].tick
+		}
+	}
+
+	return tapePinGameTicks
+}
+
+func assertID4AttacksAtContact(t *testing.T, census id4CensusRun) {
+	t.Helper()
+	for _, attack := range census.recorder.attacks {
+		if attack.dist >= 2 {
+			t.Fatalf("start-attack tick=%d id=%d dist=%d: a melee stance began out of contact",
+				attack.tick, attack.id, attack.dist)
+		}
 	}
 }
 
@@ -463,6 +461,7 @@ func (r *id4CensusRecorder) afterMouseObject(c kernel.Command, _ *kernel.Streams
 }
 
 func (r *id4CensusRecorder) snapshotMonster(c kernel.Command, _ *kernel.Streams) []kernel.Event {
+	r.noteActors(c.Tick)
 	snap := id4Snapshot{tick: c.Tick}
 	if monster, ok := r.registry.At(id4CensusMonsterID); ok {
 		snap.found = true
@@ -476,6 +475,43 @@ func (r *id4CensusRecorder) snapshotMonster(c kernel.Command, _ *kernel.Streams)
 	}
 	r.snapshots = append(r.snapshots, snap)
 	return nil
+}
+
+func (r *id4CensusRecorder) noteActors(tick uint32) {
+	row := id4ActorTick{tick: tick}
+	for _, id := range r.registry.ActiveIDs() {
+		monster, ok := r.liveMonster(id)
+		if !ok {
+			continue
+		}
+		r.noteAttackStart(tick, id, monster)
+		if id4TargetsHero(monster) {
+			row.actors = append(row.actors, id4Actor{id: id, mode: monster.Mode, dist: coreai.DistanceToEnemy(monster)})
+		}
+	}
+	r.actorTicks = append(r.actorTicks, row)
+}
+
+func (r *id4CensusRecorder) liveMonster(id int) (*entities.Monster, bool) {
+	monster, ok := r.registry.At(id)
+	if !ok || monster.IsInvalid || !r.registry.Alive(id) {
+		return nil, false
+	}
+
+	return monster, true
+}
+
+func (r *id4CensusRecorder) noteAttackStart(tick uint32, id int, monster *entities.Monster) {
+	if r.lastMode[id] != coreai.ModeMeleeAttack && monster.Mode == coreai.ModeMeleeAttack {
+		r.attacks = append(r.attacks, id4Attack{tick: tick, id: id, dist: coreai.DistanceToEnemy(monster)})
+	}
+
+	r.lastMode[id] = monster.Mode
+}
+
+func id4TargetsHero(monster *entities.Monster) bool {
+	return monster.ActiveForTicks > 0 && int(monster.Enemy) == coreai.MyPlayerID &&
+		monster.Flags&coreai.FlagTargetsMonster == 0
 }
 
 func (r *id4CensusRecorder) activeItemSet() map[int]bool {
