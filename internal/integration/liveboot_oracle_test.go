@@ -25,15 +25,15 @@ var liveBootHeroClasses = []liveBootHeroClass{
 		name:    "destination words + tile",
 		differs: func(off int) bool { return off >= 8 && off <= 15 },
 		count:   4,
-		owner: "the walk ends at {48,55} against the reference's {49,63}; 9 reference-killed boot ids remain alive " +
-			"(9,20,45,53,54,57,59,64,91) plus the reference MT_GZOMBIE row; pickup/auto-equip stays open",
+		owner: "the walk ends at {39,67} against the reference's {49,63}; 10 reference-killed boot ids remain alive " +
+			"(33,48,49,50,53,57,59,64,81,97) plus the reference MT_GZOMBIE row; pickup/auto-equip stays open",
 	},
 	{
 		name:    "level-up stats, experience, gold, vitals",
 		differs: func(off int) bool { return off >= 49 && off <= 78 },
 		count:   13,
-		owner: "real monster experience: 22 kills / 1689 experience stay level 1 against the reference's " +
-			"31 kills / 2299 / level 2; gold 100 against 226 misses click pickups",
+		owner: "real monster experience: 21 kills / 1563 experience stay level 1 against the reference's " +
+			"31 kills / 2299 / level 2; gold 125 against 226 misses click pickups",
 	},
 	{
 		name:    "the item blocks (body, inventory, grid, belt)",
@@ -125,7 +125,7 @@ func TestLiveBootKillCountsUseTheGlobalMonsterRows(t *testing.T) {
 	}
 
 	// then the exported table carries exactly those rows and no slot rows
-	// (measured on the 22-kill lane: {0:2, 4:1, 8:5, 12:2, 16:7, 24:5})
+	// (measured on the 21-kill lane: {0:4, 8:4, 12:3, 16:5, 24:5})
 	actual := nonZeroKillRows(run.lane.state.KillCounts())
 	if !maps.Equal(actual, expected) {
 		t.Fatalf("kill counts by row = %v, want the killed types' global monstdat rows %v", actual, expected)

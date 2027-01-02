@@ -28,18 +28,18 @@ var portModeNames = map[entities.Mode]string{
 
 var referenceTrackFirstHeroDivergence = heroTrackDivergence{
 	port: trackRow{
-		tick: 203,
+		tick: 212,
 		hero: heroState{
-			tileX: 90, tileY: 48, futureX: 90, futureY: 48,
+			tileX: 91, tileY: 48, futureX: 91, futureY: 48,
 			mode: "Attack", action: "ACTION_NONE", p1: 88,
 		},
 		cursor: cursorTrack{x: 92, y: 47, object: -1},
 	},
 	reference: trackRow{
-		tick: 203,
+		tick: 212,
 		hero: heroState{
-			tileX: 90, tileY: 48, futureX: 91, futureY: 48,
-			mode: "Walk", action: "ACTION_ATTACKMON", p1: 88,
+			tileX: 91, tileY: 48, futureX: 91, futureY: 48,
+			mode: "Block", action: "ACTION_NONE", p1: 88,
 		},
 		cursor: cursorTrack{x: 92, y: 47, object: -1},
 	},

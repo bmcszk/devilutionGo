@@ -611,13 +611,13 @@ func assertID4BaselineSpawnIdentity(t *testing.T, census id4CensusRun) {
 	}
 	got := id4SpawnIdentityOf(found[0])
 	want := id4SpawnIdentity{
-		tick: 3355, objectID: 124, otype: objSarcOtype, operateTile: world.Tile{X: 48, Y: 75},
+		tick: 3473, objectID: 124, otype: objSarcOtype, operateTile: world.Tile{X: 48, Y: 75},
 		var1: 2, var2: 0, item: 20, itype: int8(diabloinventory.ItemTypeGold), value: 6, tile: target,
 	}
 	if got != want {
-		t.Fatalf("t3355 object-spawn identity = %+v, want %+v", got, want)
+		t.Fatalf("t3473 object-spawn identity = %+v, want %+v", got, want)
 	}
-	t.Logf("ID4_CENSUS t3355-object-spawn-identity: tick=%d object=%d otype=%d operate-tile={%d,%d} "+
+	t.Logf("ID4_CENSUS t3473-object-spawn-identity: tick=%d object=%d otype=%d operate-tile={%d,%d} "+
 		"Var1=%d Var2=%d item=%d gold-value=%d tile={%d,%d}",
 		got.tick, got.objectID, got.otype, got.operateTile.X, got.operateTile.Y,
 		got.var1, got.var2, got.item, got.value, got.tile.X, got.tile.Y)

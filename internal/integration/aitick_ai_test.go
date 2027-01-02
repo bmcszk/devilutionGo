@@ -23,9 +23,9 @@ const (
 	// liveBootSurvivorTileBootMatches is how many live survivors stand on their boot tile.
 	liveBootSurvivorTileBootMatches = 86
 	// liveBootSurvivorMoveEvents is the measured KindMonsterMoved events over survivors.
-	liveBootSurvivorMoveEvents = 3
+	liveBootSurvivorMoveEvents = 4
 	// liveBootMonsterMoveEvents is the measured KindMonsterMoved events across the whole trace.
-	liveBootMonsterMoveEvents = 721
+	liveBootMonsterMoveEvents = 727
 )
 
 // liveBootOverkilledSurvivorSeeds are the reference survivors the replay kills.
@@ -33,12 +33,12 @@ var liveBootOverkilledSurvivorSeeds = []uint32{987078610}
 
 // liveBootSurvivorTileMismatches are the measured live/reference tile differences.
 var liveBootSurvivorTileMismatches = []survivorTileMismatch{
-	{id: 79, seed: 1428992627, live: engine.Point{X: 39, Y: 77}, other: engine.Point{X: 36, Y: 80}},
+	{id: 79, seed: 1428992627, live: engine.Point{X: 40, Y: 78}, other: engine.Point{X: 36, Y: 80}},
 }
 
 // liveBootBootTileMismatches are the measured live/boot tile differences.
 var liveBootBootTileMismatches = []survivorTileMismatch{
-	{id: 79, seed: 1428992627, live: engine.Point{X: 39, Y: 77}, other: engine.Point{X: 38, Y: 78}},
+	{id: 79, seed: 1428992627, live: engine.Point{X: 40, Y: 78}, other: engine.Point{X: 38, Y: 78}},
 }
 
 // survivorTileMismatch is one survivor whose live tile differs from the compared save's.
@@ -136,9 +136,8 @@ func TestTapeRenderFramesDoNotDriveGameLogic(t *testing.T) {
 	}
 }
 
-// TestLiveBootLoaderAppliesTheMonsterLoadFixes pins LoadMonster's three rewrites at
-// the production decode boundary (loadsave.cpp:689, :763-766): the frame counter
-// is stored +1 and restored -1, and the saved leader byte 0 is NoLeader.
+// TestLiveBootLoaderAppliesTheMonsterLoadFixes pins LoadMonster's decode-boundary rewrites
+// (loadsave.cpp:698, :763-766): the tick counter keeps the stored word, leader 0 is NoLeader.
 func TestLiveBootLoaderAppliesTheMonsterLoadFixes(t *testing.T) {
 	// given the boot save's raw monster records and the loaded session
 	source := liveBootSource(t)
@@ -155,8 +154,8 @@ func TestLiveBootLoaderAppliesTheMonsterLoadFixes(t *testing.T) {
 	for i, record := range records {
 		rawTick := int(int32(binary.LittleEndian.Uint32(record[92:96])))
 		got := decoded[i]
-		if int(got.AnimInfo.TickCounterOfCurrentFrame) != rawTick-1 {
-			t.Fatalf("monster %d tickCounter = %d, want stored %d - 1",
+		if int(got.AnimInfo.TickCounterOfCurrentFrame) != rawTick {
+			t.Fatalf("monster %d tickCounter = %d, want the stored %d",
 				i, got.AnimInfo.TickCounterOfCurrentFrame, rawTick)
 		}
 		if got.Leader != 255 {
@@ -350,12 +349,12 @@ func assertSurvivorMoves(t *testing.T, totalMoved int, survivorMoved []kernel.Ev
 	}
 
 	first := survivorMoved[0]
-	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3043, A: 79, B: 8885, C: 0}
+	wantFirst := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3046, A: 79, B: 8661, C: 0}
 	if first != wantFirst {
 		t.Fatalf("first survivor move = %+v, want %+v", first, wantFirst)
 	}
 	last := survivorMoved[len(survivorMoved)-1]
-	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3122, A: 79, B: 8663, C: 0}
+	wantLast := kernel.Event{Kind: kernel.KindMonsterMoved, Tick: 3453, A: 79, B: 8776, C: 0}
 	if last != wantLast {
 		t.Fatalf("last survivor move = %+v, want %+v", last, wantLast)
 	}
