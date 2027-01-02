@@ -1,6 +1,17 @@
 ---
 # devilGo-hij1
 title: the sarcophagus operate + hero trajectory re-activate the dormant ghost monster id4 the reference leaves dormant
+status: completed
+type: bug
+priority: high
+created_at: 2027-01-02T13:49:20Z
+updated_at: 2027-01-02T14:36:45Z
+parent: devilGo-ok51
+---
+
+---
+# devilGo-hij1
+title: the sarcophagus operate + hero trajectory re-activate the dormant ghost monster id4 the reference leaves dormant
 status: todo
 type: bug
 priority: high
@@ -131,32 +142,32 @@ Estimate: 4h human dev
 
 ## Acceptance criteria
 
-- [ ] Census committed before any other change and test-only: an integration census replays the
+- [x] Census committed before any other change and test-only: an integration census replays the
   live-boot tape and asserts over all 4853 ticks that monster id 4 (seed 1893935951) stays at
   {0,0} with ActiveForTicks 0, mode Stand, hp 128 and alive at end; it also logs per tick every
   object operate execution (object id, otype, tile, Var1, Var2) and every ACTION_OPERATE arming on
   an OBJ_SARC/OBJ_L5SARC (the arming tick, the resolved cursor tile, the hero tile at the press).
   The census passes on the reaim baseline and its counts are appended to the wave log.
-- [ ] The census is a live guard, not a regression-blind pin: with its variant switch on (candidate
+- [x] The census is a live guard, not a regression-blind pin: with its variant switch on (candidate
   7's integration-only hero-target wiring, a HeroView with a no-op DamageHero) the dormancy
   assertions fail naming the arming press tick and the activation tick; with it off they pass.
   Both runs' tails are appended to the wave log.
-- [ ] The census names the t3355 object-spawn identity: which object's operate produced the gold at
+- [x] The census names the t3355 object-spawn identity: which object's operate produced the gold at
   {47,74} on the baseline (pickup-result.md:29, census row idx20), recorded in the wave log.
-- [ ] No production code changes: the branch diff vs master touches only the census test and its
+- [x] No production code changes: the branch diff vs master touches only the census test and its
   fixture; the live-boot oracle numbers re-measure unchanged on the landed tree (kills 22, exp
   1689, gold 100, end {48,55}, survivors 87/88, moves 3/721, overkilled [987078610], trace hash
   0x5f35a883cb819917 at 4853/4853 passes/ticks), each beside its measurement.
-- [ ] u3sm guard holds on the landed tree: liveBootKills >= 21 AND liveBootOverkilledSurvivorSeeds
+- [x] u3sm guard holds on the landed tree: liveBootKills >= 21 AND liveBootOverkilledSurvivorSeeds
   a subset of [987078610], re-measured after the census lands.
-- [ ] No comparator weakened: tapePinTraceHash / tapePinPasses / tapePinGameTicks stay unchanged at
+- [x] No comparator weakened: tapePinTraceHash / tapePinPasses / tapePinGameTicks stay unchanged at
   4853/4853; oracleDiffEntryOwners gains no row; a grep confirms no >= was widened and no
   wantMissing was loosened.
-- [ ] Every input that succeeded before still succeeds: the existing integration suite and the
+- [x] Every input that succeeded before still succeeds: the existing integration suite and the
   touched packages' tests stay green and unchanged on the landed tree.
-- [ ] The two blocker beans consume this census: both bodies cite the committed census path as
+- [x] The two blocker beans consume this census: both bodies cite the committed census path as
   their probe slice instead of rebuilding a throwaway harness (parent ledger pass).
-- [ ] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues, the
+- [x] Gates on the touched packages: gofmt -l empty, go vet rc 0, scripts/lint.sh 0 issues, the
   touched packages' tests green (tails in the PoW); the comment law holds (cites live in the wave
   log only).
 
@@ -187,3 +198,40 @@ Estimate: 4h human dev
   4 is the load-time pre-spawned skeleton both saves share; the divergence owner is the hero
   trajectory the wiring units move. Baseline for every number: the reaim tree, kills 22 / exp 1689
   / gold 100 / end {48,55} / overkilled [987078610].
+
+## Proof of Work
+
+Parent verification of the census wave (2027-01-02), all at branch head 0039673b
+(test/id4-dormancy-census):
+- Test-only diff: `git diff --name-only 341999c0..0039673b` prints exactly
+  internal/integration/liveboot_id4_census_test.go; the lane-artifact sweep
+  (`git diff origin/master...HEAD --name-only | grep -E '\.log$'`) is empty.
+- Census OFF run (parent's own run): PASS, hash 0x5f35a883cb819917, passes/ticks
+  4853/4853, kills 22, exp 1689, gold 100, end {48,55}, survivors 87/88, moves
+  3/721, overkilled [987078610]; object-spawn row: tick 3355, object 124
+  (OBJ_SARC, base tile {48,75}, Var1=2, Var2=0), item 20, gold value 6, {47,74}.
+- Variant ON run (parent's own run): rc 1, "id4 dormancy broken: id4 activation
+  tick=3405" (tile {49,71}, ActiveForTicks 255, mode 11), hash 0xad7a471994f34a26,
+  kills 24, exp 1805, overkilled [987078610 1893935951] - reproduces the pickup
+  wave's candidate 7 exactly.
+- OFF again after the ON run: PASS (the switch is the only delta).
+- gofmt -l . empty; go vet ./internal/integration/... rc 0; scripts/lint.sh
+  ./internal/integration/... 0 issues (simpurity clean, 343 sources); the
+  comment-law grep prints exactly the three given/when/then phase markers.
+- Mutation probes (review M1/M2), tree restored clean after each: M1 (the hp
+  invariant inverted) RED at "id4 dormancy broken: id4 activation tick=0 ...
+  hp=128"; M2 (the variant bound unconditionally) RED identical to the ON run
+  (activation tick 3405). Both probes confirm the pin is not regression-blind.
+- Full touched-package suite green (parent run + the pre-push hook's own full
+  suite green at push, integration 14.413s, windowed test, beans-lint OK 278).
+- Push verified: local HEAD 0039673b == ls-remote origin test/id4-dormancy-census.
+- Review: APPROVE (static) by the read-only brainer
+  (.hermes/lane/goal7/id4census-review-result.md), no blocking finding; R1/R2
+  homed to the combat bean's probe slice, R3 fixed in the PR wording, R4 recorded
+  in the blocker notes.
+- u3sm guard on the landed tree: kills 22 >= 21 AND overkilled [987078610].
+- The two blocker beans now cite this census as their probe slice (the parent
+  ledger pass this same session).
+Residual: the census logs the live hash (0x5f35a883cb819917); the committed pins
+(4853/4853, liveBootKills 22, liveBootOverkilledSurvivorSeeds [987078610]) stay
+asserted by the existing oracle tests (review R3's wording holds).

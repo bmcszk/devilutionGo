@@ -8,7 +8,7 @@ tags:
     - plan:task
     - oracle
 created_at: 2026-12-31T00:00:00Z
-updated_at: 2027-01-02T13:49:20Z
+updated_at: 2027-01-02T14:36:45Z
 parent: devilGo-nxxo
 blocked_by:
     - devilGo-hij1
@@ -122,3 +122,16 @@ reverted (two over-guard leads recorded: the weapon-type wire gave gold
 113 but kills 20 + a gained overkill id; the monster-attack HeroView
 gave kills 24 but a gained overkill id). Blocked on the trajectory
 owner OUTSIDE this wave's file set. Owner bean filed next.
+
+## Census probe (parent, 2027-01-02)
+
+This bean's committed probe slice is the id4 dormancy census:
+internal/integration/liveboot_id4_census_test.go (TestLiveBootID4DormancyCensus,
+variant switch DG_ID4_CENSUS_VARIANT=hero-target); run it after each landed piece -
+a piece lands only under the u3sm guard with the census still green. Owner
+precision (review R-A): the id4 owner is object id 0, base tile {48,71}, otype 48
+(OBJ_SARC), Var1=8, Var2=4; the census's arming/operate rows give the press tick,
+cursor tile, hero tile, object id and Var1/Var2 for each interaction. The t3355
+gold at {47,74} came from object 124 (base tile {48,75}, Var1=2, Var2=0) - a
+Var1<=2 item drop, not a skeleton sarcophagus (the census's object-spawn
+identity AC).
